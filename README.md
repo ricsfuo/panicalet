@@ -1,1 +1,47 @@
 # panicalet
+
+**Compagnia di ventura**: battaglie tattiche a turni nell'Italia medievale delle compagnie di ventura.
+È una web app: gira nel browser su Android, iPhone, tablet e PC, senza installare nulla e senza librerie.
+
+## Provarlo sul computer
+
+Serve un piccolo server locale, perché il browser non carica i file di dati da una cartella.
+
+```sh
+npx serve .            # oppure: python -m http.server 8000
+```
+
+## Dove sta cosa
+
+| Percorso | Contenuto |
+|---|---|
+| `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà |
+| `js/regole.js` | Regole e IA nemica, senza grafica |
+| `js/disegno.js` | Terreno e pedine composte a strati |
+| `js/gioco.js` | Tocchi, animazioni, pannelli |
+| `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
+| `test/regole.mjs` | Controlli automatici e simulazioni |
+
+## Cambiare il gioco
+
+- **Un'arma più forte:** modifica `danno` in `dati/armi.json`.
+- **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
+- **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
+
+Dopo ogni modifica:
+
+```sh
+node test/regole.mjs 300     # controlla le regole e simula 300 battaglie per mappa e difficoltà
+node strumenti/elenco.mjs    # solo se hai aggiunto file: aggiorna la copia fuori linea
+```
+
+La simulazione fa giocare il computer contro se stesso: dice quante volte vince la compagnia e chi cade di più.
+
+## Metterlo in linea con GitHub Pages
+
+Settings > Pages > Deploy from a branch > `main`, cartella `/ (root)`. Da quell'indirizzo il telefono può installarlo
+("Aggiungi a schermata Home") e giocarlo anche senza rete. La pagina è visibile a chiunque abbia il link.
+
+## Caratteri
+
+Grenze Gotisch e Alegreya Sans, con licenza SIL Open Font License (testi in `caratteri/`).

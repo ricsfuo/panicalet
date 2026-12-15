@@ -1,0 +1,35 @@
+{
+  "leggenda": {".": "erba", "f": "fango", "b": "bosco", "r": "masso", "^": "altura di erba", "B": "altura con bosco", "spazio": "niente"},
+  "guado": {
+    "nome": "Imboscata al guado",
+    "righe": [
+      "bb.b...bb.^^^^^",
+      "bb.......^^^^^.",
+      "bb...r...^^^^.f",
+      "b.....ffff^.ff.",
+      "...fffffffffff.",
+      ".ffff..r.ff...b",
+      "fff.........r.b",
+      "ff..r...b....bb",
+      "......bb....bbb"
+    ],
+    "noi":  [["lapo", 5, 3], ["duccio", 4, 5], ["berta", 4, 2], ["ubaldo", 3, 3], ["vanni", 2, 5]],
+    "loro": [["capobanda", 11, 4], ["razziatore", 10, 3], ["masnadiero", 10, 6], ["picchiere", 12, 5], ["balestriere", 12, 1]]
+  },
+  "poggio": {
+    "nome": "Il poggio dei cipressi",
+    "righe": [
+      ".....bb......b.",
+      "..r...b..r....b",
+      ".....^^^^......",
+      "....^^^^^^..b..",
+      "b...^^BB^^.....",
+      "b....^^^^^...r.",
+      "..b...^^^.ff...",
+      ".bb.r....fff..b",
+      "bbb.....ffff.bb"
+    ],
+    "noi":  [["lapo", 3, 3], ["duccio", 2, 5], ["berta", 2, 2], ["ubaldo", 1, 3], ["vanni", 0, 5]],
+    "loro": [["capobanda", 12, 4], ["razziatore", 11, 2], ["masnadiero", 11, 5], ["picchiere", 13, 3], ["balestriere", 14, 5]]
+  }
+}

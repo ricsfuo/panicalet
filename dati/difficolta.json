@@ -1,0 +1,5 @@
+{
+  "facile":  {"nome": "Facile",  "nemici": -6},
+  "normale": {"nome": "Normale", "nemici": 0},
+  "dura":    {"nome": "Dura",    "nemici": 5}
+}

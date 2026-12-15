@@ -1,0 +1,17 @@
+{
+  "name": "Compagnia di ventura",
+  "short_name": "Ventura",
+  "description": "Battaglie a turni nell'Italia delle compagnie di ventura.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1d2327",
+  "theme_color": "#1d2327",
+  "icons": [
+    { "src": "grafica/app/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "grafica/app/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "grafica/app/icona-maschera-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

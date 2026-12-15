@@ -1,0 +1,16 @@
+{
+  "fendente":   {"nome": "Fendente", "icona": "affondo", "tipo": "colpo", "pa": 4, "fatica": 10, "mira": 10, "portata": [1, 1], "descr": "Colpo preciso e poco faticoso."},
+  "affondo":    {"nome": "Affondo", "icona": "lancia", "tipo": "colpo", "pa": 4, "fatica": 10, "mira": 20, "portata": [1, 1], "descr": "Il colpo più preciso di tutti."},
+  "spacca":     {"nome": "Spacca", "icona": "scure", "tipo": "colpo", "pa": 4, "fatica": 13, "mira": 0, "portata": [1, 1], "descr": "Fa molto male a chi ha poca armatura."},
+  "ammacca":    {"nome": "Ammacca", "icona": "mazza", "tipo": "colpo", "pa": 4, "fatica": 12, "mira": 0, "portata": [1, 1], "descr": "Distrugge le armature."},
+  "falciata":   {"nome": "Falciata", "icona": "falciata", "tipo": "arco", "pa": 6, "fatica": 24, "mira": 0, "portata": [1, 1], "descr": "Colpisce il bersaglio e i nemici ai suoi lati."},
+  "squarcio":   {"nome": "Squarcio", "icona": "affondo", "tipo": "colpo", "pa": 6, "fatica": 14, "mira": 5, "portata": [1, 1], "descr": "Un solo colpo, molto pesante."},
+  "stoccata":   {"nome": "Stoccata", "icona": "lancia", "tipo": "colpo", "pa": 5, "fatica": 14, "mira": 5, "portata": [1, 2], "descr": "Arriva a due caselle di distanza."},
+  "tiro":       {"nome": "Tira", "icona": "balestra", "tipo": "tiro", "pa": 4, "fatica": 5, "mira": 5, "portata": [2, 7], "descr": "Dopo il tiro bisogna ricaricare."},
+  "ricarica":   {"nome": "Ricarica", "icona": "ricarica", "tipo": "ricarica", "pa": 4, "fatica": 12, "descr": "Prepara la balestra al prossimo tiro."},
+  "stordisci":  {"nome": "Stordisci", "icona": "stordisci", "tipo": "stordisci", "pa": 5, "fatica": 22, "mira": 0, "portata": [1, 1], "danno": 0.5, "descr": "Metà del danno, ma il nemico salta il turno."},
+  "spezza":     {"nome": "Spezza scudo", "icona": "spezza", "tipo": "spezza", "pa": 4, "fatica": 15, "portata": [1, 1], "descr": "Colpisce sempre, ma solo lo scudo."},
+  "muro_lance": {"nome": "Muro di lance", "icona": "muro_lance", "tipo": "muro", "pa": 4, "fatica": 18, "descr": "Colpisce chi si avvicina, fino al prossimo turno."},
+  "spinta":     {"nome": "Spinta", "icona": "spinta", "tipo": "spinta", "pa": 4, "fatica": 14, "mira": 10, "portata": [1, 1], "descr": "Spinge via il nemico di una casella."},
+  "scudo_alto": {"nome": "Scudo alto", "icona": "muro", "tipo": "scudo_alto", "pa": 4, "fatica": 14, "descr": "Raddoppia la difesa dello scudo fino al prossimo turno."}
+}

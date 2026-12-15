@@ -1,0 +1,89 @@
+// Tutto quello che finisce sulla tela: terreno, pedine, effetti. Le misure sono in "unita' mondo".
+import { DATI, vicino } from './regole.js';
+
+export const R = 38, SCH = 0.64, COL = 57, RIGA = 42.1, ALT = 11, INCH = '#17130f';
+const X0 = -160, Y0 = -300, UW = 330, UH = 340, SP = 1.6; // riquadro delle pedine e sua risoluzione
+export const PEDINA = 0.31;
+export const centro = (c, alt = 0) => [40 + COL * c[0], 40 + RIGA * c[1] + (c[0] & 1 ? RIGA / 2 : 0) - alt * ALT];
+
+// ---------------------------------------------------------------- immagini
+const IMG = {};
+export const icona = (n) => `grafica/icone/${n}.webp`;
+export async function carica(avanti) {
+  const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
+  for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
+  for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${k}`);
+  for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${k}`);
+  for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci');
+  let fatte = 0; const tutte = [...n];
+  await Promise.all(tutte.map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; avanti(++fatte / tutte.length); ok(); }; i.onerror = () => no(new Error('Manca il disegno ' + k)); i.src = `grafica/${k}.webp`; })));
+}
+const tela = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+
+// ---------------------------------------------------------------- pedine a strati
+const memoria = new Map();
+/** Compone la pedina dai pezzi, secondo lo stato mostrato v {vita, corpo, testa, scudo}. */
+export function pedina(u, v, armi = true) {
+  const d = u.d, elmo = d.elmo && v.testa > 0, sc = d.scudo && v.scudo > 0, ferito = v.vita < u.vitaMax * 0.5, rotta = v.corpo < u.corpoMax * 0.35;
+  const k = [u.id, elmo, sc, ferito, rotta, armi].join(); if (memoria.has(k)) return memoria.get(k);
+  const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0);
+  m('corpo_' + d.corpo); if (rotta) m('danni');
+  if (!(elmo && d.elmo === 'elmo')) m('testa_' + d.volto);
+  m(elmo ? 'elmo_' + d.elmo : 'capelli_' + d.volto); if (ferito) m('sangue');
+  if (armi) { m('arma_' + d.arma); m((d.arma === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + d.scudo); }
+  memoria.set(k, c); return c;
+}
+export function ritratto(u, v, lato) {
+  const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (u.squadra) { g.translate(lato, 0); g.scale(-1, 1); }
+  g.drawImage(pedina(u, v, false), (-58 - X0) * SP, (-220 - Y0) * SP, 124 * SP, 124 * SP, 0, 0, lato, lato); return c;
+}
+export function disegnaUomo(g, u, v, attivo) {
+  const s = PEDINA; g.save(); g.translate(v.x + v.dx, v.y + 4 + v.dy); g.globalAlpha = v.alfa;
+  if (attivo) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(0, 1.4, 98 * s, 33 * s, 0, 0, 7); g.stroke(); }
+  g.drawImage(IMG['pedine/base_' + u.squadra], X0 * s, Y0 * s, UW * s, UH * s);
+  g.rotate(v.rot); g.scale(u.squadra ? -1 : 1, 1); if (v.lampo > 0) g.filter = `brightness(${1 + v.lampo})`;
+  g.drawImage(pedina(u, v), X0 * s, Y0 * s, UW * s, UH * s); g.restore();
+  if (v.alfa < 1) return;
+  const b = (y, q, c) => { g.fillStyle = c; g.fillRect(v.x + v.dx - 19.5, v.y + y, 39 * Math.max(0, Math.min(1, q)), 2.9); };
+  g.fillStyle = '#0d0b0a'; g.fillRect(v.x + v.dx - 21, v.y + 11.5, 42, 9.2); b(12.8, (v.corpo + v.testa) / Math.max(1, u.corpoMax + u.testaMax), '#c5cfd0'); b(16.6, v.vita / u.vitaMax, '#d9482f');
+  const st = u.stordito ? 'stordisci' : u.muro ? 'muro_lance' : u.scudoAlto ? 'muro' : '';
+  if (st) { const y = v.y - 76; g.fillStyle = '#1d2327'; g.strokeStyle = '#e6ae3f'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(v.x - 9, y - 9, 18, 18, 4); g.fill(); g.stroke(); g.drawImage(IMG['icone/' + st], v.x - 6.5, y - 6.5, 13, 13); }
+}
+
+// ---------------------------------------------------------------- terreno
+function caso(seme) { let a = seme | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function esagono(g, x, y, k = 1) { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(x + R * k * Math.cos((i * Math.PI) / 3), y + R * k * SCH * Math.sin((i * Math.PI) / 3)); g.closePath(); }
+const ERBA = ['#6b7a48', '#647344', '#718050', '#5f6f42'], FANGO = ['#7d6a48', '#766343', '#84704d'], BOSCO = ['#4d5d3b', '#485838'], COLLE = ['#8a8f5c', '#848958'];
+const BORDO = 4;
+/** Disegna una volta sola il terreno e prepara la lista di alberi e massi. */
+export function terreno(b, scala) {
+  const righe = DATI.mappe[b.mappa].righe, nx = righe[0].length, ny = righe.length, r = caso(nx * 31 + b.nome.length * 7), sc = (v) => v[Math.floor(r() * v.length)];
+  const ox = -BORDO * COL, oy = -(BORDO + 1) * RIGA, w = (nx + BORDO * 2) * COL + R, h = (ny + BORDO * 2 + 2) * RIGA, c = tela(w * scala, h * scala), g = c.getContext('2d'), cose = [];
+  g.scale(scala, scala); g.translate(-ox, -oy); g.lineJoin = 'round'; g.fillStyle = '#39422a'; g.fillRect(ox, oy, w, h);
+  const celle = []; for (let y = -BORDO - 2; y < ny + BORDO + 2; y++) for (let x = -BORDO; x < nx + BORDO; x++) celle.push([x, y]);
+  celle.sort((p, q) => centro(p)[1] - centro(q)[1] || p[0] - q[0]);
+  for (const p of celle) {
+    const q = b.cas(p), fuori = !q, alt = q ? q.alt : 0, tipo = q ? q.tipo : r() < 0.34 ? 'bosco' : 'erba', [x, y] = centro(p, alt);
+    if (alt) {
+      g.fillStyle = '#57492f'; g.strokeStyle = '#2c2417'; g.lineWidth = 1.2; g.beginPath(); const e = R * SCH * 0.866;
+      [[-R, 0], [-R / 2, e], [R / 2, e], [R, 0], [R, ALT], [R / 2, e + ALT], [-R / 2, e + ALT], [-R, ALT]].forEach(([a, d]) => g.lineTo(x + a, y + d)); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#3f3420'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { const a = x - 17 + r() * 34; g.beginPath(); g.moveTo(a, y + e + 2); g.lineTo(a + r() * 2 - 1, y + e + 4 + r() * 5); g.stroke(); }
+    }
+    esagono(g, x, y); g.fillStyle = tipo === 'fango' ? sc(FANGO) : tipo === 'bosco' ? sc(BOSCO) : alt ? sc(COLLE) : sc(ERBA); g.fill(); g.strokeStyle = '#39422a'; g.lineWidth = 1.1; g.stroke();
+    if (tipo === 'fango') { g.fillStyle = 'rgba(94,77,50,.6)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x - 18 + r() * 36, y - 9 + r() * 18, 3 + r() * 5, 1.4 + r() * 1.6, 0, 0, 7); g.fill(); } }
+    else if (r() < 0.75) { g.strokeStyle = tipo === 'bosco' ? '#36422a' : '#48552f'; g.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const a = x - 20 + r() * 40, d = y - 9 + r() * 18; g.beginPath(); for (const [m, n] of [[-3, -6], [0, -8], [3, -6]]) { g.moveTo(a, d); g.lineTo(a + m, d + n); } g.stroke(); } }
+    if (fuori) { esagono(g, x, y, 1.02); g.fillStyle = 'rgba(14,18,12,.45)'; g.fill(); } // fuori dal campo e' tutto in ombra
+    if (tipo === 'bosco') for (const [dx, dy, s] of [[-15, -6, 0.5], [14, -2, 0.58], [-2, 8, 0.5]]) cose.push({ img: `campo/albero_${r() < 0.55 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 3)}`, x: x + dx + r() * 4, y: y + dy, s: s * (0.92 + r() * 0.2), cella: fuori ? null : p, w: 112, h: 128, ax: 56, ay: 116 });
+    if (tipo === 'masso') cose.push({ img: `campo/masso_${Math.floor(r() * 2)}`, x, y: y + 6, s: 0.72, cella: p, w: 112, h: 68, ax: 56, ay: 50 });
+  }
+  cose.filter((o) => !o.cella).forEach((o) => disegnaCosa(g, o));
+  return { tela: c, x: ox, y: oy, w, h, cose: cose.filter((o) => o.cella), limiti: [centro([0, 0])[0] - R, centro([0, 0])[1] - 60, centro([nx - 1, 0])[0] + R, centro([0, ny - 1])[1] + 50] };
+}
+export function disegnaCosa(g, o, alfa = 1) { g.globalAlpha = alfa; g.drawImage(IMG[o.img], o.x - o.ax * o.s, o.y - o.ay * o.s, o.w * o.s, o.h * o.s); g.globalAlpha = 1; }
+
+/** Mappa in miniatura per la scelta dello scontro. */
+export function miniatura(b, c) {
+  const g = c.getContext('2d'), m = DATI.mappe[b.mappa].righe; c.width = 480; c.height = 256; g.fillStyle = '#39422a'; g.fillRect(0, 0, 480, 256); const s = Math.min(480 / (m[0].length * COL + 24), 256 / (m.length * RIGA + 34)); g.scale(s, s); g.translate(-2, -8);
+  for (const [k, q] of b.caselle) { const p = k.split(',').map(Number), [x, y] = centro(p, q.alt); esagono(g, x, y); g.fillStyle = q.tipo === 'fango' ? FANGO[0] : q.tipo === 'bosco' ? '#3d4d30' : q.alt ? '#9a9f68' : ERBA[0]; g.fill(); if (q.tipo === 'masso') { g.fillStyle = '#8d8f88'; g.beginPath(); g.ellipse(x, y, 20, 13, 0, 0, 7); g.fill(); } }
+  for (const u of b.uomini) { const [x, y] = centro(u.cella, b.cas(u.cella).alt); g.fillStyle = u.squadra ? '#d9543a' : '#5fb0dc'; g.strokeStyle = INCH; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.stroke(); }
+}
