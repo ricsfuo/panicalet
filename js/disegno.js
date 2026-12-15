@@ -27,7 +27,7 @@ const memoria = new Map();
 /** Compone la pedina dai pezzi, secondo lo stato mostrato v {vita, corpo, testa, scudo}. */
 export function pedina(u, v, armi = true) {
   const d = u.d, elmo = d.elmo && v.testa > 0, sc = d.scudo && v.scudo > 0, ferito = v.vita < u.vitaMax * 0.5, rotta = v.corpo < u.corpoMax * 0.35;
-  const k = [u.id, elmo, sc, ferito, rotta, armi].join(); if (memoria.has(k)) return memoria.get(k);
+  const k = [u.id, d.volto, d.pelle, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi].join(); if (memoria.has(k)) return memoria.get(k);
   const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0);
   m('corpo_' + d.corpo); if (rotta) m('danni');
   if (!(elmo && d.elmo === 'elmo')) m('testa_' + d.volto);

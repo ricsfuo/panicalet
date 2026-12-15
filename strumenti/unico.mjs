@@ -7,7 +7,7 @@ const modulo = (n, f, prima = '') => { const s = leggi(f); return `const ${n} = 
 const pacco = {};
 for (const p of JSON.parse(leggi('elenco.json'))) { if (p.startsWith('dati/')) pacco[p] = JSON.parse(leggi(p)); else if (/^grafica\/(campo|icone|pedine)/.test(p)) pacco[p] = b64(p, 'image/webp'); }
 const css = leggi('stile.css').replace(/url\((caratteri\/[^)]+)\)/g, (_, p) => `url(${b64(p, 'font/woff2')})`);
-const js = `globalThis.PACCO = ${JSON.stringify(pacco)};\n` + modulo('RG', 'js/regole.js') + modulo('D', 'js/disegno.js', 'const { vicino } = RG;\n').replace(/\bDATI\b/g, 'RG.DATI').replace(/const RG = \(/, 'const RG = (').replace(/RG\.RG\./g, 'RG.') + `(() => {\n${sciogli(leggi('js/gioco.js'))}\n})();`;
+const js = `globalThis.PACCO = ${JSON.stringify(pacco)};\n` + modulo('RG', 'js/regole.js') + modulo('D', 'js/disegno.js', 'const { vicino } = RG;\n').replace(/\bDATI\b/g, 'RG.DATI').replace(/const RG = \(/, 'const RG = (').replace(/RG\.RG\./g, 'RG.') + modulo('C', 'js/compagnia.js').replace(/\bDATI\b/g, 'RG.DATI') + `(() => {\n${sciogli(leggi('js/gioco.js'))}\n})();`;
 const html = leggi('index.html').replace('<link rel="stylesheet" href="stile.css">', () => `<style>\n${css}</style>`).replace(/<link rel="manifest"[^>]*>\n/, '').replace(/href="(grafica\/app\/[^"]+)"/g, (_, p) => `href="${b64(p, 'image/png')}"`)
   .replace('<script type="module" src="js/gioco.js"></script>', () => `<script>\n${js.replace(/<\/script/g, '<\\/script')}\n</script>`);
 fs.mkdirSync('unico', { recursive: true }); fs.writeFileSync('unico/compagnia-di-ventura.html', html); console.log(`${(html.length / 1e6).toFixed(2)} MB`);
