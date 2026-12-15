@@ -57,6 +57,8 @@ for (const [k, f] of Object.entries(DATI.compagnia.ferite_permanenti)) ok(Object
   ok(!conta.facile.morto && !conta.facile.segnato, 'a Facile chi cade resta solo ferito'); ok(!conta.normale.morto && conta.normale.segnato > 20, `a Normale si resta segnati (${conta.normale.segnato}) ma non si muore`); ok(conta.dura.morto > 30, `a Dura si muore (${conta.dura.morto})`);
   const { s, r } = prova('normale', 4), [a, z, w] = r.uomini;
   ok(z.esito === 'scappato' && w.esito === 'ferito' && a.letto > 0 && s.uomini[0].letto === a.letto && r.fiorini > 0 && s.fiorini === DATI.compagnia.fiorini_iniziali + r.fiorini && s.giorno === 1 && s.vinte === 1, 'resoconto della battaglia');
+  { const s2 = C.nuova('normale', 'lapo', 9), b2 = new R.Battaglia('guado', 9, 'normale', C.schieramento(s2, 'guado')), [p, q] = b2.vivi(0); p.fuori = q.fuori = true; q.fatti.mancati = 1; b2.vincitore = 1; const r2 = C.dopoBattaglia(s2, b2);
+    ok(r2.uomini[0].esperienza === 0 && r2.uomini[1].esperienza === Math.round(DATI.compagnia.esperienza.battaglia * DATI.compagnia.esperienza.scappato), 'chi scappa senza combattere non impara niente, chi ha combattuto metà'); }
   ok(C.esito(a) && C.esito(w).includes('/'), 'esiti in parole');
   DATI.difficolta.prova = { nome: 'Prova', nemici: 0, caduti: { morte: 100, permanente: 0 }, eroe_fine: true }; const t = C.nuova('prova', 'lapo', 1), b = new R.Battaglia('guado', 1, 'prova', C.schieramento(t, 'guado')); b.uomini[0].vita = 0; b.vincitore = 1; const f0 = t.fiorini, q = C.dopoBattaglia(t, b);
   ok(q.uomini[0].esito === 'morto' && t.uomini.length === 4 && t.caduti.length === 1 && t.finita && q.fine && t.fiorini < f0 && t.giorno === 1, 'a Dura, morto l’eroe, la compagnia si scioglie'); ok(C.preparaBattaglia(t, 'guado') === null, 'compagnia sciolta: niente battaglie'); delete DATI.difficolta.prova;
@@ -105,7 +107,7 @@ console.log(`${n} controlli, ${no} falliti`);
   s.evento = { id: 'pedaggio' }; ok(C.giornata(s, 'riposa') === null, 'con un evento in sospeso non si va avanti');
   s.fiorini = 100; const fv = s.fiorini; ok(C.eventoOra(s).scelte[0].no === '' && C.scegliEvento(s, 0) && s.fiorini === fv - 30 && !s.evento, 'evento: pagare il pedaggio');
   s.fiorini = 0; s.evento = { id: 'pedaggio' }; ok(C.eventoOra(s).scelte[0].no && C.scegliEvento(s, 0) === null && s.evento, 'senza fiorini il pedaggio non si paga');
-  ok(C.scegliEvento(s, 1).battaglia && s.inBattaglia.banda === 'predoni' && C.nemici(s).length === 3, 'evento: si passa con le armi');
+  ok(C.scegliEvento(s, 1).battaglia && s.inBattaglia.banda === 'predoni' && C.nemici(s).length === DATI.bande.predoni.uomini.length && C.nemici(s)[0].mischia === DATI.unita.masnadiero.mischia + s.inBattaglia.forza * W.punti_forza, 'evento: si passa con le armi');
   s.inBattaglia = null; s.evento = { id: 'villaggio' }; C.scegliEvento(s, 0); const fb = s.fiorini, bb = new R.Battaglia(s.inBattaglia.mappa, 1, 'normale', C.schieramento(s, s.inBattaglia.mappa), C.nemici(s)); bb.vincitore = 0; const rb = C.dopoBattaglia(s, bb);
   ok(rb.premio === 70 && s.fiorini === fb + rb.fiorini + 70 && rb.uomini[0].esperienza >= 10, 'evento vinto: premio ed esperienza');
   // contratti

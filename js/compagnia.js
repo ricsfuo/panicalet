@@ -61,7 +61,9 @@ function aumenti(s) { const A = DATI.compagnia.aumenti, k = Object.keys(A), a = 
 /** Esperienza e arti da quello che l'uomo u ha fatto in battaglia; v e' la sua riga del resoconto. Livelli e soglie lasciano una scelta da fare. */
 function impara(s, sc, u, vinta, v) {
   const E = DATI.compagnia.esperienza, f = u.fatti;
-  let xp = E.battaglia + (vinta ? E.vittoria : 0) + f.colpi * E.colpo + f.uccisi * E.uccisione; if (u.fuori) xp *= E.scappato;
+  // chi scappa prende meta' esperienza; chi se ne va senza aver mai combattuto, nessuna
+  const combatte = Object.entries(f).some(([k, n]) => k !== 'passi' && n > 0);
+  let xp = E.battaglia + (vinta ? E.vittoria : 0) + f.colpi * E.colpo + f.uccisi * E.uccisione; if (u.fuori) xp *= combatte ? E.scappato : 0;
   v.esperienza = Math.round(xp); v.arti = {}; v.livelli = 0; v.talenti = 0;
   for (const [k, a] of Object.entries(DATI.arti)) {
     if (!arteVale(sc, k)) continue; let p = 0; for (const [x, n] of Object.entries(a.pratica)) p += (f[x] || 0) * n; p = Math.round(p); if (!p) continue;
@@ -112,7 +114,7 @@ export function forzaNemici(s, banda) { const k = DATI.mondo.crescita_nemici; re
 /** Le schede dei nemici della battaglia preparata. */
 export function nemici(s) {
   const p = s.inBattaglia; if (!p) return null;
-  return DATI.bande[p.banda].uomini.map((id, i) => { const d = { ...DATI.unita[id], id: `${id}_${i}` }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] += p.forza; return d; });
+  return DATI.bande[p.banda].uomini.map((id, i) => { const d = { ...DATI.unita[id], id: `${id}_${i}` }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] = Math.max(1, d[k] + p.forza * DATI.mondo.punti_forza); return d; });
 }
 /** Un contratto in parole: titolo e descrizione. */
 export function testoContratto(k) {
