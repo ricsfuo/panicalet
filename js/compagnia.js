@@ -2,8 +2,11 @@
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
 import { DATI } from './regole.js';
 
-export const VERSIONE = 1;
-const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'];
+export const VERSIONE = 2;
+const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'], EXTRA = ['difesaScudo', 'tenutaScudo', 'danno'];
+export const NOMI = { vita: 'vita', fatica: 'fatica', iniziativa: 'iniziativa', mischia: 'mischia', tiro: 'tiro', difesa: 'difesa', coraggio: 'coraggio', difesaScudo: 'difesa dello scudo', tenutaScudo: 'tenuta dello scudo', danno: 'danni' };
+/** Un effetto in parole: "+4 difesa, +15% danni". */
+export const descrivi = (e) => Object.entries(e).map(([k, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)}${k === 'danno' ? '%' : ''} ${NOMI[k] || k}`).join(', ');
 
 /** Numero a caso tra a e b, dal dado del salvataggio: la stessa compagnia da' sempre gli stessi esiti. */
 function caso(s, a, b) {
@@ -19,21 +22,63 @@ export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 
   const C = DATI.compagnia, f = C.fondatori;
   return {
     versione: VERSIONE, difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
-    uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0 })),
+    uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] })),
     caduti: [], registro: ['Giorno 1: nasce la compagnia.'], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
   };
 }
 
 // ---------------------------------------------------------------- uomini
-/** Quanto tolgono (o danno) le ferite permanenti, caratteristica per caratteristica. */
+/** Un'arte conta solo con l'arma giusta (o con lo scudo, per l'arte dello scudo): vale per la pratica, il bonus e i talenti. */
+export function arteVale(sc, k) { const a = DATI.arti[k]; return !!a && (!a.armi || a.armi.includes(sc.arma)) && (!a.scudo || !!sc.scudo); }
+/** Il talento con questo id, con l'arte e la soglia a cui si prende. */
+export function talento(id) {
+  for (const [arte, a] of Object.entries(DATI.arti)) for (const [soglia, v] of Object.entries(a.talenti)) { const t = v.find((x) => x.id === id); if (t) return { ...t, arte, soglia: +soglia }; }
+  return null;
+}
+/** Il bonus continuo di un'arte: ogni tanti punti, l'effetto una volta. */
+export function bonusArte(sc, k) { const a = DATI.arti[k], n = Math.floor((sc.arti[k] || 0) / a.ogni), e = {}; if (n) for (const [x, v] of Object.entries(a.effetto)) e[x] = v * n; return e; }
+/** Quanto cambiano le caratteristiche: ferite permanenti, arti e talenti (questi ultimi due solo con l'arma giusta). */
 export function effetto(sc) {
-  const e = {}; for (const f of sc.ferite) for (const [k, v] of Object.entries(DATI.compagnia.ferite_permanenti[f].effetto)) e[k] = (e[k] || 0) + v;
+  const e = {}, metti = (o) => { for (const [k, v] of Object.entries(o)) e[k] = (e[k] || 0) + v; };
+  for (const f of sc.ferite) metti(DATI.compagnia.ferite_permanenti[f].effetto);
+  for (const k of Object.keys(sc.arti)) if (arteVale(sc, k)) metti(bonusArte(sc, k));
+  for (const id of sc.talenti) { const t = talento(id); if (t && arteVale(sc, t.arte)) metti(t.effetto); }
   return e;
 }
-/** La scheda come scende in campo: con le ferite permanenti e la vita che ancora manca. */
+/** La scheda come scende in campo: con ferite, arti, talenti e la vita che ancora manca. */
 export function perBattaglia(sc) {
   const e = effetto(sc), d = { ...sc }; for (const k of STATS) if (e[k]) d[k] = Math.max(1, d[k] + e[k]);
+  for (const k of EXTRA) d[k] = e[k] || 0;
   d.ferita = Math.max(0, Math.min(d.vita - 1, sc.ferita)); return d;
+}
+/** Esperienza che serve per il prossimo livello. */
+export const serve = (sc) => DATI.compagnia.esperienza.base + DATI.compagnia.esperienza.per_livello * sc.livello;
+function aumenti(s) { const A = DATI.compagnia.aumenti, k = Object.keys(A), a = scegli(s, k); let b = a; while (b === a) b = scegli(s, k); return [a, b].map((x) => ({ [x]: caso(s, ...A[x]) })); }
+/** Esperienza e arti da quello che l'uomo u ha fatto in battaglia; v e' la sua riga del resoconto. Livelli e soglie lasciano una scelta da fare. */
+function impara(s, sc, u, vinta, v) {
+  const E = DATI.compagnia.esperienza, f = u.fatti;
+  let xp = E.battaglia + (vinta ? E.vittoria : 0) + f.colpi * E.colpo + f.uccisi * E.uccisione; if (u.fuori) xp *= E.scappato;
+  v.esperienza = Math.round(xp); v.arti = {}; v.livelli = 0; v.talenti = 0;
+  for (const [k, a] of Object.entries(DATI.arti)) {
+    if (!arteVale(sc, k)) continue; let p = 0; for (const [x, n] of Object.entries(a.pratica)) p += (f[x] || 0) * n; p = Math.round(p); if (!p) continue;
+    const prima = sc.arti[k] || 0; sc.arti[k] = prima + p; v.arti[k] = p;
+    for (const so of Object.keys(a.talenti).map(Number).sort((x, y) => x - y)) if (prima < so && sc.arti[k] >= so) { sc.scelte.push({ tipo: 'talento', arte: k, soglia: so }); v.talenti++; }
+  }
+  sc.esperienza += v.esperienza;
+  while (sc.esperienza >= serve(sc)) { sc.esperienza -= serve(sc); sc.livello++; v.livelli++; sc.scelte.push({ tipo: 'livello', livello: sc.livello, opzioni: aumenti(s) }); }
+}
+/** La prossima scelta di un uomo, pronta da mostrare: titolo e due proposte. Null se non ce ne sono. */
+export function proposta(sc) {
+  const c = sc.scelte[0]; if (!c) return null;
+  if (c.tipo === 'livello') return { titolo: `Livello ${c.livello}`, voci: c.opzioni.map((o) => ({ nome: descrivi(o), descr: '' })) };
+  const a = DATI.arti[c.arte]; return { titolo: `${a.nome}, ${c.soglia} punti`, voci: a.talenti[c.soglia].map((t) => ({ nome: t.nome, descr: descrivi(t.effetto) + (a.con ? `, ${a.con}` : '') })) };
+}
+/** Sceglie la proposta i per la prossima scelta dell'uomo id. */
+export function scegliProposta(s, id, i) {
+  const sc = s.uomini.find((x) => x.id === id), c = sc?.scelte[0]; if (!c) return false;
+  if (c.tipo === 'livello') { const o = c.opzioni[i]; if (!o) return false; for (const [k, n] of Object.entries(o)) sc[k] += n; }
+  else { const t = DATI.arti[c.arte].talenti[c.soglia][i]; if (!t) return false; sc.talenti.push(t.id); }
+  sc.scelte.shift(); return true;
 }
 export const vitaMax = (sc) => perBattaglia(sc).vita;
 export const pronti = (s) => s.uomini.filter((u) => !u.letto);
@@ -74,12 +119,14 @@ export function dopoBattaglia(s, b) {
         sc.letto = v.letto = caso(s, ...C.a_letto); sc.ferita = vitaMax(sc) - 1;
       }
     }
+    if (v.esito !== 'morto') impara(s, sc, u, vinta, v);
     r.uomini.push(v);
   }
   s.battaglie++; s.inBattaglia = null;
   if (vinta) { s.vinte++; r.fiorini = caso(s, ...C.bottino); } else r.fiorini = -Math.round(s.fiorini * C.sconfitta_perdita);
   s.fiorini += r.fiorini;
   const note = r.uomini.filter((v) => v.esito === 'morto' || v.esito === 'segnato').map((v) => (v.esito === 'morto' ? `muore ${v.nome}` : `${v.nome}: ${v.ferita.toLowerCase()}`));
+  for (const v of r.uomini) if (v.livelli) note.push(`${v.nome} sale al livello ${s.uomini.find((x) => x.id === v.id).livello}`);
   scrivi(s, `Giorno ${s.giorno}: ${vinta ? 'vittoria' : 'sconfitta'}, ${b.nome}.${note.length ? ' ' + note.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : ''}`);
   if (!s.uomini.length) s.finita = 'Della compagnia non resta nessuno.';
   else if (df.eroe_fine && !eroe(s)) s.finita = `Senza ${r.uomini.find((v) => v.id === s.eroe)?.nome || 'il suo capo'} la compagnia si scioglie.`;
@@ -95,7 +142,9 @@ export function esito(v) {
 // ---------------------------------------------------------------- salvataggi
 export const salva = (s) => JSON.stringify(s);
 /** Per portare un salvataggio da una versione alla successiva: AGGIORNA[1] trasforma la 1 nella 2, e cosi' via. */
-const AGGIORNA = {};
+const AGGIORNA = {
+  1: (s) => { for (const u of s.uomini) Object.assign(u, { esperienza: u.esperienza ?? 0, arti: u.arti ?? {}, talenti: u.talenti ?? [], scelte: u.scelte ?? [] }); s.versione = 2; }, // tappa 2: esperienza, arti, talenti
+};
 /** Legge un salvataggio (testo o oggetto), lo porta alla versione attuale e lo controlla. Se non va, lancia un errore da mostrare. */
 export function carica(testo) {
   let s; try { s = typeof testo === 'string' ? JSON.parse(testo) : structuredClone(testo); } catch { throw new Error('Il file non è un salvataggio leggibile.'); }
@@ -104,7 +153,10 @@ export function carica(testo) {
   while (s.versione < VERSIONE) { if (!AGGIORNA[s.versione]) throw new Error(`Non so leggere i salvataggi della versione ${s.versione}.`); AGGIORNA[s.versione](s); }
   const volti = new Set(Object.values(DATI.unita).map((d) => d.volto)), P = DATI.protezioni;
   const buono = (u) => u && typeof u.id === 'string' && typeof u.nome === 'string' && volti.has(u.volto) && DATI.armi[u.arma] && (!u.corpo || P.corpi[u.corpo]) && (!u.elmo || P.elmi[u.elmo]) && (!u.scudo || P.scudi[u.scudo])
-    && STATS.every((k) => Number.isFinite(u[k])) && Number.isFinite(u.ferita) && Number.isFinite(u.letto) && Array.isArray(u.ferite) && u.ferite.every((f) => DATI.compagnia.ferite_permanenti[f]);
+    && STATS.every((k) => Number.isFinite(u[k])) && Number.isFinite(u.ferita) && Number.isFinite(u.letto) && Array.isArray(u.ferite) && u.ferite.every((f) => DATI.compagnia.ferite_permanenti[f])
+    && Number.isFinite(u.esperienza) && u.arti && typeof u.arti === 'object' && Object.values(u.arti).every(Number.isFinite) && Array.isArray(u.talenti) && Array.isArray(u.scelte);
+  // se un talento o un'arte spariscono dai dati, si lasciano cadere invece di buttare il salvataggio
+  for (const u of s.uomini) if (buono(u)) { u.talenti = u.talenti.filter(talento); for (const k of Object.keys(u.arti)) if (!DATI.arti[k]) delete u.arti[k]; u.scelte = u.scelte.filter((c) => (c.tipo === 'livello' ? Array.isArray(c.opzioni) : DATI.arti[c.arte]?.talenti[c.soglia])); }
   if (!DATI.difficolta[s.difficolta] || !Number.isFinite(s.giorno) || !Number.isFinite(s.fiorini) || !Number.isFinite(s.dado) || !s.uomini.every(buono) || new Set(s.uomini.map((u) => u.id)).size !== s.uomini.length || !Array.isArray(s.registro))
     throw new Error('Il salvataggio è rovinato: mancano dei pezzi.');
   if (s.inBattaglia && !DATI.mappe[s.inBattaglia.mappa]) s.inBattaglia = null;

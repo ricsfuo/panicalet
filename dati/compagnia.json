@@ -7,6 +7,8 @@
   "riposo": 2,
   "a_letto": [2, 4],
   "registro_max": 40,
+  "esperienza": {"battaglia": 15, "vittoria": 15, "colpo": 3, "uccisione": 12, "scappato": 0.5, "base": 100, "per_livello": 25},
+  "aumenti": {"vita": [3, 5], "fatica": [3, 5], "iniziativa": [3, 5], "mischia": [2, 4], "tiro": [2, 4], "difesa": [2, 3], "coraggio": [3, 5]},
   "ferite_permanenti": {
     "occhio":  {"nome": "Occhio perso",        "effetto": {"tiro": -12, "mischia": -3}},
     "gamba":   {"nome": "Gamba storpia",       "effetto": {"iniziativa": -12, "fatica": -8}},

@@ -147,3 +147,20 @@ button:disabled { opacity: .45; cursor: default }
 @media (max-height: 460px) and (orientation: landscape) { .coda { grid-template-columns: auto 1fr 1fr; align-items: center; gap: 12px } }
 .bollettino.due { grid-template-columns: 1fr 1fr; column-gap: 22px }
 @media (orientation: portrait) { .oggi button[data-riposo] { grid-column: 1 / -1; min-height: 64px } }
+.foglio .bene { color: #9fd06a }
+.bollettino span small { display: block; font-size: 12px; line-height: 15px; color: var(--spento); font-weight: 400 }
+.bollettino span small em { font-style: normal; color: var(--oro); font-weight: 700 }
+.gente button { position: relative }
+.gente .segno { position: absolute; top: 4px; right: 4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--oro); color: #1a1408; font: 800 12px/20px Testo, sans-serif; font-style: normal; text-align: center }
+.proposta { display: grid; gap: 7px; padding: 10px; border: 2px solid var(--oro); border-radius: 5px; background: rgba(230, 174, 63, .08) }
+.proposta h3 small { font: 400 13px Testo, sans-serif; color: var(--spento) }
+.foglio .proposta button { display: grid; gap: 2px; justify-items: center; text-align: center }
+.proposta button small { font-weight: 400; font-size: 13px; color: var(--spento) }
+.proposta button em { font-style: normal; font-size: 12px; color: var(--oro) }
+.colonne { display: grid; gap: 12px; align-items: start }
+.colonne > div { display: grid; gap: 7px }
+.colonne h3 { font-size: 18px }
+@media (orientation: landscape) { .colonne { grid-template-columns: 1fr 1fr; gap: 20px } }
+.testata.uomo > div { flex: 1 }
+.testata.uomo > button { align-self: flex-start; min-width: 96px }
+@media (orientation: portrait) { .uomo h2 { font-size: 23px } .testata.uomo { gap: 10px } .testata.uomo > button { min-width: 0; padding: 6px 10px } }

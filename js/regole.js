@@ -25,7 +25,10 @@ export class Uomo {
     const c = p('corpi', d.corpo), e = p('elmi', d.elmo), s = p('scudi', d.scudo);
     Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: Math.max(1, d.vita - (d.ferita || 0)), vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo });
     this.corpo = this.corpoMax = c.armatura || 0; this.testa = this.testaMax = e.armatura || 0;
-    this.scudo = this.scudoMax = s.tenuta || 0; this.difesaScudo = s.difesa || 0;
+    this.scudo = this.scudoMax = s.tenuta ? s.tenuta + (d.tenutaScudo || 0) : 0; this.difesaScudo = s.difesa ? s.difesa + (d.difesaScudo || 0) : 0;
+    this.bonusDanno = d.danno || 0; // in percentuale, dai talenti
+    /** Cosa ha fatto in battaglia: la compagnia ne ricava esperienza e arti. */
+    this.fatti = { colpi: 0, mancati: 0, uccisi: 0, parate: 0, passi: 0, incita: 0, spinte: 0, guardia: 0, muri: 0, ricariche: 0 };
     this.faticaMax = d.fatica - (c.peso || 0) - (e.peso || 0) - (s.peso || 0);
     this.fatica = 0; this.pa = PA_MAX; this.arma = DATI.armi[d.arma]; this.armaId = d.arma;
     this.carica = true; this.stordito = this.scudoAlto = this.muro = this.atteso = this.fuori = false;
@@ -129,7 +132,7 @@ export class Battaglia {
     if (b.scudo > 0) motivi.push(`scudo −${b.difesaScudo * (b.scudoAlto ? 2 : 1)}`);
     return { p: Math.max(5, Math.min(95, v)), motivi };
   }
-  danno(u, id) { const k = DATI.abilita[id].danno ?? 1; return u.arma.danno.map((x) => Math.round(x * k)); }
+  danno(u, id) { const k = (DATI.abilita[id].danno ?? 1) * (1 + u.bonusDanno / 100); return u.arma.danno.map((x) => Math.round(x * k)); }
   bersagliArco(u, b) {
     const d = direzione(u.cella, b.cella);
     return [b, ...[-1, 1].map((k) => this.chi(vicino(u.cella, d + k))).filter((n) => n && n.squadra !== u.squadra)];
@@ -157,7 +160,7 @@ export class Battaglia {
       if (!this.libera(n) || distanza(u.cella, n) !== 1) return false;
       const c = this.costo(u.cella, n), f = this.stanca(u.cella, n);
       if (u.pa < c || u.fatica + f > u.faticaMax) return false;
-      u.pa -= c; u.fatica += f; u.muro = false;
+      u.pa -= c; u.fatica += f; u.muro = false; u.fatti.passi++;
       for (const m of this.minacce(u.cella, u)) if (u.vivo && this._colpisci(m, m.colpoBase, u, true) && !(u.vivo && u.inFuga)) return true; // chi e' nel panico non si ferma
       const da = u.cella; u.cella = n; this.ev('muovi', { u, da, a: n });
       for (const m of this.minacce(n, u)) if (m.muro && u.vivo && this._colpisci(m, m.colpoBase, u, true) && !(u.vivo && u.inFuga)) return true;
@@ -169,6 +172,7 @@ export class Battaglia {
     const a = DATI.abilita[id];
     if (a.portata && (!b || !this.aPortata(u, id, b))) return false;
     u.pa -= a.pa; u.fatica += a.fatica;
+    const f = { incita: 'incita', spinta: 'spinte', scudo_alto: 'guardia', muro: 'muri', ricarica: 'ricariche', spezza: 'colpi' }[a.tipo]; if (f) u.fatti[f]++;
     switch (a.tipo) {
       case 'tiro': u.carica = false; this._colpisci(u, id, b); break;
       case 'arco': for (const x of this.bersagliArco(u, b)) if (x.vivo) this._colpisci(u, id, x); break;
@@ -185,9 +189,9 @@ export class Battaglia {
   _colpisci(u, id, b, gratis = false) {
     const a = DATI.abilita[id], w = u.arma, p = this.probabilita(u, id, b).p, tiro = this.caso(1, 100);
     const e = this.ev('colpo', { u, b, id, p, gratis, preso: tiro <= p, armatura: 0, vita: 0, testa: false, rotta: false });
-    if (!e.preso) { b.fatica = Math.min(b.faticaMax, b.fatica + 2); return false; }
-    e.testa = this.caso(1, 100) <= 25;
-    const forza = (w.danno[0] + this.rnd() * (w.danno[1] - w.danno[0])) * (a.danno ?? 1), arm = e.testa ? b.testa : b.corpo, contro = forza * w.contro_armatura;
+    if (!e.preso) { b.fatica = Math.min(b.faticaMax, b.fatica + 2); u.fatti.mancati++; if (b.scudo > 0) b.fatti.parate++; return false; }
+    u.fatti.colpi++; e.testa = this.caso(1, 100) <= 25;
+    const forza = (w.danno[0] + this.rnd() * (w.danno[1] - w.danno[0])) * (a.danno ?? 1) * (1 + u.bonusDanno / 100), arm = e.testa ? b.testa : b.corpo, contro = forza * w.contro_armatura;
     const tolta = Math.min(arm, Math.round(contro)), resta = arm - tolta;
     let carne = arm > 0 ? forza * w.ignora - resta * 0.1 : forza;
     // quello che avanza dopo aver rotto l'armatura passa quasi tutto
@@ -209,7 +213,7 @@ export class Battaglia {
     if (cade) { const d = this.caso(8, 16); b.vita = Math.max(0, b.vita - d); this.ev('caduta', { u: b, vita: d }); if (!b.vivo) this._muore(b, u); }
   }
   _muore(b, chi) {
-    const M = DATI.morale; this.ev('morte', { u: b }); this._lascia(b); if (this.vincitore >= 0) return;
+    const M = DATI.morale; if (chi && chi !== b) chi.fatti.uccisi++; this.ev('morte', { u: b }); this._lascia(b); if (this.vincitore >= 0) return;
     for (const x of this.vivi(b.squadra)) this.prova(x, -1, M.morte_compagno + Math.min(6, distanza(x.cella, b.cella)) * 4 + (b.capo ? M.morte_capo : 0));
     for (const x of this.vivi(1 - b.squadra)) if (!x.inFuga) this.prova(x, 1, x === chi ? M.uccisore : M.nemico_ucciso - distanza(x.cella, b.cella) * 3);
   }
