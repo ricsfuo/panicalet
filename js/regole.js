@@ -68,13 +68,17 @@ const TIPO = { f: 'fango', b: 'bosco', B: 'bosco', r: 'masso' };
 function dado(seme) { let a = seme >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export class Battaglia {
-  /** noi: le schede della compagnia (con id), messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
-  constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null) {
+  /** noi e loro: schede (con id) messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
+  constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null, loro = null) {
     const m = DATI.mappe[mappa];
     this.mappa = mappa; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
     m.righe.forEach((r, y) => [...r].forEach((t, x) => this.caselle.set(K([x, y]), { tipo: TIPO[t] || 'erba', alt: t === '^' || t === 'B' ? 1 : 0 })));
-    const nostri = noi ? noi.slice(0, m.noi.length).map((d, i) => new Uomo(d.id, 0, [m.noi[i][1], m.noi[i][2]], d)) : m.noi.map((u) => new Uomo(u[0], 0, [u[1], u[2]]));
-    this.uomini = [...nostri, ...m.loro.map((u) => new Uomo(u[0], 1, [u[1], u[2]]))];
+    // chi combatte da vicino prende i primi posti, i tiratori gli ultimi (nelle mappe sono quelli dietro)
+    const schiera = (lista, posti, s) => { const v = lista.slice(0, posti.length), tiro = (d) => !!DATI.armi[d.arma].distanza, a = v.filter((d) => !tiro(d)), z = v.filter(tiro);
+      return [...a.map((d, i) => [d, posti[i]]), ...z.map((d, i) => [d, posti[posti.length - z.length + i]])].map(([d, p]) => new Uomo(d.id, s, [p[1], p[2]], d)); };
+    const nostri = noi ? schiera(noi, m.noi, 0) : m.noi.map((u) => new Uomo(u[0], 0, [u[1], u[2]]));
+    const altri = loro ? schiera(loro, m.loro, 1) : m.loro.map((u) => new Uomo(u[0], 1, [u[1], u[2]]));
+    this.uomini = [...nostri, ...altri];
     const k = DATI.difficolta[difficolta].nemici; this.difficolta = difficolta;
     for (const u of this.uomini) if (u.squadra) { u.mischia += k; u.tiro += k; u.difesa += k; u.coraggio += k; }
   }

@@ -1,0 +1,6 @@
+{
+  "predoni":   {"nome": "Predoni di strada", "pericolo": "Pochi e male armati",  "uomini": ["masnadiero", "razziatore", "balestriere"], "forza": -4},
+  "briganti":  {"nome": "La banda del Corvo", "pericolo": "Una banda vera",      "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 0},
+  "disertori": {"nome": "Disertori",         "pericolo": "Soldati senza padrone", "uomini": ["picchiere", "picchiere", "masnadiero", "balestriere"], "forza": 3},
+  "masnada":   {"nome": "Masnada armata",    "pericolo": "Gente pericolosa",     "uomini": ["razziatore", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 6}
+}

@@ -1,0 +1,36 @@
+{
+  "partenza": "panicale",
+  "velocita": 1.6,
+  "viveri_iniziali": 20,
+  "prezzo_viveri": 2,
+  "locanda": 4,
+  "locanda_cura": 3,
+  "crescita_nemici": {"ogni_giorni": 8, "massimo": 8},
+  "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 25},
+  "caccia": [5, 12],
+  "addestramento": 8,
+  "citta": {
+    "panicale":       {"nome": "Panicale",           "x": 1.5, "y": 4.2},
+    "perugia":        {"nome": "Perugia",            "x": 5.0, "y": 3.0},
+    "assisi":         {"nome": "Assisi",             "x": 7.2, "y": 3.4},
+    "gubbio":         {"nome": "Gubbio",             "x": 6.4, "y": 0.0},
+    "citta_castello": {"nome": "Città di Castello",  "x": 3.4, "y": -0.6},
+    "foligno":        {"nome": "Foligno",            "x": 8.3, "y": 4.6},
+    "spoleto":        {"nome": "Spoleto",            "x": 8.6, "y": 6.8},
+    "todi":           {"nome": "Todi",               "x": 5.3, "y": 6.6},
+    "orvieto":        {"nome": "Orvieto",            "x": 2.4, "y": 8.0},
+    "narni":          {"nome": "Narni",              "x": 6.6, "y": 9.4}
+  },
+  "contratti": {
+    "briganti": {
+      "titolo": "Ripulire la strada di {meta}",
+      "descr": "Una banda tiene la strada di {meta} e taglieggia chi passa. Il consiglio di {da} paga chi la scaccia.",
+      "premio": [110, 160], "per_forza": 14, "giorni_extra": 4, "bande": ["predoni", "briganti", "disertori", "masnada"]
+    },
+    "scorta": {
+      "titolo": "Scortare un mercante a {meta}",
+      "descr": "Un mercante di {da} porta panni e spezie a {meta} e non si fida delle strade. Paga all'arrivo, se la merce arriva.",
+      "premio": [60, 90], "per_forza": 8, "per_giorno": 12, "giorni_extra": 2, "bande": ["predoni", "briganti", "disertori"]
+    }
+  }
+}

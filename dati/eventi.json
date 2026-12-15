@@ -1,0 +1,82 @@
+{
+  "mercante": {
+    "dove": ["cammino"], "peso": 3,
+    "testo": "Sul ciglio della strada un mercante con un mulo carico vi fa segno di fermarvi. Ha forme di cacio, pane nero e salsicce, e dice che per voi fa un buon prezzo.",
+    "scelte": [
+      {"testo": "Comprare viveri (15 fiorini)", "serve": {"fiorini": 15}, "esiti": [{"peso": 1, "testo": "Il prezzo era davvero buono. Ripartite con le bisacce piene.", "fiorini": -15, "viveri": 12}]},
+      {"testo": "Tirare dritto", "esiti": [{"peso": 1, "testo": "Il mercante alza le spalle e riprende la strada."}]}
+    ]
+  },
+  "pedaggio": {
+    "dove": ["cammino"], "peso": 3,
+    "testo": "Una sbarra di legno chiude la strada dove si stringe tra due rupi. Una mezza dozzina di uomini armati chiede un pedaggio che nessun signore ha mai fissato.",
+    "scelte": [
+      {"testo": "Pagare (30 fiorini)", "serve": {"fiorini": 30}, "esiti": [{"peso": 1, "testo": "Contano le monete due volte, poi alzano la sbarra ridendo.", "fiorini": -30}]},
+      {"testo": "Passare con le armi", "esiti": [{"peso": 1, "testo": "Le spade escono dai foderi, da una parte e dall'altra della sbarra.", "battaglia": "predoni"}]}
+    ]
+  },
+  "villaggio": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Un ragazzo vi corre incontro: al suo villaggio sono arrivati dei soldati sbandati che si prendono il grano e le galline. Il villaggio è povero, ma qualcosa può dare.",
+    "scelte": [
+      {"testo": "Andare ad aiutarli", "esiti": [{"peso": 1, "testo": "Gli sbandati sono ancora lì, e non hanno voglia di andarsene.", "battaglia": "disertori", "premio": 70, "esperienza": 10}]},
+      {"testo": "Non sono affari vostri", "esiti": [{"peso": 1, "testo": "Il ragazzo vi guarda andare via senza dire niente."}]}
+    ]
+  },
+  "pellegrini": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Una fila di pellegrini scalzi diretti ad Assisi vi chiede un po' di pane. Sono magri e hanno ancora molta strada.",
+    "scelte": [
+      {"testo": "Dividere i viveri", "serve": {"viveri": 6}, "esiti": [{"peso": 1, "testo": "Vi benedicono uno per uno. Uno di loro, prima di andare, lascia una borsa: «Per le vostre anime».", "viveri": -6, "fiorini": 20, "esperienza": 5}]},
+      {"testo": "Proseguire", "esiti": [{"peso": 1, "testo": "Li lasciate al bordo della strada."}]}
+    ]
+  },
+  "carovana": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "In una radura ci sono due carri rovesciati e casse sfondate. Chi li ha saccheggiati non ha preso tutto, ma potrebbe non essere lontano.",
+    "scelte": [
+      {"testo": "Frugare tra i carri", "esiti": [{"peso": 60, "testo": "Sotto un carro c'è una cassetta chiusa che i predoni non hanno visto.", "fiorini": 35}, {"peso": 40, "testo": "Mentre frugate, dal bosco escono i predoni: sono tornati a finire il lavoro.", "battaglia": "predoni"}]},
+      {"testo": "Lasciare stare", "esiti": [{"peso": 1, "testo": "Meglio non cercare guai che non pagano."}]}
+    ]
+  },
+  "pioggia": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Un temporale vi sorprende in piena campagna. La strada diventa un torrente di fango.",
+    "scelte": [
+      {"testo": "Stringere i denti e marciare", "esiti": [{"peso": 1, "testo": "Arrivate a sera fradici e intirizziti. Qualcuno tossisce già.", "ferita_tutti": 4}]},
+      {"testo": "Fermarsi sotto un fienile", "esiti": [{"peso": 1, "testo": "Il contadino vi fa pagare il fieno come fosse seta, ma almeno siete all'asciutto.", "fiorini": -8}]}
+    ]
+  },
+  "disertore": {
+    "dove": ["cammino", "caccia"], "peso": 1,
+    "testo": "Trovate un uomo ferito appoggiato a un albero, con la livrea strappata di qualche signore. Dice di sapere dove il suo vecchio capitano ha nascosto la paga.",
+    "scelte": [
+      {"testo": "Curarlo e ascoltarlo", "serve": {"viveri": 3}, "esiti": [{"peso": 50, "testo": "Diceva il vero: sotto un sasso, una borsa di monete.", "viveri": -3, "fiorini": 45}, {"peso": 50, "testo": "Di notte sparisce con un po' delle vostre provviste.", "viveri": -8}]},
+      {"testo": "Lasciarlo dov'è", "esiti": [{"peso": 1, "testo": "Lo sentite chiamare ancora per un po'."}]}
+    ]
+  },
+  "cervo": {
+    "dove": ["caccia"], "peso": 3,
+    "testo": "Nel folto c'è un cervo grande, con le corna ramose. Se scappa, oggi si torna a mani vuote.",
+    "scelte": [
+      {"testo": "Inseguirlo", "esiti": [{"peso": 70, "testo": "Lo prendete al guado del torrente. Carne per giorni.", "viveri": 14}, {"peso": 30, "testo": "Il cervo sparisce. {uomo} si storce una caviglia tra le radici.", "ferita": 10}]},
+      {"testo": "Lasciarlo andare", "esiti": [{"peso": 1, "testo": "Vi accontentate di qualche lepre.", "viveri": 4}]}
+    ]
+  },
+  "cinghiale": {
+    "dove": ["caccia"], "peso": 2,
+    "testo": "Un cinghiale enorme esce dal sottobosco e vi fissa. Abbassa la testa.",
+    "scelte": [
+      {"testo": "Affrontarlo con le lance", "esiti": [{"peso": 60, "testo": "Lo infilzate in tre. Stasera si mangia bene.", "viveri": 16, "esperienza": 5}, {"peso": 40, "testo": "Lo prendete, ma prima carica {uomo} e lo ferisce a una gamba.", "viveri": 16, "ferita": 18}]},
+      {"testo": "Arrampicarsi e aspettare", "esiti": [{"peso": 1, "testo": "Il cinghiale se ne va. Anche la selvaggina, dopo tutto quel trambusto."}]}
+    ]
+  },
+  "bracconieri": {
+    "dove": ["caccia"], "peso": 2,
+    "testo": "Al limite del bosco trovate dei bracconieri che scuoiano un capriolo. Vi guardano storto: questa è la loro riserva, dicono.",
+    "scelte": [
+      {"testo": "Cacciarli via", "esiti": [{"peso": 1, "testo": "Non se ne vanno: prendono le armi e chiamano gli amici.", "battaglia": "predoni"}]},
+      {"testo": "Proporre di dividere", "esiti": [{"peso": 1, "testo": "Dopo un po' di brontolii, vi danno una coscia di capriolo.", "viveri": 6}]}
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
 import { DATI } from './regole.js';
 
-export const VERSIONE = 2;
+export const VERSIONE = 3;
 const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'], EXTRA = ['difesaScudo', 'tenutaScudo', 'danno'];
 export const NOMI = { vita: 'vita', fatica: 'fatica', iniziativa: 'iniziativa', mischia: 'mischia', tiro: 'tiro', difesa: 'difesa', coraggio: 'coraggio', difesaScudo: 'difesa dello scudo', tenutaScudo: 'tenuta dello scudo', danno: 'danni' };
 /** Un effetto in parole: "+4 difesa, +15% danni". */
@@ -19,13 +19,17 @@ function scrivi(s, t) { s.registro.unshift(t); s.registro.length = Math.min(s.re
 
 /** Una compagnia appena fondata. L'eroe e' l'uomo che guidi nel modo "solo il mio eroe" e, a Dura, quello senza cui si scioglie. */
 export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 2 ** 32) >>> 0) {
-  const C = DATI.compagnia, f = C.fondatori;
-  return {
+  const C = DATI.compagnia, f = C.fondatori, W = DATI.mondo, p = W.citta[W.partenza];
+  const s = {
     versione: VERSIONE, difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
     uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] })),
-    caduti: [], registro: ['Giorno 1: nasce la compagnia.'], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
+    caduti: [], registro: [`Giorno 1: nasce la compagnia, a ${p.nome}.`], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
+    ...mondoNuovo(),
   };
+  aggiornaOfferte(s); return s;
 }
+/** La parte del salvataggio che riguarda il mondo: dove si e', viveri, contratti, eventi in sospeso. */
+function mondoNuovo() { const W = DATI.mondo, p = W.citta[W.partenza]; return { viveri: W.viveri_iniziali, pos: { x: p.x, y: p.y }, citta: W.partenza, meta: '', contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [] }; }
 
 // ---------------------------------------------------------------- uomini
 /** Un'arte conta solo con l'arma giusta (o con lo scudo, per l'arte dello scudo): vale per la pratica, il bonus e i talenti. */
@@ -64,8 +68,13 @@ function impara(s, sc, u, vinta, v) {
     const prima = sc.arti[k] || 0; sc.arti[k] = prima + p; v.arti[k] = p;
     for (const so of Object.keys(a.talenti).map(Number).sort((x, y) => x - y)) if (prima < so && sc.arti[k] >= so) { sc.scelte.push({ tipo: 'talento', arte: k, soglia: so }); v.talenti++; }
   }
-  sc.esperienza += v.esperienza;
-  while (sc.esperienza >= serve(sc)) { sc.esperienza -= serve(sc); sc.livello++; v.livelli++; sc.scelte.push({ tipo: 'livello', livello: sc.livello, opzioni: aumenti(s) }); }
+  v.livelli = cresci(s, sc, v.esperienza);
+}
+/** Aggiunge esperienza; a ogni livello resta una scelta da fare. Restituisce quanti livelli ha preso. */
+function cresci(s, sc, xp) {
+  let n = 0; sc.esperienza += xp;
+  while (sc.esperienza >= serve(sc)) { sc.esperienza -= serve(sc); sc.livello++; n++; sc.scelte.push({ tipo: 'livello', livello: sc.livello, opzioni: aumenti(s) }); }
+  return n;
 }
 /** La prossima scelta di un uomo, pronta da mostrare: titolo e due proposte. Null se non ce ne sono. */
 export function proposta(sc) {
@@ -88,24 +97,148 @@ export const schieramento = (s, mappa) => pronti(s).slice(0, DATI.mappe[mappa].n
 /** Come sta, in poche parole. */
 export function salute(sc) { const m = vitaMax(sc); return sc.letto ? `A letto, ${giorni(sc.letto)}` : sc.ferita ? `Vita ${m - sc.ferita}/${m}` : 'In forze'; }
 
-// ---------------------------------------------------------------- giorni e battaglie
-/** Fissa la prossima battaglia (campo e seme), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
-export function preparaBattaglia(s, mappa) {
-  if (s.finita || !pronti(s).length || !DATI.mappe[mappa]) return null;
-  s.inBattaglia = { mappa, seme: caso(s, 0, 2 ** 31 - 1) }; return s.inBattaglia;
+// ---------------------------------------------------------------- il mondo: citta', viaggi, contratti
+export const citta = (id) => DATI.mondo.citta[id];
+const mappe = () => Object.keys(DATI.mappe).filter((k) => k !== 'leggenda');
+const lontano = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Giorni di cammino da dove si e' (o dalla citta' da) fino alla citta' id. */
+export const giorniPer = (s, id, da = null) => Math.max(1, Math.ceil(lontano(da ? citta(da) : s.pos, citta(id)) / DATI.mondo.velocita - 1e-9));
+/** Dove si trova la compagnia, in parole. */
+export const dove = (s) => (s.citta ? `A ${citta(s.citta).nome}` : `In cammino verso ${citta(s.meta).nome}, ancora ${giorni(giorniPer(s, s.meta))}`);
+export const paga = (sc) => Math.round(DATI.compagnia.paga.base + DATI.compagnia.paga.per_livello * sc.livello);
+export const pagaTotale = (s) => s.uomini.reduce((t, u) => t + paga(u), 0);
+/** Quanto sono forti i nemici di una banda: la banda stessa, piu' quanto il mondo si e' fatto duro coi giorni. */
+export function forzaNemici(s, banda) { const k = DATI.mondo.crescita_nemici; return DATI.bande[banda].forza + Math.min(k.massimo, Math.floor((s.giorno - 1) / k.ogni_giorni)); }
+/** Le schede dei nemici della battaglia preparata. */
+export function nemici(s) {
+  const p = s.inBattaglia; if (!p) return null;
+  return DATI.bande[p.banda].uomini.map((id, i) => { const d = { ...DATI.unita[id], id: `${id}_${i}` }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] += p.forza; return d; });
 }
-/** Passa un giorno: le ferite si chiudono, chi e' a letto si rialza. Riposando si guarisce piu' in fretta. */
+/** Un contratto in parole: titolo e descrizione. */
+export function testoContratto(k) {
+  const t = DATI.mondo.contratti[k.tipo], m = (x) => x.replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome);
+  return { titolo: m(t.titolo), descr: m(t.descr), banda: DATI.bande[k.banda] };
+}
+function nuoveOfferte(s) {
+  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && giorniPer(s, k, qui) <= 3), lista = [];
+  for (let i = caso(s, 2, 3); i > 0 && vicine.length; i--) {
+    const tipo = scegli(s, Object.keys(C)), t = C[tipo], meta = vicine.splice(caso(s, 0, vicine.length - 1), 1)[0], banda = scegli(s, t.bande), forza = forzaNemici(s, banda), gg = giorniPer(s, meta, qui);
+    const premio = Math.max(40, caso(s, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg);
+    lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg + t.giorni_extra });
+  }
+  s.offerte = { citta: qui, giorno: s.giorno, lista };
+}
+/** In citta' le offerte di lavoro si rinnovano ogni cinque giorni. */
+function aggiornaOfferte(s) { if (s.citta && (!s.offerte || s.offerte.citta !== s.citta || s.giorno - s.offerte.giorno >= 5)) nuoveOfferte(s); }
+export const offerte = (s) => (s.citta && s.offerte?.citta === s.citta ? s.offerte.lista : []);
+export function accetta(s, i) {
+  const k = offerte(s)[i]; if (!k || s.contratto) return false;
+  s.offerte.lista.splice(i, 1); s.contratto = k; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${testoContratto(k).titolo.toLowerCase()} (${k.premio} fiorini).`); return true;
+}
+/** Compra viveri al mercato: solo in citta' e se i fiorini bastano. */
+export function compra(s, n) { const c = n * DATI.mondo.prezzo_viveri; if (!s.citta || n <= 0 || s.fiorini < c) return false; s.fiorini -= c; s.viveri += n; return true; }
+
+// ---------------------------------------------------------------- le giornate
+/** Cosa si puo' fare oggi. no: perche' non si puo' (vuoto se si puo'). */
+export function azioni(s) {
+  const W = DATI.mondo, v = [], k = s.contratto, costo = W.locanda * s.uomini.length, nessuno = pronti(s).length ? '' : 'Nessuno è in grado di combattere';
+  if (s.citta) {
+    if (k?.tipo === 'briganti' && k.meta === s.citta) v.push({ id: 'attacca', nome: 'Attaccare la banda', descr: `${DATI.bande[k.banda].nome}: ${DATI.bande[k.banda].pericolo.toLowerCase()}`, no: nessuno });
+    v.push({ id: 'parti', nome: 'Partire', descr: 'Scegli dove andare' });
+    v.push({ id: 'locanda', nome: 'Locanda', descr: `Al coperto, le ferite guariscono il triplo: ${costo} fiorini`, no: s.fiorini < costo ? 'Non bastano i fiorini' : '' });
+  } else v.push({ id: 'prosegui', nome: `Verso ${citta(s.meta).nome}`, descr: `Ancora ${giorni(giorniPer(s, s.meta))} di cammino` }, { id: 'parti', nome: 'Cambiare strada', descr: 'Scegli un’altra meta' });
+  v.push({ id: 'caccia', nome: 'Caccia', descr: 'Viveri per la compagnia, e qualche incontro' }, { id: 'riposa', nome: 'Riposo', descr: 'Le ferite guariscono il doppio' }, { id: 'addestra', nome: 'Addestramento', descr: `+${W.addestramento} esperienza a chi è in piedi` });
+  return v;
+}
+/** Passa un giorno: si mangia, si paga, le ferite si chiudono (k volte piu' in fretta riposando). Senza paga o senza cibo, dopo un po' qualcuno se ne va. */
 export function passaGiorno(s, riposo = false) {
-  const C = DATI.compagnia, k = riposo ? C.riposo : 1, guariti = [];
-  if (riposo) scrivi(s, `Giorno ${s.giorno}: riposo all'accampamento.`);
+  const C = DATI.compagnia, k = riposo === true ? C.riposo : riposo || 1, guariti = [], righe = [];
   s.giorno++;
-  for (const u of s.uomini) { const era = u.letto; u.letto = Math.max(0, u.letto - k); u.ferita = Math.max(0, u.ferita - C.vita_al_giorno * k); if (era && !u.letto) guariti.push(u.nome); }
-  return { giorno: s.giorno, guariti };
+  const n = s.uomini.length; if (s.viveri >= n) { s.viveri -= n; s.fame = 0; } else { s.viveri = 0; s.fame++; righe.push('Non c’è abbastanza da mangiare: nessuno guarisce, e la fame logora.'); }
+  const p = pagaTotale(s); if (s.fiorini >= p) { s.fiorini -= p; s.senzaPaga = 0; } else { s.fiorini = 0; s.senzaPaga++; righe.push('Non ci sono fiorini per la paga di oggi. Gli uomini mugugnano.'); }
+  for (const u of s.uomini) {
+    const era = u.letto; u.letto = Math.max(0, u.letto - k); if (era && !u.letto) guariti.push(u.nome);
+    u.ferita = s.fame ? Math.min(vitaMax(u) - 1, u.ferita + C.fame_danno) : Math.max(0, u.ferita - C.vita_al_giorno * k);
+  }
+  if ((s.fame >= C.diserzione || s.senzaPaga >= C.diserzione) && s.uomini.length > 1) {
+    const via = s.uomini.filter((u) => u.id !== s.eroe).sort((a, b) => paga(b) - paga(a))[0];
+    if (via) { s.uomini = s.uomini.filter((u) => u !== via); s.disertori.push(via.nome); const t = `${via.nome} se ne va: ${s.fame >= C.diserzione ? 'con la pancia vuota' : 'senza paga'} non si combatte.`; righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); }
+    s.fame = 0; s.senzaPaga = 0; // il prossimo, se le cose non cambiano, tra qualche giorno
+  }
+  if (guariti.length) righe.push(`Di nuovo in piedi: ${guariti.join(', ')}.`);
+  return { giorno: s.giorno, guariti, righe };
 }
-/** Dopo la battaglia b: ferite, caduti, bottino, fine della compagnia. Il giorno passa. Restituisce il resoconto. */
+/** Un evento a caso tra quelli che possono capitare qui ("cammino" o "caccia"); resta in sospeso finche' non si sceglie. */
+function capita(s, dove, r) {
+  const v = Object.entries(DATI.eventi).filter(([, e]) => e.dove.includes(dove)); if (!v.length) return;
+  let t = caso(s, 1, v.reduce((a, [, e]) => a + e.peso, 0)); const [id] = v.find(([, e]) => (t -= e.peso) <= 0);
+  s.evento = { id }; r.evento = true;
+}
+/** L'evento in sospeso, pronto da mostrare. */
+export function eventoOra(s) {
+  const e = s.evento && DATI.eventi[s.evento.id]; if (!e) return null;
+  return { testo: e.testo, scelte: e.scelte.map((c) => ({ testo: c.testo, no: Object.entries(c.serve || {}).some(([k, n]) => s[k] < n) ? 'Non basta' : '' })) };
+}
+/** Sceglie la risposta i all'evento in sospeso. Puo' finire in battaglia (gia' preparata). */
+export function scegliEvento(s, i) {
+  const e = s.evento && DATI.eventi[s.evento.id], c = e?.scelte[i]; if (!c || eventoOra(s).scelte[i].no) return null;
+  let t = caso(s, 1, c.esiti.reduce((a, x) => a + x.peso, 0)); const x = c.esiti.find((y) => (t -= y.peso) <= 0);
+  s.evento = null; const chi = pronti(s).length ? scegli(s, pronti(s)) : scegli(s, s.uomini), r = { testo: x.testo.replace(/\{uomo\}/g, chi.nome), righe: [], battaglia: false };
+  if (x.fiorini) s.fiorini = Math.max(0, s.fiorini + x.fiorini);
+  if (x.viveri) s.viveri = Math.max(0, s.viveri + x.viveri);
+  if (x.ferita) chi.ferita = Math.min(vitaMax(chi) - 1, chi.ferita + x.ferita);
+  if (x.ferita_tutti) for (const u of s.uomini) u.ferita = Math.min(vitaMax(u) - 1, u.ferita + x.ferita_tutti);
+  if (x.battaglia) {
+    if (preparaBattaglia(s, null, x.battaglia, { tipo: 'evento', premio: x.premio || 0, esperienza: x.esperienza || 0 })) r.battaglia = true;
+    else r.righe.push('Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro un po’ di roba.'), (s.viveri = Math.floor(s.viveri / 2));
+  } else if (x.esperienza) for (const u of s.uomini) if (cresci(s, u, x.esperienza)) r.righe.push(`${u.nome} sale al livello ${u.livello}.`);
+  return r;
+}
+/** Una giornata: si fa l'azione scelta, passa il giorno, e puo' capitare qualcosa. Null se l'azione non si puo' fare. */
+export function giornata(s, azione, arg = '') {
+  const W = DATI.mondo, a = azioni(s).find((x) => x.id === azione); if (s.finita || s.evento || s.inBattaglia || !a || a.no) return null;
+  if (azione === 'parti') { if (!W.citta[arg] || arg === s.citta) return null; s.meta = arg; if (s.citta) scrivi(s, `Giorno ${s.giorno}: si parte da ${citta(s.citta).nome} verso ${citta(arg).nome}.`); s.citta = ''; azione = 'prosegui'; }
+  if (azione === 'locanda') s.fiorini -= W.locanda * s.uomini.length;
+  const r = { righe: [], evento: false, battaglia: false }, g = passaGiorno(s, { riposa: true, locanda: W.locanda_cura }[azione] || 1); r.righe.push(...g.righe);
+  if (!s.uomini.length) { s.finita = 'Della compagnia non resta nessuno.'; return r; }
+  const P = W.probabilita, k = s.contratto;
+  if (azione === 'prosegui') {
+    const m = citta(s.meta), d = lontano(s.pos, m), passo = Math.min(d, W.velocita);
+    s.pos = { x: s.pos.x + ((m.x - s.pos.x) * passo) / (d || 1), y: s.pos.y + ((m.y - s.pos.y) * passo) / (d || 1) };
+    if (lontano(s.pos, m) < 1e-6) arriva(s, r);
+    else {
+      r.righe.push(`Un giorno di cammino. Ancora ${giorni(giorniPer(s, s.meta))} per ${m.nome}.`);
+      if (k?.tipo === 'scorta' && caso(s, 1, 100) <= P.agguato_scorta && preparaBattaglia(s, null, k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push('Un agguato al carro del mercante!'); r.battaglia = true; }
+      else if (caso(s, 1, 100) <= P.cammino) capita(s, 'cammino', r);
+    }
+  } else if (azione === 'caccia') {
+    if (caso(s, 1, 100) <= P.caccia) capita(s, 'caccia', r); else { const n = caso(s, ...W.caccia); s.viveri += n; r.righe.push(`La caccia porta ${n} razioni.`); }
+  } else if (azione === 'riposa') r.righe.push('Un giorno di riposo.');
+  else if (azione === 'locanda') r.righe.push('Un giorno alla locanda, con letti veri e minestra calda.');
+  else if (azione === 'addestra') { r.righe.push('Un giorno di addestramento.'); for (const u of pronti(s)) if (cresci(s, u, W.addestramento)) r.righe.push(`${u.nome} sale al livello ${u.livello}.`); }
+  else if (azione === 'attacca') { preparaBattaglia(s, null, k.banda, { tipo: 'contratto' }, k.forza); r.battaglia = true; }
+  if (s.contratto && s.giorno > s.contratto.scadenza && !(r.battaglia && s.inBattaglia?.motivo?.tipo !== 'evento')) {
+    const t = `Il contratto è scaduto: ${testoContratto(s.contratto).titolo.toLowerCase()}. Niente paga.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); s.contratto = null;
+  }
+  return r;
+}
+/** Arrivo in citta': la scorta si paga, le offerte si rinnovano. */
+function arriva(s, r) {
+  s.citta = s.meta; s.meta = ''; const c = citta(s.citta), k = s.contratto; r.righe.push(`Arrivate a ${c.nome}.`);
+  if (k?.tipo === 'scorta' && k.meta === s.citta) { s.fiorini += k.premio; s.contratto = null; const t = `Il mercante arriva sano e salvo a ${c.nome} e paga ${k.premio} fiorini.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); }
+  else if (k?.tipo === 'briganti' && k.meta === s.citta) r.righe.push(`La banda che cercate è nei dintorni di ${c.nome}.`);
+  else scrivi(s, `Giorno ${s.giorno}: arrivo a ${c.nome}.`);
+  aggiornaOfferte(s);
+}
+/** Fissa la prossima battaglia (campo, seme, banda nemica e perche' si combatte), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
+export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
+  if (s.finita || !pronti(s).length || (mappa && !DATI.mappe[mappa]) || !DATI.bande[banda]) return null;
+  s.inBattaglia = { mappa: mappa || scegli(s, mappe()), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo }; return s.inBattaglia;
+}
+/** Dopo la battaglia b: ferite, caduti, bottino, contratti, fine della compagnia. Il giorno e' gia' passato. Restituisce il resoconto. */
 export function dopoBattaglia(s, b) {
-  const C = DATI.compagnia, df = DATI.difficolta[s.difficolta], vinta = b.vincitore === 0;
-  const r = { giorno: s.giorno, campo: b.nome, vinta, uomini: [], fiorini: 0, guariti: [], fine: '' };
+  const C = DATI.compagnia, df = DATI.difficolta[s.difficolta], vinta = b.vincitore === 0, p = s.inBattaglia || {}, motivo = p.motivo || {};
+  const r = { giorno: s.giorno, campo: b.nome, banda: DATI.bande[p.banda]?.nome || '', vinta, uomini: [], fiorini: 0, premio: 0, righe: [], fine: '' };
   for (const u of b.uomini) {
     const sc = !u.squadra && s.uomini.find((x) => x.id === u.id); if (!sc) continue;
     sc.battaglie++; const v = { id: sc.id, nome: sc.nome, vita: u.vita, vitaMax: u.vitaMax, esito: '' };
@@ -123,15 +256,21 @@ export function dopoBattaglia(s, b) {
     r.uomini.push(v);
   }
   s.battaglie++; s.inBattaglia = null;
-  if (vinta) { s.vinte++; r.fiorini = caso(s, ...C.bottino); } else r.fiorini = -Math.round(s.fiorini * C.sconfitta_perdita);
+  if (vinta) { s.vinte++; r.fiorini = Math.max(10, caso(s, ...C.bottino) + (p.forza || 0) * C.bottino_per_forza); } else r.fiorini = -Math.round(s.fiorini * C.sconfitta_perdita);
   s.fiorini += r.fiorini;
+  const k = s.contratto;
+  if (vinta && motivo.tipo === 'contratto' && k) { r.premio = k.premio; s.fiorini += k.premio; s.contratto = null; r.righe.push(`Contratto compiuto: ${k.premio} fiorini dal consiglio di ${citta(k.da).nome}.`); scrivi(s, `Giorno ${s.giorno}: contratto compiuto, ${testoContratto(k).titolo.toLowerCase()}.`); }
+  if (!vinta && motivo.tipo === 'scorta' && k) { s.contratto = null; r.righe.push('Il carro del mercante è perduto, e con lui il contratto.'); scrivi(s, `Giorno ${s.giorno}: scorta fallita, il mercante è stato depredato.`); }
+  if (vinta && motivo.tipo === 'evento') {
+    if (motivo.premio) { r.premio = motivo.premio; s.fiorini += motivo.premio; r.righe.push(`Per ringraziarvi vi danno ${motivo.premio} fiorini.`); }
+    if (motivo.esperienza) for (const v of r.uomini) { const sc = s.uomini.find((x) => x.id === v.id); if (sc) { v.livelli = (v.livelli || 0) + cresci(s, sc, motivo.esperienza); v.esperienza = (v.esperienza || 0) + motivo.esperienza; } }
+  }
   const note = r.uomini.filter((v) => v.esito === 'morto' || v.esito === 'segnato').map((v) => (v.esito === 'morto' ? `muore ${v.nome}` : `${v.nome}: ${v.ferita.toLowerCase()}`));
   for (const v of r.uomini) if (v.livelli) note.push(`${v.nome} sale al livello ${s.uomini.find((x) => x.id === v.id).livello}`);
-  scrivi(s, `Giorno ${s.giorno}: ${vinta ? 'vittoria' : 'sconfitta'}, ${b.nome}.${note.length ? ' ' + note.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : ''}`);
+  scrivi(s, `Giorno ${s.giorno}: ${vinta ? 'vittoria' : 'sconfitta'}${r.banda ? ` contro ${r.banda.replace(/^./, (c) => c.toLowerCase())}` : `, ${b.nome}`}.${note.length ? ' ' + note.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : ''}`);
   if (!s.uomini.length) s.finita = 'Della compagnia non resta nessuno.';
   else if (df.eroe_fine && !eroe(s)) s.finita = `Senza ${r.uomini.find((v) => v.id === s.eroe)?.nome || 'il suo capo'} la compagnia si scioglie.`;
-  if (s.finita) { r.fine = s.finita; scrivi(s, `Giorno ${s.giorno}: ${s.finita}`); } else r.guariti = passaGiorno(s).guariti;
-  for (const v of r.uomini) if (v.letto) v.letto = s.uomini.find((x) => x.id === v.id)?.letto || v.letto; // i giorni che restano da domani
+  if (s.finita) { r.fine = s.finita; scrivi(s, `Giorno ${s.giorno}: ${s.finita}`); }
   return r;
 }
 /** Come e' andata a un uomo, in poche parole. */
@@ -144,6 +283,7 @@ export const salva = (s) => JSON.stringify(s);
 /** Per portare un salvataggio da una versione alla successiva: AGGIORNA[1] trasforma la 1 nella 2, e cosi' via. */
 const AGGIORNA = {
   1: (s) => { for (const u of s.uomini) Object.assign(u, { esperienza: u.esperienza ?? 0, arti: u.arti ?? {}, talenti: u.talenti ?? [], scelte: u.scelte ?? [] }); s.versione = 2; }, // tappa 2: esperienza, arti, talenti
+  2: (s) => { Object.assign(s, mondoNuovo(), { versione: 3 }); if (s.inBattaglia) Object.assign(s.inBattaglia, { banda: 'briganti', forza: 0, motivo: null }); }, // tappa 3: il mondo, si riparte dalla citta' di partenza
 };
 /** Legge un salvataggio (testo o oggetto), lo porta alla versione attuale e lo controlla. Se non va, lancia un errore da mostrare. */
 export function carica(testo) {
@@ -159,6 +299,15 @@ export function carica(testo) {
   for (const u of s.uomini) if (buono(u)) { u.talenti = u.talenti.filter(talento); for (const k of Object.keys(u.arti)) if (!DATI.arti[k]) delete u.arti[k]; u.scelte = u.scelte.filter((c) => (c.tipo === 'livello' ? Array.isArray(c.opzioni) : DATI.arti[c.arte]?.talenti[c.soglia])); }
   if (!DATI.difficolta[s.difficolta] || !Number.isFinite(s.giorno) || !Number.isFinite(s.fiorini) || !Number.isFinite(s.dado) || !s.uomini.every(buono) || new Set(s.uomini.map((u) => u.id)).size !== s.uomini.length || !Array.isArray(s.registro))
     throw new Error('Il salvataggio è rovinato: mancano dei pezzi.');
-  if (s.inBattaglia && !DATI.mappe[s.inBattaglia.mappa]) s.inBattaglia = null;
+  const W = DATI.mondo, posto = (id) => id === '' || !!W.citta[id];
+  if (!Number.isFinite(s.viveri) || !s.pos || !Number.isFinite(s.pos.x) || !Number.isFinite(s.pos.y) || !posto(s.citta) || !posto(s.meta) || (!s.citta && !s.meta) || !Number.isFinite(s.fame) || !Number.isFinite(s.senzaPaga))
+    throw new Error('Il salvataggio è rovinato: non si capisce dove sia la compagnia.');
+  // quello che dipende dai dati (bande, citta', eventi) si lascia cadere se nel frattempo e' sparito
+  const k = s.contratto; if (k && !(W.contratti[k.tipo] && W.citta[k.meta] && W.citta[k.da] && DATI.bande[k.banda] && Number.isFinite(k.premio) && Number.isFinite(k.scadenza))) s.contratto = null;
+  if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && DATI.bande[o.banda]))) s.offerte = null;
+  if (s.evento && !DATI.eventi[s.evento.id]) s.evento = null;
+  if (!Array.isArray(s.disertori)) s.disertori = [];
+  if (s.inBattaglia && (!DATI.mappe[s.inBattaglia.mappa] || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
+  aggiornaOfferte(s);
   return s;
 }

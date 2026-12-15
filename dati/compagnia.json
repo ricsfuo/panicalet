@@ -1,7 +1,11 @@
 {
   "fondatori": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
   "fiorini_iniziali": 150,
-  "bottino": [70, 130],
+  "bottino": [40, 80],
+  "bottino_per_forza": 5,
+  "paga": {"base": 1, "per_livello": 0.5},
+  "diserzione": 3,
+  "fame_danno": 4,
   "sconfitta_perdita": 0.3,
   "vita_al_giorno": 10,
   "riposo": 2,
