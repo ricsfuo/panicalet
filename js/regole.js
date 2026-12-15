@@ -17,26 +17,35 @@ export function distanza(a, b) {
 export const direzione = (a, b) => [0, 1, 2, 3, 4, 5].findIndex((d) => uguali(vicino(a, d), b));
 
 // ---------------------------------------------------------------- un uomo
-export const PA_MAX = 9, RECUPERO = 15;
+export const PA_MAX = 9, RECUPERO = 15, SALDO = 3;
 export class Uomo {
   constructor(id, squadra, cella) {
     const d = DATI.unita[id], p = (g, k) => (k ? DATI.protezioni[g][k] : {});
     const c = p('corpi', d.corpo), e = p('elmi', d.elmo), s = p('scudi', d.scudo);
-    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: d.vita, vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa });
+    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: d.vita, vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo });
     this.corpo = this.corpoMax = c.armatura || 0; this.testa = this.testaMax = e.armatura || 0;
     this.scudo = this.scudoMax = s.tenuta || 0; this.difesaScudo = s.difesa || 0;
     this.faticaMax = d.fatica - (c.peso || 0) - (e.peso || 0) - (s.peso || 0);
     this.fatica = 0; this.pa = PA_MAX; this.arma = DATI.armi[d.arma]; this.armaId = d.arma;
-    this.carica = true; this.stordito = this.scudoAlto = this.muro = this.atteso = false;
+    this.carica = true; this.stordito = this.scudoAlto = this.muro = this.atteso = this.fuori = false;
+    this.morale = SALDO;
   }
   get vivo() { return this.vita > 0; }
+  /** Vivo e ancora sul campo: chi e' scappato e' salvo, ma non combatte piu'. */
+  get inCampo() { return this.vita > 0 && !this.fuori; }
+  get inFuga() { return this.morale === 0; }
+  get effetto() { return DATI.morale.livelli[this.morale].effetto; }
+  get mischiaOra() { return Math.round(this.mischia * this.effetto); }
+  get tiroOra() { return Math.round(this.tiro * this.effetto); }
+  get difesaOra() { return Math.round(this.difesa * this.effetto); }
   get daTiro() { return !!this.arma.distanza; }
   get prontezza() { return this.iniziativa - this.fatica / 2; }
-  get difesaTotale() { return this.difesa + (this.scudo > 0 ? this.difesaScudo * (this.scudoAlto ? 2 : 1) : 0) - (this.stordito ? 15 : 0); }
+  get difesaTotale() { return this.difesaOra + (this.scudo > 0 ? this.difesaScudo * (this.scudoAlto ? 2 : 1) : 0) - (this.stordito ? 15 : 0); }
   get colpoBase() { return this.daTiro ? '' : this.arma.abilita[0]; }
   abilita() {
     const a = this.arma.abilita.filter((x) => !((x === 'tiro' && !this.carica) || (x === 'ricarica' && this.carica)));
     if (this.scudo > 0) a.push('spinta', 'scudo_alto');
+    if (this.capo) a.push('incita');
     return a;
   }
   /** Perche' adesso non si puo' usare. Vuoto se si puo'. */
@@ -61,7 +70,7 @@ export class Battaglia {
     m.righe.forEach((r, y) => [...r].forEach((t, x) => this.caselle.set(K([x, y]), { tipo: TIPO[t] || 'erba', alt: t === '^' || t === 'B' ? 1 : 0 })));
     this.uomini = [...m.noi.map((u) => new Uomo(u[0], 0, [u[1], u[2]])), ...m.loro.map((u) => new Uomo(u[0], 1, [u[1], u[2]]))];
     const k = DATI.difficolta[difficolta].nemici; this.difficolta = difficolta;
-    for (const u of this.uomini) if (u.squadra) { u.mischia += k; u.tiro += k; u.difesa += k; }
+    for (const u of this.uomini) if (u.squadra) { u.mischia += k; u.tiro += k; u.difesa += k; u.coraggio += k; }
   }
   inizia() { this._round(); }
   caso(a, b) { return a + Math.floor(this.rnd() * (b - a + 1)); }
@@ -69,11 +78,11 @@ export class Battaglia {
   prendi() { const e = this.eventi; this.eventi = []; return e; }
 
   cas(c) { return this.caselle.get(K(c)); }
-  chi(c) { return this.uomini.find((u) => u.vivo && uguali(u.cella, c)); }
+  chi(c) { return this.uomini.find((u) => u.inCampo && uguali(u.cella, c)); }
   libera(c) { const k = this.cas(c); return !!k && k.tipo !== 'masso' && !this.chi(c); }
-  vivi(s) { return this.uomini.filter((u) => u.vivo && u.squadra === s); }
+  vivi(s) { return this.uomini.filter((u) => u.inCampo && u.squadra === s); }
   /** Nemici che dal loro posto minacciano la casella c. */
-  minacce(c, u) { return vicini(c).map((v) => this.chi(v)).filter((n) => n && n.squadra !== u.squadra && !n.stordito && n.colpoBase); }
+  minacce(c, u) { return vicini(c).map((v) => this.chi(v)).filter((n) => n && n.squadra !== u.squadra && !n.stordito && !n.inFuga && n.colpoBase); }
   costo(da, a) { return COSTO[this.cas(a).tipo] + (this.cas(a).alt > this.cas(da).alt ? 1 : 0); }
   stanca(da, a) { return STANCA[this.cas(a).tipo] + (this.cas(a).alt > this.cas(da).alt ? 2 : 0); }
 
@@ -96,22 +105,24 @@ export class Battaglia {
 
   aPortata(u, id, b, da = u.cella) {
     const a = DATI.abilita[id];
-    if (!a.portata || b.squadra === u.squadra || !b.vivo || (a.tipo === 'spezza' && b.scudo <= 0)) return false;
+    if (!a.portata || b.squadra === u.squadra || !b.inCampo || (a.tipo === 'spezza' && b.scudo <= 0)) return false;
     const d = distanza(da, b.cella); return d >= a.portata[0] && d <= a.portata[1];
   }
   probabilita(u, id, b, da = u.cella) {
     const a = DATI.abilita[id], motivi = [];
     if (a.tipo === 'spezza') return { p: 100, motivi };
-    let v = (a.tipo === 'tiro' ? u.tiro : u.mischia) + a.mira - b.difesaTotale;
+    let v = (a.tipo === 'tiro' ? u.tiroOra : u.mischiaOra) + a.mira - b.difesaTotale;
     const dh = this.cas(da).alt - this.cas(b.cella).alt;
     if (dh > 0) { v += 10; motivi.push('dall’alto +10'); } else if (dh < 0) { v -= 10; motivi.push('dal basso −10'); }
     if (a.tipo === 'tiro') {
       const l = (distanza(da, b.cella) - 2) * 3; if (l > 0) { v -= l; motivi.push(`distanza −${l}`); }
       if (this.cas(b.cella).tipo === 'bosco') { v -= 15; motivi.push('nel bosco −15'); }
     } else {
-      const n = vicini(b.cella).map((c) => this.chi(c)).filter((x) => x && x !== u && x.squadra === u.squadra && !x.daTiro).length;
+      const n = vicini(b.cella).map((c) => this.chi(c)).filter((x) => x && x !== u && x.squadra === u.squadra && !x.daTiro && !x.inFuga).length;
       if (n) { v += n * 6; motivi.push(`accerchiato +${n * 6}`); }
     }
+    const dm = (a.tipo === 'tiro' ? u.tiroOra - u.tiro : u.mischiaOra - u.mischia) - (b.difesaOra - b.difesa);
+    if (dm) motivi.push(`morale ${dm > 0 ? '+' : '−'}${Math.abs(dm)}`);
     if (b.scudo > 0) motivi.push(`scudo −${b.difesaScudo * (b.scudoAlto ? 2 : 1)}`);
     return { p: Math.max(5, Math.min(95, v)), motivi };
   }
@@ -144,9 +155,9 @@ export class Battaglia {
       const c = this.costo(u.cella, n), f = this.stanca(u.cella, n);
       if (u.pa < c || u.fatica + f > u.faticaMax) return false;
       u.pa -= c; u.fatica += f; u.muro = false;
-      for (const m of this.minacce(u.cella, u)) if (this._colpisci(m, m.colpoBase, u, true)) return true;
+      for (const m of this.minacce(u.cella, u)) if (u.vivo && this._colpisci(m, m.colpoBase, u, true) && !(u.vivo && u.inFuga)) return true; // chi e' nel panico non si ferma
       const da = u.cella; u.cella = n; this.ev('muovi', { u, da, a: n });
-      for (const m of this.minacce(n, u)) if (m.muro && this._colpisci(m, m.colpoBase, u, true)) return true;
+      for (const m of this.minacce(n, u)) if (m.muro && u.vivo && this._colpisci(m, m.colpoBase, u, true) && !(u.vivo && u.inFuga)) return true;
     }
     return true;
   }
@@ -162,6 +173,7 @@ export class Battaglia {
       case 'spinta': this._spingi(u, id, b); break;
       case 'scudo_alto': u.scudoAlto = true; this.ev('stato', { u, testo: 'Scudo alto' }); break;
       case 'muro': u.muro = true; this.ev('stato', { u, testo: 'Muro di lance' }); break;
+      case 'incita': this.ev('stato', { u, testo: 'Tenete duro!' }); for (const x of this.vivi(u.squadra)) if (x !== u && distanza(u.cella, x.cella) <= a.raggio && x.morale < 4) this.prova(x, 1, x.inFuga ? DATI.morale.incita + 10 : DATI.morale.incita); break;
       case 'ricarica': u.carica = true; this.ev('stato', { u, testo: 'Balestra carica' }); break;
       default: this._colpisci(u, id, b);
     }
@@ -181,8 +193,9 @@ export class Battaglia {
     const ferita = Math.max(arm ? 0 : 1, Math.round(carne));
     b.vita = Math.max(0, b.vita - ferita);
     Object.assign(e, { armatura: tolta, vita: ferita, rotta: arm > 0 && !resta });
-    if (!b.vivo) this._muore(b);
-    else if (a.tipo === 'stordisci') { b.stordito = true; b.scudoAlto = b.muro = false; this.ev('stato', { u: b, testo: 'Stordito' }); }
+    if (!b.vivo) { this._muore(b, u); return true; }
+    if (a.tipo === 'stordisci') { b.stordito = true; b.scudoAlto = b.muro = false; this.ev('stato', { u: b, testo: 'Stordito' }); }
+    if (ferita >= DATI.morale.ferita_minima) this.prova(b, -1, Math.round(30 * (b.vita / b.vitaMax)) - 14);
     return true;
   }
   _spingi(u, id, b) {
@@ -190,15 +203,52 @@ export class Battaglia {
     if (this.caso(1, 100) > p || !this.libera(a) || this.cas(a).alt > this.cas(da).alt) { this.ev('stato', { u: b, testo: 'Resiste', da: u }); return; }
     const cade = this.cas(da).alt > this.cas(a).alt;
     b.cella = a; b.scudoAlto = b.muro = false; this.ev('spinta', { u, b, da, a });
-    if (cade) { const d = this.caso(8, 16); b.vita = Math.max(0, b.vita - d); this.ev('caduta', { u: b, vita: d }); if (!b.vivo) this._muore(b); }
+    if (cade) { const d = this.caso(8, 16); b.vita = Math.max(0, b.vita - d); this.ev('caduta', { u: b, vita: d }); if (!b.vivo) this._muore(b, u); }
   }
-  _muore(b) {
-    this.ev('morte', { u: b }); this.ordine = this.ordine.filter((x) => x !== b);
+  _muore(b, chi) {
+    const M = DATI.morale; this.ev('morte', { u: b }); this._lascia(b); if (this.vincitore >= 0) return;
+    for (const x of this.vivi(b.squadra)) this.prova(x, -1, M.morte_compagno + Math.min(6, distanza(x.cella, b.cella)) * 4 + (b.capo ? M.morte_capo : 0));
+    for (const x of this.vivi(1 - b.squadra)) if (!x.inFuga) this.prova(x, 1, x === chi ? M.uccisore : M.nemico_ucciso - distanza(x.cella, b.cella) * 3);
+  }
+  _lascia(b) {
+    this.ordine = this.ordine.filter((x) => x !== b);
     for (const s of [0, 1]) if (!this.vivi(s).length && this.vincitore < 0) { this.vincitore = 1 - s; this.ev('fine', { vincitore: 1 - s }); }
   }
 
+  // -------------------------------------------------------------- morale
+  /** Probabilita' di tenere duro (o di rincuorarsi). Pesano i nemici addosso e i compagni accanto. */
+  fermezza(u, aiuto = 0) {
+    const M = DATI.morale; let p = u.coraggio * u.effetto + aiuto;
+    for (const c of vicini(u.cella)) { const x = this.chi(c); if (x && !x.inFuga) p += x.squadra === u.squadra ? M.compagno_accanto : -M.nemico_addosso; }
+    return Math.max(5, Math.min(95, Math.round(p)));
+  }
+  /** Prova di morale. segno -1: se fallisce perde un livello. segno +1: se riesce ne guadagna uno. */
+  prova(u, segno, aiuto = 0) {
+    if (!u.inCampo || this.vincitore >= 0 || (segno < 0 && u.inFuga) || (segno > 0 && u.morale >= 4)) return false;
+    const regge = this.caso(1, 100) <= this.fermezza(u, aiuto); if (segno > 0 ? !regge : regge) return false;
+    u.morale += segno; this.ev('morale', { u, livello: u.morale, su: segno > 0 });
+    if (u.inFuga) {
+      u.scudoAlto = u.muro = false;
+      for (const x of this.vivi(u.squadra)) if (x !== u && distanza(x.cella, u.cella) <= 4) this.prova(x, -1, DATI.morale.fuga_compagno + distanza(x.cella, u.cella) * 4);
+    }
+    return true;
+  }
+  bordo(c) { return vicini(c).some((v) => !this.cas(v)); }
+  /** Il turno di chi scappa: corre verso il bordo e, se ci arriva, lascia il campo. */
+  _scappa(u) {
+    const esce = () => { u.fuori = true; this.ev('esce', { u }); this._lascia(u); };
+    if (this.bordo(u.cella)) { if (!this.minacce(u.cella, u).length) { esce(); return; } }
+    const tutto = this.raggiungibili(u, true), e = this.raggiungibili(u), nemici = this.vivi(1 - u.squadra).filter((n) => !n.inFuga); let m = null;
+    // quanto manca al bordo piu' vicino, partendo da ogni casella raggiungibile
+    const bordi = [...tutto.values()].filter((q) => this.bordo(q.c)).map((q) => q.c);
+    for (const q of e.values()) { if (!q.da) continue; const b = Math.min(99, ...bordi.map((c) => distanza(c, q.c))), n = Math.min(9, ...nemici.map((x) => distanza(x.cella, q.c))), v = -b * 3 + n * 1.5 - q.pa * 0.05; if (!m || v > m.v) m = { v, c: q.c }; }
+    if (!m) return;
+    this.muovi(u, this.percorso(e, m.c));
+    if (u.inCampo && this.vincitore < 0 && this.bordo(u.cella) && u.pa >= 2 && !this.minacce(u.cella, u).length) esce();
+  }
+
   _round() {
-    this.round++; this.ordine = this.uomini.filter((u) => u.vivo); this.ordine.forEach((u) => { u.atteso = false; });
+    this.round++; this.ordine = this.uomini.filter((u) => u.inCampo); this.ordine.forEach((u) => { u.atteso = false; });
     this.ordine.sort((a, b) => b.prontezza - a.prontezza); this.ev('round', { n: this.round }); this._tocca(this.ordine[0]);
   }
   _tocca(u) {
@@ -206,6 +256,10 @@ export class Battaglia {
     if (!u.atteso) { u.pa = PA_MAX; u.fatica = Math.max(0, u.fatica - RECUPERO); u.scudoAlto = u.muro = false; }
     if (u.stordito) { u.stordito = false; this.ev('stato', { u, testo: 'Salta il turno' }); this.fineTurno(); return; }
     this.ev('turno', { u });
+    if (u.inFuga && !this.prova(u, 1, DATI.morale.ripresa)) {
+      this._scappa(u); if (this.vincitore >= 0) return;
+      if (u.inCampo) this.fineTurno(); else this._prossimo();
+    }
   }
   _prossimo() { if (this.ordine.length) this._tocca(this.ordine[0]); else this._round(); }
   fineTurno() { if (this.vincitore >= 0) return; this.ordine = this.ordine.filter((x) => x !== this.attivo); this._prossimo(); }
@@ -216,7 +270,7 @@ export class Battaglia {
     this.ev('stato', { u, testo: 'Attende' }); this._prossimo(); return true;
   }
   /** Chi muore nel proprio turno, per un colpo gratuito, cede il passo. */
-  avanzaSeMorto() { if (this.vincitore < 0 && !this.attivo.vivo) this._prossimo(); }
+  avanzaSeMorto() { if (this.vincitore < 0 && !this.attivo.inCampo) this._prossimo(); }
 }
 
 // ---------------------------------------------------------------- il cervello dei nemici
@@ -224,7 +278,9 @@ export const IA = {
   /** Esegue una sola azione per l'uomo attivo. Falso quando il turno e' finito. */
   agisci(b) { const u = b.attivo, m = this.scegli(b, u); return m.fa === 'usa' ? b.usa(u, m.id, m.b) : m.fa === 'muovi' ? b.muovi(u, m.passi) : false; },
   scegli(b, u) {
-    const nemici = b.vivi(1 - u.squadra), e = b.raggiungibili(u); let m = { fa: '', v: 0 };
+    const e = b.raggiungibili(u); let nemici = b.vivi(1 - u.squadra), m = { fa: '', v: 0 };
+    const puo = (id) => u.abilita().includes(id) && !u.impedimento(id);
+    if (puo('incita')) { const giu = b.vivi(u.squadra).filter((x) => x !== u && distanza(x.cella, u.cella) <= DATI.abilita.incita.raggio).reduce((s, x) => s + Math.max(0, SALDO - x.morale), 0); if (giu >= 2) m = { fa: 'usa', id: 'incita', v: giu * 9 }; }
     for (const q of e.values()) {
       const fermo = !q.da, passi = fermo ? [] : b.percorso(e, q.c), base = this.posto(b, u, q.c, nemici) - this.rischio(b, u, passi) - q.pa * 0.6;
       for (const id of u.abilita()) {
@@ -233,7 +289,7 @@ export const IA = {
       }
     }
     if (m.fa) return m;
-    const puo = (id) => u.abilita().includes(id) && !u.impedimento(id);
+    if (nemici.some((n) => !n.inFuga)) nemici = nemici.filter((n) => !n.inFuga); // chi scappa si lascia andare
     if (puo('ricarica')) return { fa: 'usa', id: 'ricarica' };
     if (u.daTiro) return this.arretra(b, u, e, nemici);
     const vic = Math.min(...nemici.map((n) => distanza(u.cella, n.cella)));
@@ -243,12 +299,13 @@ export const IA = {
   },
   voto(b, u, id, n, da) {
     const a = DATI.abilita[id], p = b.probabilita(u, id, n, da).p / 100, w = u.arma;
-    if (a.tipo === 'spezza') return n.difesaScudo * (n.scudoAlto ? 2 : 1) >= 18 && u.mischia - n.difesaTotale < 40 ? 16 : 2;
+    if (a.tipo === 'spezza') return n.difesaScudo * (n.scudoAlto ? 2 : 1) >= 18 && u.mischiaOra - n.difesaTotale < 40 ? 16 : 2;
     if (a.tipo === 'spinta') { const d = vicino(n.cella, direzione(da, n.cella)); return b.libera(d) ? p * (b.cas(n.cella).alt > b.cas(d).alt ? 22 : 3) : 0; }
     const [x, y] = b.danno(u, id), f = (x + y) / 2, arm = n.corpo * 0.75 + n.testa * 0.25, carne = f * w.ignora + Math.max(0, f * w.contro_armatura - arm) * 0.8;
     let v = p * (carne * 1.3 + Math.min(arm, f * w.contro_armatura) * 0.35) + (carne >= n.vita ? p * 30 : 0) + p * 12 * (1 - n.vita / n.vitaMax);
     if (a.tipo === 'stordisci' && !n.stordito) v += p * 16;
     if (a.tipo === 'arco' && uguali(da, u.cella)) v *= 0.75 * b.bersagliArco(u, n).length;
+    if (n.inFuga) v *= 0.4;
     return (v * 4) / a.pa + 4;
   },
   posto(b, u, c, nemici) {

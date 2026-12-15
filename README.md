@@ -15,7 +15,8 @@ npx serve .            # oppure: python -m http.server 8000
 
 | Percorso | Contenuto |
 |---|---|
-| `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà |
+| `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
+| `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Tocchi, animazioni, pannelli |

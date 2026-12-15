@@ -39,7 +39,8 @@ export function ritratto(u, v, lato) {
   const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (u.squadra) { g.translate(lato, 0); g.scale(-1, 1); }
   g.drawImage(pedina(u, v, false), (-58 - X0) * SP, (-220 - Y0) * SP, 124 * SP, 124 * SP, 0, 0, lato, lato); return c;
 }
-export function disegnaUomo(g, u, v, attivo) {
+export const COL_MORALE = ['#ffffff', '#ff7a5c', '#e6ae3f', '#ece7da', '#9fd06a'];
+export function disegnaUomo(g, u, v, attivo, eroe) {
   const s = PEDINA; g.save(); g.translate(v.x + v.dx, v.y + 4 + v.dy); g.globalAlpha = v.alfa;
   if (attivo) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(0, 1.4, 98 * s, 33 * s, 0, 0, 7); g.stroke(); }
   g.drawImage(IMG['pedine/base_' + u.squadra], X0 * s, Y0 * s, UW * s, UH * s);
@@ -48,8 +49,15 @@ export function disegnaUomo(g, u, v, attivo) {
   if (v.alfa < 1) return;
   const b = (y, q, c) => { g.fillStyle = c; g.fillRect(v.x + v.dx - 19.5, v.y + y, 39 * Math.max(0, Math.min(1, q)), 2.9); };
   g.fillStyle = '#0d0b0a'; g.fillRect(v.x + v.dx - 21, v.y + 11.5, 42, 9.2); b(12.8, (v.corpo + v.testa) / Math.max(1, u.corpoMax + u.testaMax), '#c5cfd0'); b(16.6, v.vita / u.vitaMax, '#d9482f');
+  const m = v.morale, bx = v.x + v.dx - 30, by = v.y + 13; // bandierina del morale: niente se e' saldo
+  if (m !== 3) {
+    g.lineJoin = 'round'; g.strokeStyle = INCH; g.lineWidth = 2; g.fillStyle = COL_MORALE[m];
+    if (m === 0) { const o = Math.sin(performance.now() / 160) * 1.5; g.beginPath(); g.moveTo(bx - 4, by + 8); g.lineTo(bx - 4, by - 18); g.stroke(); g.beginPath(); g.moveTo(bx - 4, by - 18); g.lineTo(bx + 12, by - 13 + o); g.lineTo(bx - 4, by - 5); g.closePath(); g.stroke(); g.fill(); }
+    else for (let i = 0; i < (m === 1 ? 2 : 1); i++) { const s = m === 4 ? -1 : 1, y = by + i * 8 - (m === 1 ? 4 : 0); g.beginPath(); g.moveTo(bx - 8, y - 5 * s); g.lineTo(bx, y + 4.5 * s); g.lineTo(bx + 8, y - 5 * s); g.lineTo(bx, y - 1.5 * s); g.closePath(); g.stroke(); g.fill(); }
+  }
+  if (eroe) { const y = v.y - 72 - (u.d.elmo.startsWith('capp') && u.d.elmo !== 'cappello' ? 4 : 0); g.fillStyle = '#e6ae3f'; g.strokeStyle = INCH; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); g.moveTo(v.x - 9, y); g.lineTo(v.x - 10, y - 10); g.lineTo(v.x - 4.5, y - 5); g.lineTo(v.x, y - 12); g.lineTo(v.x + 4.5, y - 5); g.lineTo(v.x + 10, y - 10); g.lineTo(v.x + 9, y); g.closePath(); g.stroke(); g.fill(); }
   const st = u.stordito ? 'stordisci' : u.muro ? 'muro_lance' : u.scudoAlto ? 'muro' : '';
-  if (st) { const y = v.y - 76; g.fillStyle = '#1d2327'; g.strokeStyle = '#e6ae3f'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(v.x - 9, y - 9, 18, 18, 4); g.fill(); g.stroke(); g.drawImage(IMG['icone/' + st], v.x - 6.5, y - 6.5, 13, 13); }
+  if (st) { const y = v.y - (eroe ? 96 : 76); g.fillStyle = '#1d2327'; g.strokeStyle = '#e6ae3f'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(v.x - 9, y - 9, 18, 18, 4); g.fill(); g.stroke(); g.drawImage(IMG['icone/' + st], v.x - 6.5, y - 6.5, 13, 13); }
 }
 
 // ---------------------------------------------------------------- terreno

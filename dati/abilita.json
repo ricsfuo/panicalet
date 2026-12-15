@@ -12,5 +12,6 @@
   "spezza":     {"nome": "Spezza scudo", "icona": "spezza", "tipo": "spezza", "pa": 4, "fatica": 15, "portata": [1, 1], "descr": "Colpisce sempre, ma solo lo scudo."},
   "muro_lance": {"nome": "Muro di lance", "icona": "muro_lance", "tipo": "muro", "pa": 4, "fatica": 18, "descr": "Colpisce chi si avvicina, fino al prossimo turno."},
   "spinta":     {"nome": "Spinta", "icona": "spinta", "tipo": "spinta", "pa": 4, "fatica": 14, "mira": 10, "portata": [1, 1], "descr": "Spinge via il nemico di una casella."},
-  "scudo_alto": {"nome": "Scudo alto", "icona": "muro", "tipo": "scudo_alto", "pa": 4, "fatica": 14, "descr": "Raddoppia la difesa dello scudo fino al prossimo turno."}
+  "scudo_alto": {"nome": "Scudo alto", "icona": "muro", "tipo": "scudo_alto", "pa": 4, "fatica": 14, "descr": "Raddoppia la difesa dello scudo fino al prossimo turno."},
+  "incita":     {"nome": "Incita", "icona": "incita", "tipo": "incita", "pa": 5, "fatica": 22, "raggio": 4, "descr": "Rincuora i compagni vicini e ferma chi scappa."}
 }

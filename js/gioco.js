@@ -10,6 +10,10 @@ const campo = $('#campo'), g = campo.getContext('2d');
 let b = null, suolo = null, vista = new Map(), cam = { x: 0, y: 0, z: 1 }, W = 0, H = 0, dpr = 1, sporco = true;
 let occupato = true, scelta = '', ante = null, guardato = null, passi = new Map(), partita = 0, inMenu = false;
 let mappa = ricordo.leggi('mappa', 'guado'), difficolta = ricordo.leggi('difficolta', 'normale'), veloce = ricordo.leggi('veloce', '0') === '1';
+let solo = ricordo.leggi('comando', 'tutti') === 'eroe', eroe = ricordo.leggi('eroe', 'lapo');
+/** Vero se l'uomo lo muovi tu; falso se ci pensa il computer. */
+const mio = (u) => !!u && !u.squadra && !u.inFuga && (!solo || u.id === eroe);
+const eEroe = (u) => solo && !u.squadra && u.id === eroe;
 const scritte = [], moti = new Set();
 
 // ---------------------------------------------------------------- tempo e animazioni
@@ -60,8 +64,8 @@ function tinta(c, riempi, bordo, w = 1.6, k = 0.88) { const [x, y] = D.centro(c,
 function disegna(ora) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#222a20'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y); g.imageSmoothingQuality = 'high'; g.lineJoin = 'round';
   g.drawImage(suolo.tela, suolo.x, suolo.y, suolo.w, suolo.h);
-  const u = b.attivo, mio = u && !u.squadra && !occupato;
-  if (mio) {
+  const u = b.attivo;
+  if (mio(u) && !occupato) {
     for (const q of passi.values()) if (q.da) tinta(q.c, 'rgba(143,196,221,.19)', 'rgba(185,226,242,.62)', 1.2);
     if (scelta) for (const n of b.vivi(1)) if (b.aPortata(u, scelta, n) && !u.impedimento(scelta)) tinta(n.cella, 'rgba(210,74,42,.34)', '#ff9a6a', 2.2, 0.9);
     tinta(u.cella, 'rgba(244,198,74,.16)', '#f4c64a', 2, 0.9);
@@ -72,8 +76,8 @@ function disegna(ora) {
     }
     if (ante?.b) for (const x of ante.tutti || [ante.b]) tinta(x.cella, 'rgba(210,74,42,.5)', '#ffd0a8', 2.8, 0.92);
   }
-  const occ = new Set(b.uomini.filter((x) => x.vivo).map((x) => K(x.cella))), lista = suolo.cose.map((o) => ({ y: o.y, f: () => D.disegnaCosa(g, o, occ.has(K(o.cella)) ? 0.42 : 1) }));
-  for (const [x, v] of vista) if (v.alfa > 0) lista.push({ y: v.y + 5, f: () => D.disegnaUomo(g, x, v, x === u) });
+  const occ = new Set(b.uomini.filter((x) => x.inCampo).map((x) => K(x.cella))), lista = suolo.cose.map((o) => ({ y: o.y, f: () => D.disegnaCosa(g, o, occ.has(K(o.cella)) ? 0.42 : 1) }));
+  for (const [x, v] of vista) if (v.alfa > 0) lista.push({ y: v.y + 5, f: () => D.disegnaUomo(g, x, v, x === u, eEroe(x)) });
   lista.sort((p, q) => p.y - q.y).forEach((o) => o.f());
   if (guardato && vista.get(guardato)?.alfa > 0 && guardato !== u) tinta(guardato.cella, null, '#ece7da', 1.8, 0.94);
   for (const p of dardi) { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.strokeStyle = D.INCH; g.lineWidth = 4; g.beginPath(); g.moveTo(-11, 0); g.lineTo(8, 0); g.stroke(); g.strokeStyle = '#c5cfd0'; g.lineWidth = 1.8; g.stroke(); g.restore(); }
@@ -90,19 +94,21 @@ async function racconta() {
     const v = e.u && vista.get(e.u), w = e.b && vista.get(e.b);
     switch (e.t) {
       case 'round': titolo(); break;
-      case 'turno': guardato = null; titolo(); pannelli(); await inquadra(e.u); if (e.u.squadra) await pausa(180); break;
-      case 'muovi': { const [x, y] = D.centro(e.a, b.cas(e.a).alt), x0 = v.x, y0 = v.y; if (e.u.squadra) await inquadra(e.u); await anima(190, (t) => { v.x = x0 + (x - x0) * t; v.y = y0 + (y - y0) * t; v.dy = -7 * Math.sin(Math.PI * t); }); v.dy = 0; break; }
+      case 'turno': guardato = null; titolo(); pannelli(); await inquadra(e.u); if (!mio(e.u)) await pausa(180); break;
+      case 'muovi': { const [x, y] = D.centro(e.a, b.cas(e.a).alt), x0 = v.x, y0 = v.y; if (!mio(e.u)) await inquadra(e.u); await anima(190, (t) => { v.x = x0 + (x - x0) * t; v.y = y0 + (y - y0) * t; v.dy = -7 * Math.sin(Math.PI * t); }); v.dy = 0; break; }
       case 'colpo': await colpo(e, v, w); break;
       case 'scudo': await affondo(v, w); w.scudo = Math.max(0, w.scudo - e.danno); scrivi(e.b, e.rotto ? 'Scudo rotto!' : `Scudo −${e.danno}`, '#e6ae3f', e.rotto); await scossa(w, 0.5); break;
       case 'stato': if (e.da) await affondo(vista.get(e.da), v); scrivi(e.u, e.testo, '#ece7da'); await pausa(e.testo === 'Attende' ? 220 : 420); break;
       case 'spinta': { await affondo(v, w); const [x, y] = D.centro(e.a, b.cas(e.a).alt), x0 = w.x, y0 = w.y; scrivi(e.b, 'Spinto via', '#ece7da'); await anima(230, (t) => { w.x = x0 + (x - x0) * liscia(t); w.y = y0 + (y - y0) * liscia(t); }); break; }
+      case 'morale': v.morale = e.livello; scrivi(e.u, RG.DATI.morale.livelli[e.livello].nome + (e.livello ? '' : '!'), D.COL_MORALE[e.livello], !e.livello); if (!e.livello) vibra(40); await pausa(e.livello ? 170 : 520); if ((guardato || b.attivo) === e.u) schedaAggiorna(); break;
+      case 'esce': { await inquadra(e.u); scrivi(e.u, 'Lascia il campo', '#ece7da'); const c = suolo.limiti, dx = v.x < (c[0] + c[2]) / 2 ? -1 : 1, x0 = v.x; await anima(620, (t) => { v.x = x0 + dx * 70 * t; v.dy = -6 * Math.abs(Math.sin(t * 12)); v.alfa = Math.max(0, 1 - t * t); }); v.alfa = 0; titolo(); cadutoEroe(e.u); break; }
       case 'caduta': v.vita -= e.vita; scrivi(e.u, `Cade −${e.vita}`, '#ff7a5c', true); await scossa(v, 1); break;
-      case 'morte': { vibra(70); const m = e.u.squadra ? -1 : 1; await anima(520, (t) => { v.rot = -m * 1.2 * liscia(t); v.alfa = Math.max(0, 0.99 - Math.max(0, t - 0.35) / 0.65); }); v.alfa = 0; titolo(); break; }
+      case 'morte': { vibra(70); const m = e.u.squadra ? -1 : 1; await anima(520, (t) => { v.rot = -m * 1.2 * liscia(t); v.alfa = Math.max(0, 0.99 - Math.max(0, t - 0.35) / 0.65); }); v.alfa = 0; titolo(); cadutoEroe(e.u); break; }
       case 'fine': await pausa(700); if (questa === partita) fine(e.vincitore); break;
     }
     sporco = true;
   }
-  for (const [u, v] of vista) if (u.vivo) Object.assign(v, { vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo });
+  for (const [u, v] of vista) if (u.vivo) Object.assign(v, { vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale });
 }
 async function affondo(v, w) { const dx = w.x - v.x, dy = w.y - v.y, l = Math.hypot(dx, dy) || 1; await anima(150, (t) => { const k = t < 0.45 ? -0.3 * Math.sin((t / 0.45) * Math.PI) : Math.sin(((t - 0.45) / 0.55) * (Math.PI / 2)); v.dx = (dx / l) * 15 * k; v.dy = (dy / l) * 15 * k; }); anima(170, (t) => { v.dx = (dx / l) * 15 * (1 - t); v.dy = (dy / l) * 15 * (1 - t); }); }
 async function scossa(v, k) { await anima(230, (t) => { v.dx = Math.sin(t * 26) * 5 * k * (1 - t); v.lampo = (1 - t) * 1.1 * k; }); v.dx = 0; v.lampo = 0; }
@@ -113,13 +119,13 @@ async function colpo(e, v, w) {
   if (!e.preso) { scrivi(e.b, 'Mancato', '#b3bab6'); await anima(200, (t) => { w.dx = Math.sign(w.x - v.x || 1) * 7 * Math.sin(Math.PI * t); }); w.dx = 0; await pausa(140); return; }
   if (e.testa) w.testa -= e.armatura; else w.corpo -= e.armatura; w.vita -= e.vita; vibra(e.vita > 15 ? 35 : 15);
   if (e.armatura) scrivi(e.b, `−${e.armatura}`, '#c5cfd0'); if (e.vita) scrivi(e.b, `${e.testa ? 'Testa ' : ''}−${e.vita}`, '#ff7a5c', true); if (e.rotta) scrivi(e.b, e.testa ? 'Elmo rotto!' : 'Armatura rotta!', '#e6ae3f');
-  if (!b.attivo.squadra || e.b === b.attivo) schedaAggiorna(); await scossa(w, Math.min(1.2, 0.5 + e.vita / 30)); await pausa(200);
+  schedaAggiorna(); await scossa(w, Math.min(1.2, 0.5 + e.vita / 30)); await pausa(200);
 }
 
 // ---------------------------------------------------------------- giro dei turni
 async function dopo() {
   const questa = partita; occupato = true; ante = null; nota(); azioni(); await racconta(); if (questa !== partita) return; b.avanzaSeMorto(); await racconta();
-  while (questa === partita && b.vincitore < 0 && b.attivo.squadra) { if (!IA.agisci(b) && b.attivo.vivo) b.fineTurno(); b.avanzaSeMorto(); await racconta(); }
+  while (questa === partita && b.vincitore < 0 && !mio(b.attivo)) { if (!IA.agisci(b) && b.attivo.inCampo) b.fineTurno(); b.avanzaSeMorto(); await racconta(); }
   if (questa !== partita || b.vincitore >= 0) return;
   occupato = false; const u = b.attivo; if (!u.abilita().includes(scelta) || !RG.DATI.abilita[scelta].portata) scelta = u.abilita().find((x) => RG.DATI.abilita[x].portata && x !== 'spinta') || '';
   passi = b.raggiungibili(u); pannelli(); sporco = true;
@@ -129,13 +135,15 @@ const finisci = () => esegui(() => { b.fineTurno(); return true; });
 
 // ---------------------------------------------------------------- tocchi sul campo
 function cosaTocca(x, y) {
-  let m = null; for (const [u, v] of vista) if (u.vivo && Math.abs(x - v.x) < 14 && y > v.y - (u.squadra ? 60 : 28) && y < v.y + 8 && (!m || v.y > vista.get(m).y)) m = u;
+  let m = null; for (const [u, v] of vista) if (u.inCampo && Math.abs(x - v.x) < 14 && y > v.y - (u.squadra ? 60 : 28) && y < v.y + 8 && (!m || v.y > vista.get(m).y)) m = u;
   let c = null, d = 1.05; for (const [k, q] of b.caselle) { const p = RG.C(k), [cx, cy] = D.centro(p, q.alt), e = ((x - cx) / 36) ** 2 + ((y - cy) / 23) ** 2; if (e < d) { d = e; c = p; } }
-  const qui = c && b.chi(c); return { u: qui || m, c };
+  const qui = c && b.chi(c); return { u: qui || m, c, dietro: !qui && !!m };
 }
 function tocco(sx, sy) {
-  if (!b || b.vincitore >= 0) return; const { u: n, c } = cosaTocca(...alMondo(sx, sy)), u = b.attivo;
+  if (!b || b.vincitore >= 0) return; const u = b.attivo, t = cosaTocca(...alMondo(sx, sy)), c = t.c; let n = t.u;
   if (occupato) { guardato = n && n !== guardato ? n : null; pannelli(); return; }
+  // la casella libera dietro un nemico che non si puo' colpire conta come casella
+  if (t.dietro && n.squadra && passi.get(K(c))?.da && !(scelta && (b.aPortata(u, scelta, n) || b.avvicina(u, scelta, n)))) n = null;
   if (n && n.squadra) { bersaglio(u, n); return; }
   if (n) { togli(); guardato = n === u || n === guardato ? null : n; pannelli(); return; }
   const q = c && passi.get(K(c));
@@ -157,7 +165,7 @@ function bersaglio(u, n) {
 }
 async function avvicinati(u, n, p) {
   if (occupato) return; const questa = partita, id = scelta, fin = p.passi.at(-1); if (!b.muovi(u, p.passi)) return; occupato = true; ante = null; nota(); azioni(); await racconta(); if (questa !== partita) return;
-  occupato = false; if (u.vivo && uguali(u.cella, fin) && n.vivo && b.vincitore < 0) b.usa(u, id, n); dopo();
+  occupato = false; if (u.inCampo && uguali(u.cella, fin) && n.inCampo && b.vincitore < 0) b.usa(u, id, n); dopo();
 }
 function testoColpo(u, n, da) {
   const a = RG.DATI.abilita[scelta], { p, motivi } = b.probabilita(u, scelta, n, da), [x, y] = b.danno(u, scelta);
@@ -193,25 +201,25 @@ function posaNota() {
 }
 function titolo() {
   const u = b.attivo; $('#titolo h1').textContent = b.nome; $('#titolo p').textContent = `Round ${b.round}, tocca a ${u.nome.split(' ')[0] === 'Il' ? u.nome : u.nome.split(' ')[0]}`;
-  const o = $('#ordine'); o.replaceChildren(...b.ordine.filter((x) => x.vivo).map((x, i) => { const t = document.createElement('button'); t.className = (x.squadra ? 'loro' : '') + (i ? '' : ' ora'); t.setAttribute('aria-label', x.nome); t.append(D.ritratto(x, vista.get(x), i ? 96 : 120)); t.onclick = () => { guardato = x; pannelli(); inquadra(x); }; return t; }));
+  const o = $('#ordine'); o.replaceChildren(...b.ordine.filter((x) => x.inCampo).map((x, i) => { const t = document.createElement('button'); t.className = (x.squadra ? 'loro' : '') + (i ? '' : ' ora') + (eEroe(x) ? ' eroe' : ''); t.setAttribute('aria-label', x.nome); t.append(D.ritratto(x, vista.get(x), i ? 96 : 120)); t.onclick = () => { guardato = x; pannelli(); inquadra(x); }; return t; }));
 }
 const barra = (n, v, m, c) => `<div class="riga"><span>${n}</span><i style="--v:${(100 * Math.max(0, v)) / Math.max(1, m)}%;--c:${c}"></i><b>${Math.max(0, v)}/${m}</b></div>`;
 function schedaAggiorna() {
   const u = guardato || b.attivo, v = vista.get(u), s = $('#scheda'); s.className = 'riquadro'; const pa = u === b.attivo ? u.pa : 0, uso = u === b.attivo && ante ? ante.pa || 0 : 0;
-  s.innerHTML = `<div class="foto ${u.squadra ? 'loro' : ''}"></div><div class="dati"><h2>${html(u.nome)}<small>${html(u.arma.nome)}</small></h2>${barra('Vita', v.vita, u.vitaMax, 'var(--rosso)')}${barra('Corpo', v.corpo, u.corpoMax, 'var(--acciaio)')}${barra('Testa', v.testa, u.testaMax, 'var(--acciaio)')}${barra('Fatica', u.fatica, u.faticaMax, 'var(--azzurro)')}${u === b.attivo ? `<div class="riga"><span>Azioni</span><div class="punti" aria-label="${pa} punti azione">${Array.from({ length: RG.PA_MAX }, (_, i) => `<em class="${i < pa - uso ? 'si' : i < pa ? 'uso' : ''}"></em>`).join('')}</div></div>` : `<div class="riga" style="grid-template-columns:1fr"><span>Mischia ${u.mischia}, tiro ${u.tiro}, difesa ${u.difesaTotale}</span></div>`}</div>`;
+  s.innerHTML = `<div class="foto ${u.squadra ? 'loro' : ''}"></div><div class="dati"><h2>${html(u.nome)}<small style="color:${D.COL_MORALE[v.morale]}">${RG.DATI.morale.livelli[v.morale].nome}</small></h2>${barra('Vita', v.vita, u.vitaMax, 'var(--rosso)')}${barra('Corpo', v.corpo, u.corpoMax, 'var(--acciaio)')}${barra('Testa', v.testa, u.testaMax, 'var(--acciaio)')}${barra('Fatica', u.fatica, u.faticaMax, 'var(--azzurro)')}${u === b.attivo ? `<div class="riga"><span>Azioni</span><div class="punti" aria-label="${pa} punti azione">${Array.from({ length: RG.PA_MAX }, (_, i) => `<em class="${i < pa - uso ? 'si' : i < pa ? 'uso' : ''}"></em>`).join('')}</div></div>` : `<div class="riga" style="grid-template-columns:1fr"><span>${html(u.arma.nome)}. ${u.daTiro ? `Tiro ${u.tiroOra}` : `Mischia ${u.mischiaOra}`}, difesa ${u.difesaTotale}, coraggio ${Math.round(u.coraggio * u.effetto)}</span></div>`}</div>`;
   s.firstChild.append(D.ritratto(u, v, 200));
 }
 function azioni() {
-  const z = $('#azioni'), u = b.attivo, mio = !u.squadra && !occupato; if (u.squadra) { z.replaceChildren(); return; }
+  const z = $('#azioni'), u = b.attivo, libero_ = !occupato; if (!mio(u)) { z.replaceChildren(); return; }
   z.replaceChildren(...u.abilita().map((id) => {
-    const a = RG.DATI.abilita[id], t = document.createElement('button'), no = u.impedimento(id); t.dataset.a = id; t.disabled = !mio; t.className = (id === scelta || ante?.id === id ? 'scelta ' : '') + (no ? 'no' : ''); t.innerHTML = `${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small>`;
+    const a = RG.DATI.abilita[id], t = document.createElement('button'), no = u.impedimento(id); t.dataset.a = id; t.disabled = !libero_; t.className = (id === scelta || ante?.id === id ? 'scelta ' : '') + (no ? 'no' : ''); t.innerHTML = `${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small>`;
     t.onclick = () => {
       if (occupato) return; guardato = null;
       if (!a.portata && ante?.id === id && !no) { esegui(() => b.usa(u, id)); return; }
       ante = null; if (a.portata) scelta = id; else if (!no) ante = { id, pa: a.pa }; azioni(); schedaAggiorna(); sporco = true;
       const q = [...z.querySelectorAll('[data-a]')].find((x) => x.dataset.a === id); nota(`<div><span>${html(a.nome)}</span><strong>${a.pa}<small> PA</small></strong></div>${html(a.descr)} Fatica +${a.fatica}.${no ? `<p class="male">${html(no)}</p>` : `<p class="poi">${a.portata ? 'Scegli un nemico' : 'Tocca ancora per usare'}</p>`}`, q);
     }; return t;
-  }), Object.assign(document.createElement('button'), { innerHTML: ico('attendi') + '<span>Attendi</span>', disabled: !mio || !b.puoAttendere(), onclick: () => esegui(() => b.attendi()) }), Object.assign(document.createElement('button'), { className: 'oro', innerHTML: 'Fine<br>turno', disabled: !mio, onclick: finisci }));
+  }), Object.assign(document.createElement('button'), { innerHTML: ico('attendi') + '<span>Attendi</span>', disabled: !libero_ || !b.puoAttendere(), onclick: () => esegui(() => b.attendi()) }), Object.assign(document.createElement('button'), { className: 'oro', innerHTML: 'Fine<br>turno', disabled: !libero_, onclick: finisci }));
 }
 function pannelli() { $('#basso').hidden = false; schedaAggiorna(); azioni(); sporco = true; }
 
@@ -219,29 +227,57 @@ function pannelli() { $('#basso').hidden = false; schedaAggiorna(); azioni(); sp
 function foglio(t, stretto = false) { const v = $('#velo'); v.innerHTML = `<section class="foglio riquadro ${stretto ? 'stretto' : ''}">${t}</section>`; return v.firstChild; }
 function chiudi() { $('#velo').replaceChildren(); inMenu = false; }
 const mappe = () => Object.keys(RG.DATI.mappe).filter((k) => k !== 'leggenda');
+const schede = (ora) => `<div class="schede" role="tablist">${[['campo', 'Battaglia'], ['imp', 'Impostazioni']].map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === ora}">${n}</button>`).join('')}</div>`;
+const legaSchede = (f) => { f.querySelector('[data-t=campo]').onclick = inizio; f.querySelector('[data-t=imp]').onclick = () => impostazioni(); };
 function inizio() {
-  const f = foglio(`<h2>Compagnia di ventura</h2><p>Lapo e i suoi contro la banda del Corvo. Scegli dove combattere.</p><div class="scelte mappe">${mappe().map((k) => `<button data-m="${k}"><canvas></canvas><span>${html(RG.DATI.mappe[k].nome)}</span></button>`).join('')}</div><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via>Alle armi</button><button data-regole>Come si gioca</button></div>`);
+  const f = foglio(`<div class="testata"><h2>Compagnia di ventura</h2>${schede('campo')}</div><div class="scelte mappe">${mappe().map((k) => `<button data-m="${k}"><canvas></canvas><span>${html(RG.DATI.mappe[k].nome)}</span></button>`).join('')}</div><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via>Alle armi</button><button data-regole>Come si gioca</button></div>`);
   const segna = () => { f.querySelectorAll('[data-m]').forEach((x) => { x.className = x.dataset.m === mappa ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.m === mappa); }); f.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === difficolta ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === difficolta); }); };
   f.querySelectorAll('[data-m]').forEach((x) => { D.miniatura(new Battaglia(x.dataset.m, 1), x.firstChild); x.onclick = () => { mappa = x.dataset.m; ricordo.scrivi('mappa', mappa); segna(); }; });
   f.querySelectorAll('[data-d]').forEach((x) => { x.onclick = () => { difficolta = x.dataset.d; ricordo.scrivi('difficolta', difficolta); segna(); }; });
-  f.querySelector('[data-via]').onclick = nuova; f.querySelector('[data-regole]').onclick = () => regole(inizio); segna();
+  legaSchede(f); f.querySelector('[data-via]').onclick = nuova; f.querySelector('[data-regole]').onclick = () => regole(inizio); segna();
+}
+/** Chi comanda e quanto corrono le animazioni. Con "poi" si apre dalla pausa, senza si apre dall'inizio. */
+function impostazioni(poi) {
+  const ids = RG.DATI.mappe[mappa].noi.map((x) => x[0]); if (!ids.includes(eroe)) eroe = ids[0];
+  const f = foglio(`${poi ? '<h2>Impostazioni</h2>' : `<div class="testata"><h2>Compagnia di ventura</h2>${schede('imp')}</div>`}
+    <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div>
+    <div data-eroi><h3>Il tuo eroe</h3><p class="spento" data-detto></p><div class="scelte eroi">${ids.map((id) => `<button data-e="${id}"><i></i><span>${html(RG.DATI.unita[id].nome.split(' ')[0])}</span><small>${html(RG.DATI.armi[RG.DATI.unita[id].arma].nome.split(' ')[0])}</small></button>`).join('')}</div></div>
+    <div class="coda"><h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
+    <button class="oro grande" data-ok>${poi ? 'Fatto' : 'Alle armi'}</button></div>`);
+  const segna = () => {
+    const s = (q, si) => f.querySelectorAll(q).forEach((x) => { x.className = si(x) ? 'scelta' : ''; x.setAttribute('aria-pressed', si(x)); });
+    s('[data-c]', (x) => (x.dataset.c === 'eroe') === solo); s('[data-e]', (x) => x.dataset.e === eroe); s('[data-v]', (x) => (x.dataset.v === '1') === veloce);
+    f.querySelector('[data-eroi]').hidden = !solo; const d = RG.DATI.unita[eroe]; f.querySelector('[data-detto]').textContent = `Muovi ${d.nome}. Gli altri quattro li guida il computer.`;
+  };
+  f.querySelectorAll('[data-e]').forEach((x) => { const u = new RG.Uomo(x.dataset.e, 0, [0, 0]); x.firstChild.append(D.ritratto(u, u, 120)); x.onclick = () => { eroe = x.dataset.e; ricordo.scrivi('eroe', eroe); segna(); }; });
+  f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => { solo = x.dataset.c === 'eroe'; ricordo.scrivi('comando', x.dataset.c); segna(); }; });
+  f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => { veloce = x.dataset.v === '1'; ricordo.scrivi('veloce', x.dataset.v); segna(); }; });
+  if (!poi) legaSchede(f); f.querySelector('[data-ok]').onclick = poi || nuova; segna();
+}
+/** Chiude la pausa e, se nel frattempo e' cambiato chi comanda, rimette in moto il turno. */
+function riprendi() { chiudi(); titolo(); pannelli(); if (!occupato && b.vincitore < 0 && !mio(b.attivo)) dopo(); }
+/** L'eroe e' fuori gioco ma la battaglia continua: si guarda o si prende il comando degli altri. */
+function cadutoEroe(u) {
+  if (!eEroe(u) || b.vincitore >= 0 || !b.vivi(0).length) return; inMenu = true;
+  const n = u.nome.split(' ')[0], f = foglio(`<h2>${html(n)} ${u.vivo ? 'è scappato' : 'è caduto'}</h2><p>La compagnia combatte ancora, con ${b.vivi(0).length === 1 ? 'un uomo' : b.vivi(0).length + ' uomini'}.</p><button class="oro grande" data-p>Prendi il comando</button><button data-g>Guarda come va a finire</button>`, true);
+  f.querySelector('[data-p]').onclick = () => { solo = false; chiudi(); }; f.querySelector('[data-g]').onclick = chiudi;
 }
 function regole(poi) {
-  foglio(`<h2>Come si gioca</h2><ul><li><b>Un tocco mostra, il secondo conferma.</b> Vale per muoversi, colpire e usare le azioni senza bersaglio.</li><li>Ogni uomo ha <b>9 punti azione</b> per turno. Prato 2, fango e bosco 3, salire costa 1 in più.</li><li>Ogni gesto affatica e se ne recupera solo una parte. Chi è stanco agisce dopo.</li><li><b>Chi lascia il fianco di un nemico rischia un colpo libero.</b> Se va a segno, il movimento si ferma.</li><li>L’armatura assorbe i colpi finché regge. La mazza la sfonda, la scure spacca gli scudi.</li><li>Dall’alto si colpisce meglio. Più compagni attorno a un nemico, più è facile prenderlo.</li><li>Trascina per spostare la vista, due dita per ingrandire. Da PC: rotella, tasti 1-9, A per attendere, spazio per finire il turno.</li></ul><button class="oro grande" data-ok>Ho capito</button>`).querySelector('[data-ok]').onclick = poi;
+  foglio(`<h2>Come si gioca</h2><ul><li><b>Un tocco mostra, il secondo conferma.</b> Vale per muoversi, colpire e usare le azioni senza bersaglio.</li><li>Ogni uomo ha <b>9 punti azione</b> per turno. Prato 2, fango e bosco 3, salire costa 1 in più.</li><li>Ogni gesto affatica e se ne recupera solo una parte. Chi è stanco agisce dopo.</li><li><b>Chi lascia il fianco di un nemico rischia un colpo libero.</b> Se va a segno, il movimento si ferma.</li><li>L’armatura assorbe i colpi finché regge. La mazza la sfonda, la scure spacca gli scudi.</li><li><b>Il morale conta.</b> Ferite gravi e compagni morti lo abbassano, i nemici uccisi lo alzano. Chi lo perde del tutto scappa: il capo può fermarlo con Incita.</li><li>Dall’alto si colpisce meglio. Più compagni attorno a un nemico, più è facile prenderlo.</li><li>Trascina per spostare la vista, due dita per ingrandire. Da PC: rotella, tasti 1-9, A per attendere, spazio per finire il turno.</li></ul><button class="oro grande" data-ok>Ho capito</button>`).querySelector('[data-ok]').onclick = poi;
 }
 function menu() {
-  if (!b || b.vincitore >= 0) return; inMenu = true; const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok>Torna in battaglia</button><button data-v></button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>Abbandona e ricomincia</button>`, true), v = f.querySelector('[data-v]'), s = f.querySelector('[data-s]');
-  const dice = () => { v.textContent = `Animazioni: ${veloce ? 'veloci' : 'normali'}`; }; dice(); v.onclick = () => { veloce = !veloce; ricordo.scrivi('veloce', veloce ? '1' : '0'); dice(); };
-  if (document.fullscreenEnabled) { s.hidden = false; s.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch { /* il browser puo' rifiutare */ } chiudi(); }; }
-  f.querySelector('[data-ok]').onclick = chiudi; f.querySelector('[data-r]').onclick = () => regole(menu); f.querySelector('[data-n]').onclick = () => { partita++; inMenu = false; $('#alto').hidden = $('#basso').hidden = true; nota(); inizio(); };
+  if (!b || b.vincitore >= 0) return; inMenu = true; const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>Abbandona e ricomincia</button>`, true); const s = f.querySelector('[data-s]');
+  f.querySelector('[data-i]').onclick = () => impostazioni(menu);
+  if (document.fullscreenEnabled) { s.hidden = false; s.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch { /* il browser puo' rifiutare */ } riprendi(); }; }
+  f.querySelector('[data-ok]').onclick = riprendi; f.querySelector('[data-r]').onclick = () => regole(menu); f.querySelector('[data-n]').onclick = () => { partita++; inMenu = false; $('#alto').hidden = $('#basso').hidden = true; nota(); inizio(); };
 }
 function fine(v) {
-  const vivi = b.vivi(0), f = foglio(`<h2>${v ? 'La compagnia è caduta' : 'Vittoria'}</h2><p>${v ? 'Il Corvo si tiene la strada e i vostri stivali.' : vivi.length === 5 ? 'Tutti in piedi. Una giornata da raccontare.' : `Il campo è vostro, dopo ${b.round} round.`}</p><div class="bollettino">${b.uomini.filter((u) => !u.squadra).map((u) => `<div><span>${html(u.nome)}</span><b style="color:${u.vivo ? 'var(--testo)' : '#ff9c7c'}">${u.vivo ? (u.vita === u.vitaMax ? 'Illeso' : `Ferito, ${u.vita}/${u.vitaMax}`) : 'Caduto'}</b></div>`).join('')}</div><div class="scelte"><button class="oro" data-r>Rivincita</button><button data-c>Cambia campo</button></div>`, true);
+  const vivi = b.vivi(0), f = foglio(`<h2>${v ? 'La compagnia è caduta' : 'Vittoria'}</h2><p>${v ? 'Il Corvo si tiene la strada e i vostri stivali.' : b.uomini.filter((u) => !u.squadra && u.inCampo).length === 5 ? 'Tutti in piedi. Una giornata da raccontare.' : `Il campo è vostro, dopo ${b.round} round.`}</p><div class="bollettino">${b.uomini.filter((u) => !u.squadra).map((u) => `<div><span>${html(u.nome)}</span><b style="color:${!u.vivo ? '#ff9c7c' : u.fuori ? 'var(--oro)' : 'var(--testo)'}">${u.fuori ? 'Scappato' : u.vivo ? (u.vita === u.vitaMax ? 'Illeso' : `Ferito, ${u.vita}/${u.vitaMax}`) : 'Caduto'}</b></div>`).join('')}</div><div class="scelte"><button class="oro" data-r>Rivincita</button><button data-c>Cambia campo</button></div>`, true);
   f.querySelector('[data-r]').onclick = nuova; f.querySelector('[data-c]').onclick = inizio;
 }
 async function nuova() {
-  partita++; const questa = partita; chiudi(); moti.clear(); dardi.clear(); scritte.length = 0; togli(); guardato = null; scelta = ''; occupato = true; passi = new Map(); b = new Battaglia(mappa, undefined, difficolta); suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
-  vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo }]; }));
+  partita++; solo = ricordo.leggi('comando', solo ? 'eroe' : 'tutti') === 'eroe'; const questa = partita; chiudi(); moti.clear(); dardi.clear(); scritte.length = 0; togli(); guardato = null; scelta = ''; occupato = true; passi = new Map(); b = new Battaglia(mappa, undefined, difficolta); suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
+  vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale }]; }));
   $('#alto').hidden = false; b.inizia(); titolo(); pannelli(); const l = libero(); cam.z = Math.max(zMin(), Math.min(1.5, W > H ? Math.max(1.02, (l.y1 - l.y0) / 290) : 1.05)); const [x0, y0, x1, y1] = suolo.limiti; cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2 + (H / 2 - (l.y0 + l.y1) / 2) / cam.z; frena(); if (questa === partita) await dopo();
 }
 
@@ -250,7 +286,7 @@ $('#apri-menu').innerHTML = ico('menu'); $('#apri-menu').onclick = menu; addEven
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
     requestAnimationFrame(giro); inizio();
@@ -258,4 +294,4 @@ $('#apri-menu').innerHTML = ico('menu'); $('#apri-menu').onclick = menu; addEven
 })();
 if (!globalThis.PACCO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* senza, il gioco funziona solo in linea */ });
 // per le prove automatiche
-window.__cdv = { RG, get scelta() { return scelta; }, get b() { return b; }, get occupato() { return occupato; }, punto: (c) => alSchermo(...D.centro(c, b.cas(c).alt)), veloce: () => { veloce = true; } };
+window.__cdv = { RG, get scelta() { return scelta; }, get b() { return b; }, get occupato() { return occupato; }, get solo() { return solo; }, get vista() { return vista; }, mio, punto: (c) => alSchermo(...D.centro(c, b.cas(c).alt)), veloce: () => { veloce = true; } };

@@ -1,0 +1,19 @@
+{
+  "livelli": [
+    {"nome": "In fuga",   "effetto": 0.7},
+    {"nome": "Spezzato",  "effetto": 0.8},
+    {"nome": "Scosso",    "effetto": 0.9},
+    {"nome": "Saldo",     "effetto": 1.0},
+    {"nome": "Fiducioso", "effetto": 1.1}
+  ],
+  "ferita_minima": 12,
+  "nemico_addosso": 6,
+  "compagno_accanto": 3,
+  "morte_compagno": -8,
+  "morte_capo": -18,
+  "fuga_compagno": 4,
+  "nemico_ucciso": -18,
+  "uccisore": 15,
+  "ripresa": -12,
+  "incita": 18
+}
