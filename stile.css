@@ -1,0 +1,112 @@
+@font-face { font-family: Titoli; src: url(caratteri/titoli.woff2) format('woff2'); font-weight: 600; font-display: swap }
+@font-face { font-family: Testo; src: url(caratteri/testo_500.woff2) format('woff2'); font-weight: 400 600; font-display: swap }
+@font-face { font-family: Testo; src: url(caratteri/testo_800.woff2) format('woff2'); font-weight: 700 900; font-display: swap }
+:root {
+  --ferro: #1d2327; --bordo: #0d1012; --filo: #465057; --tasto: #2c353a; --filo2: #5a666c;
+  --testo: #ece7da; --spento: #b3bab6; --oro: #e6ae3f; --scelto: #4a3a17; --rosso: #d9482f; --azzurro: #5fa3c4; --acciaio: #c5cfd0;
+  --s: max(10px, env(safe-area-inset-left)); --d: max(10px, env(safe-area-inset-right)); --a: max(8px, env(safe-area-inset-top)); --b: max(8px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; font-variant-numeric: lining-nums; background: #222a20; color: var(--testo); font: 400 14px/1.25 Testo, 'Trebuchet MS', sans-serif; user-select: none; -webkit-user-select: none; touch-action: none }
+[hidden] { display: none !important }
+h1, h2, h3 { font-family: Titoli, Georgia, serif; font-weight: 600; margin: 0 }
+p { margin: 0 }
+#campo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none }
+#vignetta { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(9, 11, 8, .66) 100%) }
+button { font: inherit; color: var(--testo); background: var(--tasto); border: 2px solid var(--bordo); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--filo2); padding: 0; cursor: pointer; touch-action: manipulation }
+button:active { transform: translateY(1px) }
+button:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px }
+button:disabled { opacity: .45; cursor: default }
+.oro { background: var(--oro); color: #1a1408; box-shadow: inset 0 0 0 1px #f6d68a }
+.riquadro { background: var(--ferro); border: 2px solid var(--bordo); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--filo) }
+.ico { display: block; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat }
+
+#alto { position: fixed; left: var(--s); right: var(--d); top: var(--a); display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(46px, 1fr); gap: 8px; align-items: start; pointer-events: none }
+#alto button { pointer-events: auto }
+#titolo { text-shadow: 0 2px 3px #000, 0 0 2px #000 }
+#titolo h1 { font-size: 22px; line-height: 24px }
+#titolo p { font-size: 13px; font-weight: 700 }
+#ordine { display: flex; gap: 4px; justify-content: center }
+#ordine button { width: 34px; height: 34px; flex: none; overflow: hidden; background: #2c5a73; box-shadow: none; position: relative }
+#ordine button.loro { background: #7a3626 }
+#ordine button.ora { width: 44px; height: 44px; border-color: var(--oro) }
+#ordine button::before { content: ''; position: absolute; inset: -6px -2px }
+#ordine canvas { width: 100%; height: 100%; display: block }
+#apri-menu { justify-self: end; width: 46px; height: 46px; display: grid; place-items: center }
+#apri-menu .ico { width: 24px; height: 24px }
+
+#basso { position: fixed; left: var(--s); right: var(--d); bottom: var(--b); display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none }
+#basso > * { pointer-events: auto }
+#scheda { display: flex; gap: 9px; align-items: center; width: 320px; padding: 6px 10px 6px 7px }
+#scheda .foto { width: 78px; height: 78px; flex: none; border: 2px solid var(--bordo); border-radius: 4px; background: #2c5a73; overflow: hidden }
+#scheda .foto.loro { background: #7a3626 }
+#scheda canvas { width: 100%; height: 100%; display: block }
+#scheda .dati { flex: 1; display: grid; gap: 2px }
+#scheda h2 { font-size: 19px; line-height: 19px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap }
+#scheda h2 small { font: 400 12px Testo, sans-serif; color: var(--spento) }
+.riga { display: grid; grid-template-columns: 50px 1fr 46px; gap: 6px; align-items: center; font-size: 12px; line-height: 13px }
+.riga span { color: var(--spento) }
+.riga b { text-align: right }
+.riga i { display: block; height: 8px; background: var(--bordo); border-radius: 2px; overflow: hidden }
+.riga i::before { content: ''; display: block; height: 100%; width: var(--v); background: var(--c); transition: width .25s }
+.punti { display: flex; gap: 5px; align-items: center; grid-column: 2 / 4; padding-left: 2px }
+.punti em { width: 10px; height: 10px; transform: rotate(45deg); background: var(--bordo); border: 1px solid var(--filo2) }
+.punti em.si { background: var(--oro); border-color: #f6d68a }
+.punti em.uso { background: #8a5a20; border-color: var(--oro) }
+
+#azioni { display: flex; gap: 6px; align-items: flex-end }
+#azioni button { width: 68px; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative; font-size: 12px; line-height: 12px; font-weight: 700; text-align: center }
+#azioni .ico { width: 27px; height: 27px }
+#azioni small { position: absolute; right: 5px; top: 3px; font-size: 12px; font-weight: 700; color: var(--oro) }
+#azioni .scelta { background: var(--scelto); border-color: var(--oro) }
+#azioni .scelta .ico { color: var(--oro) }
+#azioni .no { opacity: .45 }
+#azioni .oro { width: 84px; font: 600 20px/20px Titoli, Georgia, serif }
+
+#nota { position: fixed; left: 0; top: 0; max-width: 230px; padding: 6px 10px 7px; font-size: 12px; line-height: 15px; color: var(--spento); pointer-events: none; will-change: transform; background: var(--ferro); border: 2px solid var(--bordo); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--filo), 0 3px 10px rgba(0, 0, 0, .45) }
+#nota div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; color: var(--testo); font-weight: 700; font-size: 14px; white-space: nowrap }
+#nota div strong { font: 600 24px/22px Titoli, Georgia, serif; color: var(--oro) }
+#nota strong small { font: 800 13px Testo, sans-serif }
+#nota .poi { color: var(--testo); font-weight: 700; margin-top: 2px }
+#nota .male { color: #ff9c7c; font-weight: 700 }
+
+#velo { position: fixed; inset: 0; display: grid; place-items: center; overflow-y: auto; touch-action: pan-y; background: rgba(12, 15, 13, .72); padding: max(14px, env(safe-area-inset-top)) var(--d) max(14px, env(safe-area-inset-bottom)) var(--s) }
+#velo:empty { display: none }
+.foglio { width: min(720px, 100%); padding: 18px 20px 20px; display: grid; gap: 13px }
+.foglio.stretto { width: min(380px, 100%) }
+.foglio h2 { font-size: 34px; line-height: 1; color: var(--oro) }
+.foglio h3 { font-size: 20px; line-height: 1 }
+.foglio p, .foglio li { font-size: 15px; line-height: 20px }
+.foglio ul { margin: 0; padding-left: 18px; display: grid; gap: 5px }
+.foglio .spento { color: var(--spento) }
+.scelte { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 7px }
+.foglio button { min-height: 46px; padding: 6px 12px; font-size: 15px; font-weight: 700 }
+.foglio button.scelta { background: var(--scelto); border-color: var(--oro); color: var(--oro) }
+.foglio button.grande { font: 600 24px Titoli, Georgia, serif; min-height: 54px }
+.mappe { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
+.mappe button { display: grid; gap: 6px; justify-items: center; padding: 9px }
+.mappe canvas { width: 100%; max-width: 250px; aspect-ratio: 15 / 8 }
+.bollettino { display: grid; gap: 5px }
+.bollettino div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--filo); padding-bottom: 4px; font-size: 14px }
+
+/* telefono in verticale: pannelli uno sopra l'altro */
+@media (orientation: portrait) {
+  #alto { grid-template-columns: 1fr 46px }
+  #ordine { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; gap: 3px }
+  #ordine button { width: 32px; height: 32px } #ordine button.ora { width: 40px; height: 40px }
+  #basso { flex-direction: column; align-items: stretch }
+  #scheda { width: 100% }
+  #azioni { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)) }
+  #azioni button, #azioni .oro { width: 100%; height: 62px }
+}
+@media (orientation: landscape) and (max-width: 860px) {
+  #scheda { width: 270px; gap: 7px } #scheda .foto { width: 62px; height: 62px }
+  #azioni button { width: 60px; height: 64px } #azioni .oro { width: 70px; font-size: 18px } #azioni { gap: 4px }
+  #ordine button { width: 29px; height: 29px } #ordine button.ora { width: 38px; height: 38px } #alto { grid-template-columns: minmax(130px, 1fr) auto minmax(46px, 1fr) } #titolo h1 { font-size: 19px; line-height: 20px }
+}
+@media (min-width: 1200px) and (min-height: 640px) { #alto, #basso { zoom: 1.2 } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+@media (max-height: 460px) {
+  .foglio { padding: 12px 16px 13px; gap: 9px } .foglio h2 { font-size: 27px } .foglio p, .foglio li { font-size: 14px; line-height: 18px }
+  .mappe canvas { max-width: 205px } .mappe button { padding: 6px; gap: 3px } .foglio button { min-height: 44px } .foglio button.grande { min-height: 46px; font-size: 21px }
+}

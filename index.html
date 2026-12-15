@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Compagnia di ventura</title>
+<meta name="claude:search" content="Gioco tattico a turni ambientato nell'Italia medievale delle compagnie di ventura. Guidi cinque uomini contro cinque predoni su una griglia esagonale, con punti azione, fatica, armature che si rompono e armi diverse. Grafica disegnata con pedine a mezzo busto, comandi touch. Gioco di ruolo tattico, battaglia medievale, strategia a esagoni.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d2327">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="grafica/app/icona-192.png">
+<link rel="apple-touch-icon" href="grafica/app/icona-192.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<canvas id="campo" aria-label="Campo di battaglia"></canvas>
+<div id="vignetta" aria-hidden="true"></div>
+
+<header id="alto" hidden>
+  <div id="titolo"><h1></h1><p aria-live="polite"></p></div>
+  <div id="ordine" role="list" aria-label="Ordine dei turni"></div>
+  <button id="apri-menu" aria-label="Menu"></button>
+</header>
+
+<div id="nota" role="status" hidden></div>
+
+<footer id="basso" hidden>
+  <section id="scheda" aria-label="Uomo selezionato"></section>
+  <section id="azioni" aria-label="Azioni"></section>
+</footer>
+
+<div id="velo"></div>
+<script type="module" src="js/gioco.js"></script>
+</body>
+</html>
