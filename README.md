@@ -33,6 +33,7 @@ Dopo ogni modifica:
 ```sh
 node test/regole.mjs 300     # controlla le regole e simula 300 battaglie per mappa e difficoltà
 node strumenti/elenco.mjs    # solo se hai aggiunto file: aggiorna la copia fuori linea
+node strumenti/unico.mjs     # impacchetta tutto in un solo file, che si apre anche con un doppio clic
 ```
 
 La simulazione fa giocare il computer contro se stesso: dice quante volte vince la compagnia e chi cade di più.

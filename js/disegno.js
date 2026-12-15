@@ -8,7 +8,9 @@ export const centro = (c, alt = 0) => [40 + COL * c[0], 40 + RIGA * c[1] + (c[0]
 
 // ---------------------------------------------------------------- immagini
 const IMG = {};
-export const icona = (n) => `grafica/icone/${n}.webp`;
+/** Nella versione in un solo file (strumenti/unico.mjs) i disegni sono gia' dentro la pagina. */
+const dove = (p) => globalThis.PACCO?.[p] ?? p;
+export const icona = (n) => dove(`grafica/icone/${n}.webp`);
 export async function carica(avanti) {
   const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
   for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
@@ -16,7 +18,7 @@ export async function carica(avanti) {
   for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${k}`);
   for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci');
   let fatte = 0; const tutte = [...n];
-  await Promise.all(tutte.map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; avanti(++fatte / tutte.length); ok(); }; i.onerror = () => no(new Error('Manca il disegno ' + k)); i.src = `grafica/${k}.webp`; })));
+  await Promise.all(tutte.map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; avanti(++fatte / tutte.length); ok(); }; i.onerror = () => no(new Error('Manca il disegno ' + k)); i.src = dove(`grafica/${k}.webp`); })));
 }
 const tela = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 

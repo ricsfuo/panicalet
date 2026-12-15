@@ -250,12 +250,12 @@ $('#apri-menu').innerHTML = ico('menu'); $('#apri-menu').onclick = menu; addEven
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
     requestAnimationFrame(giro); inizio();
   } catch (e) { foglio(`<h2>Non parte</h2><p>${html(e.message)}</p><p class="spento">Ricarica la pagina. Se il gioco è sul tuo computer, va aperto da un server locale: vedi il README.</p>`, true); }
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* senza, il gioco funziona solo in linea */ });
+if (!globalThis.PACCO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* senza, il gioco funziona solo in linea */ });
 // per le prove automatiche
 window.__cdv = { RG, get scelta() { return scelta; }, get b() { return b; }, get occupato() { return occupato; }, punto: (c) => alSchermo(...D.centro(c, b.cas(c).alt)), veloce: () => { veloce = true; } };
