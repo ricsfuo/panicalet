@@ -1,7 +1,8 @@
 import fs from 'fs'; import { fileURLToPath } from 'url'; import path from 'path';
 import * as R from '../js/regole.js';
+import * as C from '../js/compagnia.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}.webp`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -31,7 +32,45 @@ const w = new R.Battaglia('poggio', 3); w.inizia(); const pu = w.attivo; ok(w.at
   const y = new R.Battaglia('guado', 3); y.inizia(); const v = tocca(y, 'vanni'); v.cella = [0, 4]; v.morale = 0; y._scappa(v); ok(v.fuori && v.vivo && !v.inCampo && !y.chi([0, 4]) && !y.ordine.includes(v), 'dal bordo si esce vivi');
   const k = new R.Battaglia('guado', 4); k.inizia(); const la = tocca(k, 'lapo'), du = k.uomini[1]; let ri = 0; for (let i = 0; i < 60; i++) { la.pa = 9; la.fatica = 0; du.morale = 0; k.usa(la, 'incita'); ri += du.morale > 0; } ok(ri > 25, 'incitare ferma chi scappa'); ok(!k.uomini[1].abilita().includes('incita'), 'solo i capi incitano');
 }
+// ---- la compagnia tra le battaglie
+const gioca = (b) => { b.inizia(); let g = 0; while (b.vincitore < 0 && g++ < 5000) { if (!R.IA.agisci(b) && b.attivo.inCampo) b.fineTurno(); b.avanzaSeMorto(); b.prendi(); } return b; };
+ok(DATI.compagnia.fondatori.every((id) => DATI.unita[id]), 'fondatori esistenti');
+for (const d of Object.values(DATI.difficolta)) ok(d.caduti.morte + d.caduti.permanente <= 100, 'caduti: percentuali sensate in ' + d.nome);
+for (const [k, f] of Object.entries(DATI.compagnia.ferite_permanenti)) ok(Object.keys(f.effetto).every((x) => ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'].includes(x)), 'ferita ' + k);
+{
+  const s = C.nuova('normale', 'berta', 11); ok(s.uomini.length === 5 && s.eroe === 'berta' && s.giorno === 1 && C.pronti(s).length === 5, 'compagnia nuova'); ok(C.nuova('normale', 'nessuno', 1).eroe === 'lapo', 'eroe di riserva');
+  const du = s.uomini.find((u) => u.id === 'duccio'); du.ferite.push('occhio'); du.ferita = 20; const d = C.perBattaglia(du);
+  ok(d.tiro === DATI.unita.duccio.tiro - 12 && d.ferita === 20 && du.tiro === DATI.unita.duccio.tiro, 'ferite permanenti in campo, scheda intatta');
+  const b = new R.Battaglia('guado', 3, 'normale', C.schieramento(s, 'guado')), u = b.uomini.find((x) => x.id === 'duccio');
+  ok(b.vivi(0).length === 5 && u.vita === u.vitaMax - 20 && u.tiro === d.tiro, 'in campo con la compagnia'); ok(R.uguali(b.uomini[0].cella, [DATI.mappe.guado.noi[0][1], DATI.mappe.guado.noi[0][2]]), 'nei posti della mappa');
+  s.uomini[0].letto = 2; s.uomini[1].letto = 1; ok(new R.Battaglia('poggio', 1, 'normale', C.schieramento(s, 'poggio')).vivi(0).length === 3, 'chi e’ a letto non combatte');
+  const g = C.passaGiorno(s); ok(s.giorno === 2 && s.uomini[0].letto === 1 && !s.uomini[1].letto && g.guariti.length === 1 && du.ferita === 20 - DATI.compagnia.vita_al_giorno, 'un giorno passa');
+  C.passaGiorno(s, true); ok(!s.uomini[0].letto && du.ferita === 0, 'riposando si guarisce prima');
+  ok(JSON.stringify(C.carica(C.salva(s))) === JSON.stringify(s), 'salvataggio salvato e riletto uguale');
+  let rotto = 0; for (const t of ['', 'ciao', '{}', JSON.stringify({ ...s, versione: C.VERSIONE + 1 }), JSON.stringify({ ...s, uomini: [{ ...s.uomini[0], arma: 'bombarda' }] }), JSON.stringify({ ...s, uomini: [s.uomini[0], s.uomini[0]] })]) { try { C.carica(t); } catch { rotto++; } } ok(rotto === 6, 'salvataggi rovinati rifiutati');
+  const c1 = C.carica(C.salva(s)), c2 = C.carica(C.salva(s)); ok(C.preparaBattaglia(c1, 'guado').seme === C.preparaBattaglia(c2, 'guado').seme && C.preparaBattaglia(c1, 'nessuna') === null, 'la battaglia preparata e’ sempre la stessa');
+  for (let i = 0; i < 50; i++) C.passaGiorno(s, true); ok(s.registro.length === DATI.compagnia.registro_max, 'registro limitato');
+}
+{ // chi cade, per difficolta'
+  const prova = (df, seme) => { const s = C.nuova(df, 'lapo', seme), b = new R.Battaglia('guado', seme, df, C.schieramento(s, 'guado')), [a, z, w] = b.vivi(0); a.vita = 0; z.fuori = true; w.vita -= 10; b.vincitore = 0; return { s, r: C.dopoBattaglia(s, b), b }; };
+  const conta = {}; for (const df of Object.keys(DATI.difficolta)) { conta[df] = { morto: 0, segnato: 0 }; for (let i = 1; i <= 200; i++) { const { r } = prova(df, i); conta[df][r.uomini[0].esito] = (conta[df][r.uomini[0].esito] || 0) + 1; } }
+  ok(!conta.facile.morto && !conta.facile.segnato, 'a Facile chi cade resta solo ferito'); ok(!conta.normale.morto && conta.normale.segnato > 20, `a Normale si resta segnati (${conta.normale.segnato}) ma non si muore`); ok(conta.dura.morto > 30, `a Dura si muore (${conta.dura.morto})`);
+  const { s, r } = prova('normale', 4), [a, z, w] = r.uomini;
+  ok(z.esito === 'scappato' && w.esito === 'ferito' && a.letto > 0 && s.uomini[0].letto === a.letto && r.fiorini > 0 && s.fiorini === DATI.compagnia.fiorini_iniziali + r.fiorini && s.giorno === 2 && s.vinte === 1, 'resoconto della battaglia');
+  ok(C.esito(a) && C.esito(w).includes('/'), 'esiti in parole');
+  DATI.difficolta.prova = { nome: 'Prova', nemici: 0, caduti: { morte: 100, permanente: 0 }, eroe_fine: true }; const t = C.nuova('prova', 'lapo', 1), b = new R.Battaglia('guado', 1, 'prova', C.schieramento(t, 'guado')); b.uomini[0].vita = 0; b.vincitore = 1; const f0 = t.fiorini, q = C.dopoBattaglia(t, b);
+  ok(q.uomini[0].esito === 'morto' && t.uomini.length === 4 && t.caduti.length === 1 && t.finita && q.fine && t.fiorini < f0 && t.giorno === 1, 'a Dura, morto l’eroe, la compagnia si scioglie'); ok(C.preparaBattaglia(t, 'guado') === null, 'compagnia sciolta: niente battaglie'); delete DATI.difficolta.prova;
+}
 console.log(`${n} controlli, ${no} falliti`);
+{ // campagne simulate: venti giorni, si combatte se almeno quattro sono in piedi, se no si riposa
+  const K = Math.max(10, Math.round((+(process.argv[2] || 300)) / 10));
+  for (const df of Object.keys(DATI.difficolta)) {
+    let bat = 0, vin = 0, morti = 0, segni = 0, oro = 0, sciolte = 0, forze = 0, ferme = 0;
+    for (let i = 0; i < K; i++) { const s = C.nuova(df, 'lapo', i + 1); while (s.giorno <= 20 && !s.finita) { if (C.pronti(s).length >= 4) { const m = mappe[s.giorno % mappe.length], p = C.preparaBattaglia(s, m), b = gioca(new R.Battaglia(m, p.seme, df, C.schieramento(s, m))); if (b.vincitore < 0) { ferme++; b.vincitore = 1; } bat++; vin += b.vincitore === 0; C.dopoBattaglia(s, b); } else C.passaGiorno(s, true); }
+      morti += s.caduti.length; segni += s.uomini.reduce((t, u) => t + u.ferite.length, 0); oro += s.fiorini; sciolte += !!s.finita; forze += C.pronti(s).length; }
+    console.log(`campagna ${df}: ${(bat / K).toFixed(1)} battaglie in 20 giorni, vinte ${((100 * vin) / bat).toFixed(0)}%, morti ${(morti / K).toFixed(1)}, ferite permanenti ${(segni / K).toFixed(1)}, fiorini ${Math.round(oro / K)}, sciolte ${sciolte}/${K}, in piedi alla fine ${(forze / K).toFixed(1)}, bloccate ${ferme}`);
+  }
+}
 // ---- equilibrio: computer contro computer
 const N = +(process.argv[2] || 300);
 for (const id of mappe) for (const df of ['facile', 'normale', 'dura']) {

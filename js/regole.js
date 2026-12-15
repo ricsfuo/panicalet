@@ -19,10 +19,11 @@ export const direzione = (a, b) => [0, 1, 2, 3, 4, 5].findIndex((d) => uguali(vi
 // ---------------------------------------------------------------- un uomo
 export const PA_MAX = 9, RECUPERO = 15, SALDO = 3;
 export class Uomo {
-  constructor(id, squadra, cella) {
-    const d = DATI.unita[id], p = (g, k) => (k ? DATI.protezioni[g][k] : {});
+  /** d e' la scheda: di solito quella di unita.json, per la compagnia quella del salvataggio. d.ferita e' la vita che manca all'inizio. */
+  constructor(id, squadra, cella, d = DATI.unita[id]) {
+    const p = (g, k) => (k ? DATI.protezioni[g][k] : {});
     const c = p('corpi', d.corpo), e = p('elmi', d.elmo), s = p('scudi', d.scudo);
-    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: d.vita, vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo });
+    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: Math.max(1, d.vita - (d.ferita || 0)), vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo });
     this.corpo = this.corpoMax = c.armatura || 0; this.testa = this.testaMax = e.armatura || 0;
     this.scudo = this.scudoMax = s.tenuta || 0; this.difesaScudo = s.difesa || 0;
     this.faticaMax = d.fatica - (c.peso || 0) - (e.peso || 0) - (s.peso || 0);
@@ -64,11 +65,13 @@ const TIPO = { f: 'fango', b: 'bosco', B: 'bosco', r: 'masso' };
 function dado(seme) { let a = seme >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export class Battaglia {
-  constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale') {
+  /** noi: le schede della compagnia (con id), messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
+  constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null) {
     const m = DATI.mappe[mappa];
     this.mappa = mappa; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
     m.righe.forEach((r, y) => [...r].forEach((t, x) => this.caselle.set(K([x, y]), { tipo: TIPO[t] || 'erba', alt: t === '^' || t === 'B' ? 1 : 0 })));
-    this.uomini = [...m.noi.map((u) => new Uomo(u[0], 0, [u[1], u[2]])), ...m.loro.map((u) => new Uomo(u[0], 1, [u[1], u[2]]))];
+    const nostri = noi ? noi.slice(0, m.noi.length).map((d, i) => new Uomo(d.id, 0, [m.noi[i][1], m.noi[i][2]], d)) : m.noi.map((u) => new Uomo(u[0], 0, [u[1], u[2]]));
+    this.uomini = [...nostri, ...m.loro.map((u) => new Uomo(u[0], 1, [u[1], u[2]]))];
     const k = DATI.difficolta[difficolta].nemici; this.difficolta = difficolta;
     for (const u of this.uomini) if (u.squadra) { u.mischia += k; u.tiro += k; u.difesa += k; u.coraggio += k; }
   }

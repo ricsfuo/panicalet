@@ -1,0 +1,18 @@
+{
+  "fondatori": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
+  "fiorini_iniziali": 150,
+  "bottino": [70, 130],
+  "sconfitta_perdita": 0.3,
+  "vita_al_giorno": 10,
+  "riposo": 2,
+  "a_letto": [2, 4],
+  "registro_max": 40,
+  "ferite_permanenti": {
+    "occhio":  {"nome": "Occhio perso",        "effetto": {"tiro": -12, "mischia": -3}},
+    "gamba":   {"nome": "Gamba storpia",       "effetto": {"iniziativa": -12, "fatica": -8}},
+    "mano":    {"nome": "Dita mozze",          "effetto": {"mischia": -6, "tiro": -4}},
+    "costole": {"nome": "Costole saldate male", "effetto": {"vita": -8, "fatica": -6}},
+    "testa":   {"nome": "Botta in testa",      "effetto": {"coraggio": -8, "iniziativa": -4}},
+    "braccio": {"nome": "Spalla rovinata",     "effetto": {"mischia": -4, "difesa": -4}}
+  }
+}

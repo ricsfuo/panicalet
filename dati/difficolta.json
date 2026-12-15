@@ -1,5 +1,5 @@
 {
-  "facile":  {"nome": "Facile",  "nemici": -6},
-  "normale": {"nome": "Normale", "nemici": 0},
-  "dura":    {"nome": "Dura",    "nemici": 5}
+  "facile":  {"nome": "Facile",  "nemici": -6, "caduti": {"morte": 0,  "permanente": 0},  "eroe_fine": false, "descr": "Chi cade resta solo ferito."},
+  "normale": {"nome": "Normale", "nemici": 0,  "caduti": {"morte": 0,  "permanente": 20}, "eroe_fine": false, "descr": "Chi cade si rialza, ma può restare segnato per sempre."},
+  "dura":    {"nome": "Dura",    "nemici": 5,  "caduti": {"morte": 25, "permanente": 30}, "eroe_fine": true,  "descr": "Chi cade può morire. Se muore il tuo eroe, la compagnia si scioglie."}
 }

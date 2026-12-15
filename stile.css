@@ -126,4 +126,24 @@ button:disabled { opacity: .45; cursor: default }
 #ordine button.eroe::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--oro) }
 @media (max-height: 460px) { .foglio h3 { font-size: 17px } .eroi i { width: 42px; height: 42px } .schede button { min-height: 38px } }
 .coda { display: grid; gap: inherit }
+
+/* la compagnia: accampamento, resoconto, scheda dell'uomo */
+.foglio .male { color: #ff9c7c }
+.testata > div > p { font-size: 14px; margin-top: 3px }
+.testata > button { min-width: 88px }
+.gente { margin-top: 0 }
+.foglio .gente button { align-content: start }
+.gente button.eroe { border-color: var(--oro) }
+.gente small { font-size: 11px; line-height: 13px; text-align: center }
+.oggi button[data-riposo] { display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; font-weight: 400 }
+.oggi button[data-riposo] b { font: 600 24px Titoli, Georgia, serif }
+.oggi button[data-riposo] .spento { font-size: 13px; line-height: 16px; max-width: 190px }
+.testata.uomo { justify-content: flex-start; flex-wrap: nowrap }
+.uomo i { width: 76px; height: 76px; flex: none; border: 2px solid var(--bordo); border-radius: 4px; overflow: hidden; background: #2c5a73 }
+.uomo i canvas { width: 100%; height: 100%; display: block }
+.uomo h2 { font-size: 28px }
+.bollettino b small { font-weight: 700 }
+@media (max-height: 460px) { .gente i { width: 40px; height: 40px } .uomo i { width: 58px; height: 58px } .uomo h2 { font-size: 24px } .oggi button[data-riposo] b { font-size: 20px } }
 @media (max-height: 460px) and (orientation: landscape) { .coda { grid-template-columns: auto 1fr 1fr; align-items: center; gap: 12px } }
+.bollettino.due { grid-template-columns: 1fr 1fr; column-gap: 22px }
+@media (orientation: portrait) { .oggi button[data-riposo] { grid-column: 1 / -1; min-height: 64px } }
