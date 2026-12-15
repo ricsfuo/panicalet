@@ -18,9 +18,13 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
 | `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti |
+| `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
+| `dati/mondo.json` | Le città con la loro posizione, la velocità di marcia, viveri, locanda, caccia, i tipi di contratto |
+| `dati/bande.json` | Le bande nemiche: chi ne fa parte e quanto sono forti |
+| `dati/eventi.json` | Gli incontri a scelta multipla, per strada e a caccia, con i loro esiti |
 | `dati/difficolta.json` | Forza dei nemici e cosa succede a chi cade (morte, ferite permanenti, fine se muore l'eroe) |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
-| `js/compagnia.js` | La compagnia tra le battaglie: giorni, ferite, caduti, salvataggi con versione. Senza grafica |
+| `js/compagnia.js` | La compagnia tra le battaglie: giornate, viaggi, viveri, paga, contratti, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Tocchi, animazioni, pannelli |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |

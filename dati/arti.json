@@ -1,0 +1,66 @@
+{
+  "spada": {
+    "nome": "Spada", "con": "con la spada", "armi": ["spada"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4}, "ogni": 15, "effetto": {"mischia": 1},
+    "talenti": {
+      "30":  [{"id": "guardia_stretta", "nome": "Guardia stretta", "effetto": {"difesa": 4}}, {"id": "fendente_rapido", "nome": "Fendente rapido", "effetto": {"mischia": 4}}],
+      "75":  [{"id": "lama_sicura", "nome": "Lama sicura", "effetto": {"mischia": 6}}, {"id": "parata_risposta", "nome": "Parata e risposta", "effetto": {"difesa": 6}}],
+      "150": [{"id": "colpo_maestro", "nome": "Colpo da maestro", "effetto": {"danno": 15}}, {"id": "spadaccino", "nome": "Spadaccino instancabile", "effetto": {"fatica": 12, "iniziativa": 6}}]
+    }
+  },
+  "aste": {
+    "nome": "Armi in asta", "con": "con lancia o roncone", "armi": ["lancia", "ronca"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4, "muri": 2}, "ogni": 15, "effetto": {"mischia": 1},
+    "talenti": {
+      "30":  [{"id": "punta_lunga", "nome": "Punta lunga", "effetto": {"mischia": 4}}, {"id": "piedi_piantati", "nome": "Piedi piantati", "effetto": {"difesa": 3, "coraggio": 4}}],
+      "75":  [{"id": "affondo_profondo", "nome": "Affondo profondo", "effetto": {"danno": 12}}, {"id": "siepe_ferro", "nome": "Siepe di ferro", "effetto": {"difesa": 6}}],
+      "150": [{"id": "trafiggere", "nome": "Trafiggere", "effetto": {"danno": 18}}, {"id": "veterano_picche", "nome": "Veterano delle picche", "effetto": {"coraggio": 10, "difesa": 4}}]
+    }
+  },
+  "botta": {
+    "nome": "Mazza e scure", "con": "con mazza o scure", "armi": ["mazza", "scure"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4}, "ogni": 15, "effetto": {"mischia": 1},
+    "talenti": {
+      "30":  [{"id": "braccio_pesante", "nome": "Braccio pesante", "effetto": {"danno": 8}}, {"id": "mano_ferma", "nome": "Mano ferma", "effetto": {"mischia": 4}}],
+      "75":  [{"id": "spaccaossa", "nome": "Spaccaossa", "effetto": {"danno": 12}}, {"id": "colpi_raffica", "nome": "Colpi a raffica", "effetto": {"fatica": 10}}],
+      "150": [{"id": "martello", "nome": "Martello", "effetto": {"danno": 18}}, {"id": "furia", "nome": "Furia", "effetto": {"mischia": 6, "iniziativa": 6}}]
+    }
+  },
+  "due_mani": {
+    "nome": "Spadone", "con": "con lo spadone", "armi": ["spadone"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4}, "ogni": 15, "effetto": {"mischia": 1},
+    "talenti": {
+      "30":  [{"id": "ampio_giro", "nome": "Ampio giro", "effetto": {"mischia": 4}}, {"id": "presa_salda", "nome": "Presa salda", "effetto": {"fatica": 8}}],
+      "75":  [{"id": "peso_ferro", "nome": "Peso del ferro", "effetto": {"danno": 12}}, {"id": "danza_lama", "nome": "Danza della lama", "effetto": {"difesa": 5, "iniziativa": 5}}],
+      "150": [{"id": "colpo_spacca", "nome": "Colpo che spacca", "effetto": {"danno": 18}}, {"id": "muro_acciaio", "nome": "Muro d'acciaio", "effetto": {"difesa": 8}}]
+    }
+  },
+  "balestra": {
+    "nome": "Balestra", "con": "con la balestra", "armi": ["balestra"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4, "ricariche": 1}, "ogni": 15, "effetto": {"tiro": 1},
+    "talenti": {
+      "30":  [{"id": "occhio_fino", "nome": "Occhio fino", "effetto": {"tiro": 5}}, {"id": "mani_svelte", "nome": "Mani svelte", "effetto": {"iniziativa": 6}}],
+      "75":  [{"id": "dardo_pesante", "nome": "Dardo pesante", "effetto": {"danno": 12}}, {"id": "tiratore_calmo", "nome": "Tiratore calmo", "effetto": {"tiro": 6, "coraggio": 4}}],
+      "150": [{"id": "colpo_mortale", "nome": "Colpo mortale", "effetto": {"danno": 20}}, {"id": "cecchino", "nome": "Mira infallibile", "effetto": {"tiro": 10}}]
+    }
+  },
+  "scudo": {
+    "nome": "Scudo", "con": "con lo scudo", "scudo": true, "pratica": {"parate": 2, "spinte": 2, "guardia": 1}, "ogni": 15, "effetto": {"difesaScudo": 1},
+    "talenti": {
+      "30":  [{"id": "scudo_pronto", "nome": "Scudo pronto", "effetto": {"difesaScudo": 3}}, {"id": "legno_buono", "nome": "Legno buono", "effetto": {"tenutaScudo": 15}}],
+      "75":  [{"id": "muro_vivente", "nome": "Muro vivente", "effetto": {"difesaScudo": 5}}, {"id": "spalla_spalla", "nome": "Spalla a spalla", "effetto": {"coraggio": 6, "difesa": 2}}],
+      "150": [{"id": "baluardo", "nome": "Baluardo", "effetto": {"difesaScudo": 8}}, {"id": "indistruttibile", "nome": "Indistruttibile", "effetto": {"tenutaScudo": 30, "vita": 5}}]
+    }
+  },
+  "atletica": {
+    "nome": "Atletica", "pratica": {"passi": 0.3}, "ogni": 15, "effetto": {"fatica": 2},
+    "talenti": {
+      "30":  [{"id": "fiato_lungo", "nome": "Fiato lungo", "effetto": {"fatica": 8}}, {"id": "passo_svelto", "nome": "Passo svelto", "effetto": {"iniziativa": 6}}],
+      "75":  [{"id": "pelle_dura", "nome": "Pelle dura", "effetto": {"vita": 6}}, {"id": "instancabile", "nome": "Instancabile", "effetto": {"fatica": 12}}],
+      "150": [{"id": "corpo_ferro", "nome": "Corpo di ferro", "effetto": {"vita": 10}}, {"id": "fulmine", "nome": "Fulmine", "effetto": {"iniziativa": 12}}]
+    }
+  },
+  "comando": {
+    "nome": "Comando", "pratica": {"incita": 5, "uccisi": 1}, "ogni": 15, "effetto": {"coraggio": 1},
+    "talenti": {
+      "30":  [{"id": "voce_forte", "nome": "Voce forte", "effetto": {"coraggio": 6}}, {"id": "sangue_freddo", "nome": "Sangue freddo", "effetto": {"difesa": 3, "coraggio": 3}}],
+      "75":  [{"id": "esempio", "nome": "L'esempio", "effetto": {"coraggio": 10}}, {"id": "occhio_capo", "nome": "Occhio del capo", "effetto": {"iniziativa": 6, "mischia": 2}}],
+      "150": [{"id": "condottiero", "nome": "Condottiero", "effetto": {"coraggio": 15}}, {"id": "vecchia_volpe", "nome": "Vecchia volpe", "effetto": {"vita": 6, "mischia": 4}}]
+    }
+  }
+}

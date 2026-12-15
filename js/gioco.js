@@ -289,7 +289,7 @@ function fine(v) {
 /** Con campagna vera, la battaglia preparata nella compagnia (camp.inBattaglia); se no quella scelta nella scheda Battaglia. */
 async function nuova() {
   partita++; solo = ricordo.leggi('comando', solo ? 'eroe' : 'tutti') === 'eroe'; const questa = partita; chiudi(); moti.clear(); dardi.clear(); scritte.length = 0; togli(); guardato = null; scelta = ''; occupato = true; passi = new Map();
-  if (campagna) { const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa)); } else { eroe = ricordo.leggi('eroe', 'lapo'); b = new Battaglia(mappa, undefined, difficolta); }
+  if (campagna) { const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp)); } else { eroe = ricordo.leggi('eroe', 'lapo'); b = new Battaglia(mappa, undefined, difficolta); }
   if (!b.uomini.some((u) => !u.squadra && u.id === eroe)) solo = false; // l'eroe e' a letto: comanda tutti
   suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
   vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale }]; }));
@@ -317,7 +317,7 @@ function compagnia(avviso = '') {
     f.querySelector('[data-carica]').onclick = carica; legaSchede(f); segna(); return;
   }
   const df = RG.DATI.difficolta[camp.difficolta];
-  const f = foglio(`${top}<p>${camp.finita ? `La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}` : `Giorno ${camp.giorno}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini. Difficoltà ${html(df.nome).toLowerCase()}.`}</p>
+  const f = foglio(`${top}<p>${camp.finita ? `La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}` : `Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini. Difficoltà ${html(df.nome).toLowerCase()}.`}</p>
     <div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via>${camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button><button data-salva>Salva su file</button></div>
     <div class="scelte due"><button data-carica>Carica da file</button><button data-sciogli>Sciogli la compagnia</button></div>
     <p class="spento">Il gioco salva da solo nel browser, che però può cancellare i dati: ogni tanto salva su file.</p>`);
@@ -341,12 +341,19 @@ function carica() {
   };
   i.click();
 }
+/** Sotto il nome nel resoconto: esperienza, arti cresciute, livelli e talenti nuovi. */
+function guadagni(v) {
+  if (v.esperienza === undefined) return '';
+  const p = [`+${v.esperienza} esperienza`, ...Object.entries(v.arti).map(([k, n]) => `${RG.DATI.arti[k].nome} +${n}`)];
+  return `<small>${html(p.join(' · '))}${v.livelli ? ` · <em>${v.livelli === 1 ? 'nuovo livello' : `${v.livelli} livelli`}!</em>` : ''}${v.talenti ? ` · <em>${v.talenti === 1 ? 'un talento' : `${v.talenti} talenti`}!</em>` : ''}</small>`;
+}
 /** Il resoconto del giorno: chi si e' fatto male, chi e' caduto, quanto si e' preso o perso. */
 function resoconto(r) {
   const colore = { morto: '#ff9c7c', segnato: '#ff9c7c', caduto: 'var(--oro)', scappato: 'var(--oro)' };
-  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}</p>
-    <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
-    ${r.guariti.length ? `<p class="spento">Di nuovo in piedi: ${html(r.guariti.map(primo).join(', '))}.</p>` : ''}${r.fine ? `<p class="male">${html(r.fine)}</p>` : ''}
+  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}
+    <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}${guadagni(v)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
+    ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno all’accampamento, toccando l’uomo.</p>' : ''}
+    ${r.fine ? `<p class="male">${html(r.fine)}</p>` : ''}
     <button class="oro grande" data-ok>${r.fine ? 'Fine della compagnia' : 'All’accampamento'}</button>`, true);
   f.querySelector('[data-ok]').onclick = () => (r.fine ? sciolta() : accampamento());
 }
@@ -354,29 +361,89 @@ function sciolta() {
   const f = foglio(`<h2>La compagnia si scioglie</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
   f.querySelector('[data-ok]').onclick = () => compagnia();
 }
-/** Ogni giorno all'accampamento si sceglie cosa fare. Per ora: combattere su uno dei campi o riposare. */
+/** Ogni giorno all'accampamento si sceglie cosa fare: in citta' mercato, locanda e contratti; ovunque caccia, riposo, addestramento, strada. */
 function accampamento(avviso = '') {
   campagna = false; $('#alto').hidden = $('#basso').hidden = true; nota();
-  const pronti = C.pronti(camp).length, df = RG.DATI.difficolta[camp.difficolta];
-  const f = foglio(`<div class="testata"><div><h2>Accampamento</h2><p class="spento">Giorno ${camp.giorno} · ${camp.fiorini} fiorini · ${html(df.nome)}</p></div><button data-menu>Menu</button></div>
-    ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}
-    <div class="scelte eroi gente">${camp.uomini.map((sc) => `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe' : ''}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(C.salute(sc))}</small></button>`).join('')}</div>
-    <h3>Che si fa oggi?</h3>${pronti ? '' : '<p class="male">Nessuno è in grado di combattere: tocca riposare.</p>'}
-    <div class="scelte mappe oggi">${mappe().map((k) => `<button data-m="${k}" ${pronti ? '' : 'disabled'}><canvas></canvas><span>Battaglia: ${html(RG.DATI.mappe[k].nome)}</span></button>`).join('')}<button data-riposo><b>Riposa</b><span class="spento">Un giorno fermi: le ferite guariscono il doppio</span></button></div>`);
+  if (camp.finita) { sciolta(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; }
+  const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), basta = Math.floor(camp.viveri / n);
+  const conto = `Giorno ${camp.giorno} · ${camp.fiorini} fiorini · viveri ${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · paga ${C.pagaTotale(camp)} al giorno`;
+  const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${k.premio} fiorini · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
+  const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }] : [];
+  const f = foglio(`<div class="testata"><div><h2>${html(C.dove(camp))}</h2><p class="spento">${conto}</p></div><button data-menu>Menu</button></div>
+    ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
+    <div class="scelte eroi gente">${camp.uomini.map((sc) => `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe' : ''}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`).join('')}</div>
+    <h3>Che si fa oggi?</h3>
+    <div class="scelte oggi">${[...citta, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'attacca' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => uomo(sc); });
-  f.querySelectorAll('[data-m]').forEach((x) => { D.miniatura(new Battaglia(x.dataset.m, 1), x.firstChild); x.onclick = () => { if (!C.preparaBattaglia(camp, x.dataset.m)) return; salvaCamp(); campagna = true; nuova(); }; });
-  f.querySelector('[data-riposo]').onclick = () => { const r = C.passaGiorno(camp, true); salvaCamp(); accampamento(`Un giorno di riposo.${r.guariti.length ? ` Di nuovo in piedi: ${r.guariti.map(primo).join(', ')}.` : ''}`); };
+  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'parti' ? partenza() : giornata(a)); });
   f.querySelector('[data-menu]').onclick = () => compagnia();
+}
+/** Una giornata: l'azione, poi quello che capita (un evento, una battaglia o solo il resoconto del giorno). */
+function giornata(azione, arg) { const r = C.giornata(camp, azione, arg); if (!r) return; salvaCamp(); if (camp.evento) evento(r.righe); else if (camp.inBattaglia) allarme(r.righe); else accampamento(r.righe.join(' ')); }
+/** Si combatte: chi sono i nemici, poi in campo. */
+function allarme(righe = []) {
+  const p = camp.inBattaglia, bd = RG.DATI.bande[p.banda], pronti = C.pronti(camp).length;
+  const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${bd.uomini.length === 1 ? 'un uomo' : bd.uomini.length + ' uomini'}${p.forza > 0 ? ', più temprati del solito' : ''}. Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, RG.DATI.mappe[p.mappa].noi.length)} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
+  f.querySelector('[data-ok]').onclick = () => { campagna = true; nuova(); };
+}
+/** L'evento in sospeso, se c'e': si sceglie una risposta, poi si vede com'e' andata. */
+function evento(righe = []) {
+  const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
+  const f = foglio(`<h2>Un incontro</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p>${html(e.testo)}</p><div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
+  f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
+    const r = C.scegliEvento(camp, +x.dataset.s); if (!r) return; salvaCamp();
+    if (camp.inBattaglia) { allarme([r.testo, ...r.righe]); return; }
+    const g = foglio(`<h2>Un incontro</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
+    g.querySelector('[data-ok]').onclick = () => accampamento();
+  }; });
+}
+/** Dove andare: le citta' con i giorni di cammino. Un tocco e si parte (il primo giorno di strada e' oggi). */
+function partenza() {
+  const W = RG.DATI.mondo, k = camp.contratto, lista = Object.keys(W.citta).filter((x) => x !== camp.citta && x !== camp.meta).sort((a, b) => C.giorniPer(camp, a) - C.giorniPer(camp, b));
+  const f = foglio(`<div class="testata"><div><h2>Partire</h2><p class="spento">${html(C.dove(camp))}. Viveri per ${Math.floor(camp.viveri / camp.uomini.length)} giorni.</p></div><button data-ok>Indietro</button></div>
+    <div class="scelte oggi">${lista.map((x) => `<button data-c="${x}" class="${k?.meta === x ? 'meta' : ''}"><b>${html(W.citta[x].nome)}</b><span class="spento">${C.giorniPer(camp, x) === 1 ? '1 giorno' : C.giorniPer(camp, x) + ' giorni'}${k?.meta === x ? ' · il contratto' : ''}</span></button>`).join('')}</div>`);
+  f.querySelector('[data-ok]').onclick = () => accampamento();
+  f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => giornata('parti', x.dataset.c); });
+}
+function mercato(avviso = '') {
+  const P = RG.DATI.mondo.prezzo_viveri, n = camp.uomini.length, pacchi = [n * 3, n * 7, n * 14];
+  const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${camp.fiorini} fiorini · viveri ${camp.viveri}, ogni giorno se ne mangiano ${n}</p></div><button data-ok>Indietro</button></div>
+    ${avviso ? `<p>${html(avviso)}</p>` : ''}<div class="scelte oggi">${pacchi.map((q) => `<button data-q="${q}" ${camp.fiorini < q * P ? 'disabled' : ''}><b>${q} razioni</b><span class="spento">${q * P} fiorini, ${Math.round(q / n)} giorni</span></button>`).join('')}</div>`);
+  f.querySelector('[data-ok]').onclick = () => accampamento();
+  f.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { if (C.compra(camp, +x.dataset.q)) { salvaCamp(); mercato(`Comprate ${x.dataset.q} razioni.`); } }; });
+}
+/** Le offerte di lavoro della citta': primo tocco per leggere, secondo per firmare. */
+function lavori() {
+  const of = C.offerte(camp);
+  const f = foglio(`<div class="testata"><div><h2>Lavoro a ${html(C.citta(camp.citta).nome)}</h2><p class="spento">Si firma un contratto alla volta. Le offerte cambiano ogni pochi giorni.</p></div><button data-ok>Indietro</button></div>
+    ${of.length ? `<div class="scelte offerte">${of.map((o, i) => { const t = C.testoContratto(o); return `<button data-o="${i}"><b>${html(t.titolo)}</b><small>${html(t.descr)}</small><span class="spento">${o.premio} fiorini · entro ${o.scadenza - camp.giorno} giorni · ${html(t.banda.pericolo.toLowerCase())}</span></button>`; }).join('')}</div>` : '<p>Nessuno, oggi, cerca soldati.</p>'}`);
+  f.querySelector('[data-ok]').onclick = () => accampamento();
+  f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
+    if (x.classList.contains('scelta')) { if (C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
+    f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per firmare</em>');
+  }; });
 }
 /** Scheda di un uomo della compagnia. */
 function uomo(sc) {
-  const d = C.perBattaglia(sc), e = C.effetto(sc), P = RG.DATI.protezioni, val = (k) => `${k === 'vita' ? `${d.vita - sc.ferita}/${d.vita}` : d[k]}${e[k] ? ` <small class="male">(${e[k] > 0 ? '+' : ''}${e[k]})</small>` : ''}`;
-  const righe = [['Vita', val('vita')], ['Mischia', val('mischia')], ['Tiro', val('tiro')], ['Difesa', val('difesa')], ['Iniziativa', val('iniziativa')], ['Coraggio', val('coraggio')], ['Fatica', val('fatica')],
-    ['Arma', html(RG.DATI.armi[sc.arma].nome)], ['Armatura', sc.corpo ? html(P.corpi[sc.corpo].nome) : '—'], ['Elmo', sc.elmo ? html(P.elmi[sc.elmo].nome) : '—'], ['Scudo', sc.scudo ? html(P.scudi[sc.scudo].nome) : '—']];
-  const f = foglio(`<div class="testata uomo"><i></i><div><h2>${html(sc.nome)}</h2><p class="spento">${html(C.salute(sc))} · ${sc.battaglie === 1 ? 'una battaglia' : `${sc.battaglie} battaglie`}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p></div></div>
-    <div class="bollettino due">${righe.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-    ${sc.ferite.length ? `<p class="male">Ferite che non guariscono: ${html(sc.ferite.map((x) => RG.DATI.compagnia.ferite_permanenti[x].nome.toLowerCase()).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Indietro</button>`, true);
+  const A = RG.DATI.arti, d = C.perBattaglia(sc), e = C.effetto(sc), P = RG.DATI.protezioni, pr = C.proposta(sc);
+  const val = (k) => `${k === 'vita' ? `${d.vita - sc.ferita}/${d.vita}` : d[k]}${e[k] ? ` <small class="${e[k] > 0 ? 'bene' : 'male'}">(${e[k] > 0 ? '+' : '−'}${Math.abs(e[k])})</small>` : ''}`;
+  const righe = [['Vita', val('vita')], ['Mischia', val('mischia')], ['Tiro', val('tiro')], ['Difesa', val('difesa')], ['Iniziativa', val('iniziativa')], ['Coraggio', val('coraggio')], ['Fatica', val('fatica')]];
+  const roba = [RG.DATI.armi[sc.arma].nome, sc.corpo && P.corpi[sc.corpo].nome, sc.elmo && P.elmi[sc.elmo].nome, sc.scudo && P.scudi[sc.scudo].nome].filter(Boolean).join(' · ');
+  // le arti che puo' esercitare: punti e prossima soglia di talento
+  const arti = Object.keys(A).filter((k) => C.arteVale(sc, k)).map((k) => { const n = sc.arti[k] || 0, so = Object.keys(A[k].talenti).map(Number).sort((x, y) => x - y).find((x) => x > n); return [A[k].nome, `${n}${so ? `<small> / ${so}</small>` : ''}`]; });
+  const talenti = sc.talenti.map(C.talento).filter(Boolean);
+  const f = foglio(`<div class="testata uomo"><i></i><div><h2>${html(sc.nome)}</h2><p class="spento">Livello ${sc.livello} · esperienza ${sc.esperienza}/${C.serve(sc)} · ${html(C.salute(sc))}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p><p class="spento">${html(roba)}</p></div><button data-ok>Indietro</button></div>
+    ${pr ? `<div class="proposta"><h3>${html(pr.titolo)}: scegli${sc.scelte.length > 1 ? ` <small>(poi altre ${sc.scelte.length - 1})</small>` : ''}</h3><div class="scelte due">${pr.voci.map((v, i) => `<button data-p="${i}"><b>${html(v.nome)}</b>${v.descr ? `<small>${html(v.descr)}</small>` : ''}</button>`).join('')}</div></div>` : ''}
+    <div class="colonne"><div class="bollettino due">${righe.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+    <div><h3>Arti</h3><div class="bollettino due">${arti.map(([k, v]) => `<div><span>${html(k)}</span><b>${v}</b></div>`).join('')}</div>
+    ${talenti.length ? `<p class="spento">Talenti: ${talenti.map((t) => `<b>${html(t.nome)}</b> (${html(C.descrivi(t.effetto))})`).join(', ')}.</p>` : ''}
+    ${sc.ferite.length ? `<p class="male">Ferite che non guariscono: ${html(sc.ferite.map((x) => RG.DATI.compagnia.ferite_permanenti[x].nome.toLowerCase()).join(', '))}.</p>` : ''}</div></div>`);
   metti(f, '.uomo i', sc, 160); f.querySelector('[data-ok]').onclick = () => accampamento();
+  // primo tocco: anteprima; secondo tocco sulla stessa proposta: conferma
+  f.querySelectorAll('[data-p]').forEach((x) => { x.onclick = () => {
+    if (x.classList.contains('scelta')) { C.scegliProposta(camp, sc.id, +x.dataset.p); salvaCamp(); uomo(sc); return; }
+    f.querySelectorAll('[data-p]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per scegliere</em>');
+  }; });
 }
 
 // ---------------------------------------------------------------- avvio
@@ -384,7 +451,7 @@ $('#apri-menu').innerHTML = ico('menu'); $('#apri-menu').onclick = menu; addEven
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
     let rotto = ''; const salvato = ricordo.leggi('compagnia', ''); if (salvato) try { camp = C.carica(salvato); } catch (e) { rotto = `Il salvataggio nel browser non si legge (${e.message}). Se ne hai una copia su file, caricala.`; }
