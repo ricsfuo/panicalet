@@ -182,7 +182,7 @@ button:disabled { opacity: .45; cursor: default }
 .foglio .reclute button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; text-align: left; padding: 6px 10px 6px 6px; font-weight: 400 }
 .reclute i { width: 52px; height: 52px; border: 2px solid var(--bordo); border-radius: 4px; overflow: hidden; background: #2c5a73 }
 .reclute i canvas, .recluta i canvas { width: 100%; height: 100%; display: block }
-.reclute span { display: grid; gap: 1px }
+.reclute button > span { display: grid; gap: 1px }
 .reclute b { font-size: 15px; font-weight: 700 }
 .reclute small, .reclute .spento { font-size: 13px; line-height: 16px }
 .reclute em { font-style: normal; font-size: 12px; color: var(--oro) }
@@ -238,8 +238,8 @@ button:disabled { opacity: .45; cursor: default }
 /* le figurine nelle liste di pezzi (mercato, bagagli) */
 .foglio .pezzi button:has(> i) { position: relative; padding-left: 58px; min-height: 56px }
 .pezzi button > i { position: absolute; left: 6px; top: 6px; width: 44px }
-.grande { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center }
-.grande p { margin: 0 }
+div.grande { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center }
+div.grande p { margin: 0 }
 .foglio .anteprima { position: relative }
 .anteprima h3 { padding-right: 44px }
 /* la X che chiude */
@@ -268,10 +268,10 @@ button.chiudi:hover { color: var(--testo) }
 }
 
 /* segni al posto delle parole: un'icona per ogni valore */
-.segno { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: none; color: var(--spento) }
-.s-vita { color: var(--rosso) } .s-corpo, .s-testa { color: var(--acciaio) } .s-fatica { color: var(--azzurro) } .s-azioni, .s-fiorini, .s-paga, .s-fama { color: var(--oro) } .s-viveri { color: #d3a467 } .s-danni { color: #ff7a5c }
+span.ico.segno { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: none; color: var(--spento) }
+span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa { color: var(--acciaio) } span.segno.s-fatica { color: var(--azzurro) } span.segno.s-azioni, span.segno.s-fiorini, span.segno.s-paga, span.segno.s-fama { color: var(--oro) } span.segno.s-viveri { color: #d3a467 } span.segno.s-danni { color: #ff7a5c }
 .riga { grid-template-columns: 15px 1fr 46px } .riga .segno { width: 14px; height: 14px }
-.riga.cifre { grid-template-columns: minmax(0, 1fr) repeat(3, auto auto); gap: 3px } .riga.cifre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px } .riga.cifre b { text-align: left; margin-right: 4px }
+.riga.cifre { grid-template-columns: minmax(0, 1fr) repeat(3, auto auto); gap: 3px } .riga.cifre > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px } .riga.cifre b { text-align: left; margin-right: 4px }
 .conto .segno { margin-right: 3px }
 /* il pannello in basso apre la scheda intera dell'uomo */
 #scheda { position: relative; cursor: pointer }
@@ -287,3 +287,9 @@ button.chiudi:hover { color: var(--testo) }
 .abil-campo { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px }
 .abil-campo > div { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; padding: 4px 8px; background: #262d31; border-radius: 4px; font-size: 13px }
 .abil-campo .ico { width: 22px; height: 22px } .abil-campo small { color: var(--oro); font-weight: 700 }
+
+/* il nome della compagnia: si scrive alla fondazione, si cambia nella scheda Compagnia */
+.nome-comp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px }
+.nome-comp input { min-height: 44px; padding: 6px 12px; font: 700 17px Testo, sans-serif; color: var(--testo); background: #1d2326; border: 2px solid var(--bordo); border-radius: 4px; min-width: 0 }
+.nome-comp input:focus { outline: none; border-color: var(--oro) }
+.insegna { margin: 0 0 1px; font-size: 12px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--oro) }

@@ -35,7 +35,7 @@ function giro(ora) {
 }
 function scrivi(u, testo, colore, grande = false) {
   const v = vista.get(u), n = scritte.filter((s) => s.u === u && performance.now() - s.t0 < 500).length;
-  scritte.push({ u, testo: T.traduci(testo), colore, grande, x: v.x, y: v.y - 62 - n * 15, t0: performance.now(), ms: durata(1250) }); sporco = true;
+  scritte.push({ u, testo: T.tipografia(T.traduci(testo)), colore, grande, x: v.x, y: v.y - 62 - n * 15, t0: performance.now(), ms: durata(1250) }); sporco = true;
 }
 
 // ---------------------------------------------------------------- inquadratura
@@ -486,7 +486,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
     RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
-    if (linguaScelta() === 'antico') cambiaLingua('antico');
+    cambiaLingua(linguaScelta()); // anche in italiano di oggi: la tipografia dei testi gia' sulla pagina
     const rotto = caricaSalvato();
     requestAnimationFrame(giro); if (rotto || ricordo.leggi('scheda', 'comp') !== 'campo') compagnia(rotto); else inizio();
   } catch (e) { foglio(`<h2>Non parte</h2><p>${html(e.message)}</p><p class="spento">Ricarica la pagina. Se il gioco è sul tuo computer, va aperto da un server locale: vedi il README.</p>`, true);

@@ -726,6 +726,13 @@
   "Balestra scarica": "Balestro scarco",
   "Scudo rotto": "Scudo rotto",
   "tenuta {}/{}": "tenuta {}/{}",
-  "In questa battaglia: colpi a segno {}, mancati {}, nemici abbattuti {}, colpi parati {}.": "In questa battaglia: colpi andati a segno {}, falliti {}, nimici abbattuti {}, colpi riparati {}."
+  "In questa battaglia: colpi a segno {}, mancati {}, nemici abbattuti {}, colpi parati {}.": "In questa battaglia: colpi andati a segno {}, falliti {}, nimici abbattuti {}, colpi riparati {}.",
+  "Giorno {}: a {} nasce la {}.": "Dì {}: in {} nasce la {}.",
+  "Giorno {}: a {} nasce la compagnia «{}».": "Dì {}: in {} nasce la compagnia «{}».",
+  "Cambia nome": "Muta nome",
+  "Un altro": "Un altro",
+  "Il nome della compagnia": "Lo nome della compagnia",
+  "Nome cambiato.": "Lo nome è mutato.",
+  "{} si scioglie": "{} si disface"
  }
 }

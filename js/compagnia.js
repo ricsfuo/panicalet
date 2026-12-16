@@ -2,7 +2,7 @@
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
 import { DATI } from './regole.js';
 
-export const VERSIONE = 6;
+export const VERSIONE = 7;
 const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'], EXTRA = ['difesaScudo', 'tenutaScudo', 'danno'];
 export const NOMI = { vita: 'vita', fatica: 'fatica', iniziativa: 'iniziativa', mischia: 'mischia', tiro: 'tiro', difesa: 'difesa', coraggio: 'coraggio', difesaScudo: 'difesa dello scudo', tenutaScudo: 'tenuta dello scudo', danno: 'danni' };
 /** Un effetto in parole: "+4 difesa, +15% danni". */
@@ -17,15 +17,23 @@ const scegli = (s, v) => v[caso(s, 0, v.length - 1)];
 export const giorni = (n) => `${n} ${n === 1 ? 'giorno' : 'giorni'}`;
 function scrivi(s, t) { s.registro.unshift(t); s.registro.length = Math.min(s.registro.length, DATI.compagnia.registro_max); }
 
+/** Il nome della compagnia: spazi in ordine, non vuoto, non troppo lungo. */
+export const NOME_MAX = 30;
+export const pulisciNome = (n) => String(n ?? '').replace(/\s+/g, ' ').replace(/(\p{L})'/gu, '$1’').trim().slice(0, NOME_MAX).trim();
+/** Un nome da proporre, preso dall'elenco dei dati: r tra 0 e 1. */
+export const nomeACaso = (r = Math.random()) => { const v = DATI.compagnia.nomi; return v[Math.min(v.length - 1, Math.floor(r * v.length))]; };
+/** Cambia il nome della compagnia. False se il nome nuovo e' vuoto. */
+export function rinomina(s, n) { const x = pulisciNome(n); if (!x) return false; s.nome = x; return true; }
 /** Una compagnia appena fondata. L'eroe e' l'uomo che guidi nel modo "solo il mio eroe" e, a Dura, quello senza cui si scioglie. */
-export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 2 ** 32) >>> 0) {
+export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 2 ** 32) >>> 0, nome = '') {
   const C = DATI.compagnia, f = C.fondatori, W = DATI.mondo, p = W.citta[W.partenza];
   const s = {
-    versione: VERSIONE, difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
+    versione: VERSIONE, nome: pulisciNome(nome) || nomeACaso(((seme >>> 0) % 997) / 997), difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
     uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' })),
-    caduti: [], registro: [`Giorno 1: nasce la compagnia, a ${p.nome}.`], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
+    caduti: [], registro: [], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
     ...mondoNuovo(), reclute: null, reclutati: 0, fama: 0, bagagli: [], bottega: null,
   };
+  s.registro.push(`Giorno 1: a ${p.nome} nasce la ${/^compagnia\b/i.test(s.nome) ? s.nome : `compagnia «${s.nome}»`}.`);
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s); return s;
 }
 /** La parte del salvataggio che riguarda il mondo: dove si e', viveri, contratti, eventi in sospeso. */
@@ -434,6 +442,7 @@ const AGGIORNA = {
   2: (s) => { Object.assign(s, mondoNuovo(), { versione: 3 }); if (s.inBattaglia) Object.assign(s.inBattaglia, { banda: 'briganti', forza: 0, motivo: null }); }, // tappa 3: il mondo, si riparte dalla citta' di partenza
   3: (s) => { Object.assign(s, { reclute: null, reclutati: 0, versione: 4 }); }, // le reclute: compaiono alla prossima occhiata in citta'
   5: (s) => { for (const u of s.uomini) u.pozione = u.pozione || ''; s.versione = 6; }, // le pozioni: un posto in piu', vuoto
+  6: (s) => { s.nome = nomeACaso((Math.abs(s.dado | 0) % 1000) / 1000); s.versione = 7; }, // il nome: uno dell'elenco, si cambia nella scheda Compagnia
   4: (s) => { const F = DATI.compagnia.fama; Object.assign(s, { bagagli: [], bottega: null, fama: Math.max(0, (s.vinte || 0) * F.vittoria + ((s.battaglie || 0) - (s.vinte || 0)) * F.sconfitta), versione: 5 }); }, // la fama: stimata dalle battaglie fatte
 };
 /** Legge un salvataggio (testo o oggetto), lo porta alla versione attuale e lo controlla. Se non va, lancia un errore da mostrare. */
@@ -450,6 +459,7 @@ export function carica(testo) {
   for (const u of s.uomini) if (buono(u)) { u.talenti = u.talenti.filter(talento); for (const k of Object.keys(u.arti)) if (!DATI.arti[k]) delete u.arti[k]; u.scelte = u.scelte.filter((c) => (c.tipo === 'livello' ? Array.isArray(c.opzioni) : DATI.arti[c.arte]?.talenti[c.soglia])); }
   if (!DATI.difficolta[s.difficolta] || !Number.isFinite(s.giorno) || !Number.isFinite(s.fiorini) || !Number.isFinite(s.dado) || !s.uomini.every(buono) || new Set(s.uomini.map((u) => u.id)).size !== s.uomini.length || !Array.isArray(s.registro))
     throw new Error('Il salvataggio è rovinato: mancano dei pezzi.');
+  s.nome = pulisciNome(s.nome) || nomeACaso((Math.abs(s.dado | 0) % 1000) / 1000);
   const W = DATI.mondo, posto = (id) => id === '' || !!W.citta[id];
   if (!Number.isFinite(s.viveri) || !s.pos || !Number.isFinite(s.pos.x) || !Number.isFinite(s.pos.y) || !posto(s.citta) || !posto(s.meta) || (!s.citta && !s.meta) || !Number.isFinite(s.fame) || !Number.isFinite(s.senzaPaga))
     throw new Error('Il salvataggio è rovinato: non si capisce dove sia la compagnia.');
