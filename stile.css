@@ -176,3 +176,24 @@ button:disabled { opacity: .45; cursor: default }
 .testata.uomo > button { align-self: flex-start; min-width: 96px }
 @media (orientation: portrait) { .uomo h2 { font-size: 23px } .testata.uomo { gap: 10px } .testata.uomo > button { min-width: 0; padding: 6px 10px } }
 .oggi button.meta { border-color: var(--oro) } .oggi button.meta .spento { color: var(--oro) }
+
+/* reclute: ritratto, nome e costo; la scheda di chi si sta guardando sotto */
+.reclute { grid-template-columns: 1fr }
+.foglio .reclute button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; text-align: left; padding: 6px 10px 6px 6px; font-weight: 400 }
+.reclute i { width: 52px; height: 52px; border: 2px solid var(--bordo); border-radius: 4px; overflow: hidden; background: #2c5a73 }
+.reclute i canvas, .recluta i canvas { width: 100%; height: 100%; display: block }
+.reclute span { display: grid; gap: 1px }
+.reclute b { font-size: 15px; font-weight: 700 }
+.reclute small, .reclute .spento { font-size: 13px; line-height: 16px }
+.reclute em { font-style: normal; font-size: 12px; color: var(--oro) }
+.foglio .reclute em.male { color: #ff9c7c }
+@media (orientation: landscape) { .reclute { grid-template-columns: repeat(3, 1fr) } }
+.recluta .testata.uomo { gap: 12px }
+.recluta i { width: 64px; height: 64px; flex: none; border: 2px solid var(--bordo); border-radius: 4px; overflow: hidden; background: #2c5a73 }
+.recluta h3 { font-size: 19px; margin-bottom: 3px }
+.recluta .testata p { font-size: 13px; line-height: 17px; margin: 0 }
+@media (orientation: landscape) { .recluta .bollettino.due { grid-template-columns: repeat(4, 1fr); column-gap: 16px } }
+@media (max-height: 460px) { .reclute i { width: 42px; height: 42px } .recluta i { width: 50px; height: 50px } }
+.riserva { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.riserva p { flex: 1; min-width: 180px }
+@media (orientation: landscape) { .gente { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)) } }

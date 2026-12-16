@@ -2,7 +2,7 @@
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
 import { DATI } from './regole.js';
 
-export const VERSIONE = 3;
+export const VERSIONE = 4;
 const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'], EXTRA = ['difesaScudo', 'tenutaScudo', 'danno'];
 export const NOMI = { vita: 'vita', fatica: 'fatica', iniziativa: 'iniziativa', mischia: 'mischia', tiro: 'tiro', difesa: 'difesa', coraggio: 'coraggio', difesaScudo: 'difesa dello scudo', tenutaScudo: 'tenuta dello scudo', danno: 'danni' };
 /** Un effetto in parole: "+4 difesa, +15% danni". */
@@ -24,9 +24,9 @@ export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 
     versione: VERSIONE, difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
     uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] })),
     caduti: [], registro: [`Giorno 1: nasce la compagnia, a ${p.nome}.`], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
-    ...mondoNuovo(),
+    ...mondoNuovo(), reclute: null, reclutati: 0,
   };
-  aggiornaOfferte(s); return s;
+  aggiornaOfferte(s); aggiornaReclute(s); return s;
 }
 /** La parte del salvataggio che riguarda il mondo: dove si e', viveri, contratti, eventi in sospeso. */
 function mondoNuovo() { const W = DATI.mondo, p = W.citta[W.partenza]; return { viveri: W.viveri_iniziali, pos: { x: p.x, y: p.y }, citta: W.partenza, meta: '', contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [] }; }
@@ -94,8 +94,13 @@ export function scegliProposta(s, id, i) {
 export const vitaMax = (sc) => perBattaglia(sc).vita;
 export const pronti = (s) => s.uomini.filter((u) => !u.letto);
 export const eroe = (s) => s.uomini.find((u) => u.id === s.eroe) || null;
-/** Chi scende in campo, nei posti della mappa: per ora i primi che sono in piedi. */
-export const schieramento = (s, mappa) => pronti(s).slice(0, DATI.mappe[mappa].noi.length).map(perBattaglia);
+/** Chi scende in campo, nei posti della mappa: l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
+export function schieramento(s, mappa) {
+  const n = DATI.mappe[mappa].noi.length, p = pronti(s), primi = new Set([...new Set([...p.filter((u) => u.id === s.eroe), ...p.filter((u) => !u.riserva), ...p])].slice(0, n));
+  return p.filter((u) => primi.has(u)).map(perBattaglia);
+}
+/** Mette in riserva un uomo, o lo rimette tra chi combatte. In riserva scende in campo solo se mancano gli altri. */
+export function riserva(s, id) { const u = s.uomini.find((x) => x.id === id); if (!u || u.id === s.eroe) return false; u.riserva = !u.riserva; return true; }
 /** Come sta, in poche parole. */
 export function salute(sc) { const m = vitaMax(sc); return sc.letto ? `A letto, ${giorni(sc.letto)}` : sc.ferita ? `Vita ${m - sc.ferita}/${m}` : 'In forze'; }
 
@@ -107,7 +112,8 @@ const lontano = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const giorniPer = (s, id, da = null) => Math.max(1, Math.ceil(lontano(da ? citta(da) : s.pos, citta(id)) / DATI.mondo.velocita - 1e-9));
 /** Dove si trova la compagnia, in parole. */
 export const dove = (s) => (s.citta ? `A ${citta(s.citta).nome}` : `In cammino verso ${citta(s.meta).nome}, ancora ${giorni(giorniPer(s, s.meta))}`);
-export const paga = (sc) => Math.round(DATI.compagnia.paga.base + DATI.compagnia.paga.per_livello * sc.livello);
+/** La paga di un giorno: cresce col livello; certi mestieri vogliono di piu'. */
+export const paga = (sc) => Math.round(DATI.compagnia.paga.base + DATI.compagnia.paga.per_livello * sc.livello) + (DATI.reclute.mestieri[sc.mestiere]?.paga || 0);
 export const pagaTotale = (s) => s.uomini.reduce((t, u) => t + paga(u), 0);
 /** Quanto sono forti i nemici di una banda: la banda stessa, piu' quanto il mondo si e' fatto duro coi giorni. */
 export function forzaNemici(s, banda) { const k = DATI.mondo.crescita_nemici; return DATI.bande[banda].forza + Math.min(k.massimo, Math.floor((s.giorno - 1) / k.ogni_giorni)); }
@@ -139,6 +145,50 @@ export function accetta(s, i) {
 }
 /** Compra viveri al mercato: solo in citta' e se i fiorini bastano. */
 export function compra(s, n) { const c = n * DATI.mondo.prezzo_viveri; if (!s.citta || n <= 0 || s.fiorini < c) return false; s.fiorini -= c; s.viveri += n; return true; }
+
+// ---------------------------------------------------------------- reclute
+export const massimo = () => DATI.reclute.massimo;
+/** Nomi e volti gia' presi: niente doppioni in compagnia (si confronta anche il primo nome, che e' quello che si vede). */
+const primoNome = (n) => n.split(' ')[0];
+function presi(s, lista = []) { const v = [...s.uomini, ...lista]; return { nomi: new Set(v.flatMap((u) => [u.nome, primoNome(u.nome)])), volti: new Set(v.map((u) => u.volto)) }; }
+/** Un uomo in cerca di ingaggio: mestiere, valori un po' variabili, armi e protezioni del suo mestiere, costo. Null se non ci sono piu' nomi o volti liberi. */
+function recluta(r, presi) {
+  const R = DATI.reclute, volti = R.volti.filter((v) => !presi.volti.has(v)), nomi = R.nomi.filter((n) => !presi.nomi.has(n) && !presi.nomi.has(primoNome(n)));
+  if (!volti.length || !nomi.length) return null;
+  const M = Object.entries(R.mestieri); let t = caso(r, 1, M.reduce((a, [, m]) => a + m.peso, 0)); const [mestiere, m] = M.find(([, x]) => (t -= x.peso) <= 0);
+  const volto = scegli(r, volti), d = { nome: scegli(r, nomi), mestiere, livello: caso(r, ...m.livello), volto, pelle: Object.values(DATI.unita).find((u) => u.volto === volto).pelle };
+  let pregio = 0; for (const k of STATS) { const x = caso(r, -R.variazione[k], R.variazione[k]); d[k] = m[k] + x; pregio += x; }
+  for (let l = m.livello[0]; l < d.livello; l++) for (const o of aumenti(r)) for (const [k, n] of Object.entries(o)) d[k] += n; // i livelli in piu' come se li avesse fatti
+  d.arma = scegli(r, m.armi); d.corpo = scegli(r, m.corpi); d.elmo = scegli(r, m.elmi); d.scudo = DATI.armi[d.arma].due_mani ? '' : scegli(r, m.scudi);
+  d.costo = Math.max(10, Math.round(m.costo + R.per_livello * (d.livello - m.livello[0]) + R.per_punto * pregio));
+  presi.nomi.add(d.nome); presi.nomi.add(primoNome(d.nome)); presi.volti.add(volto); return d;
+}
+/** In citta' le reclute cambiano ogni pochi giorni. Hanno un dado tutto loro, preso dal salvataggio senza farlo avanzare:
+ *  chi non ingaggia nessuno vede la campagna andare esattamente come senza reclute. */
+function aggiornaReclute(s) {
+  const R = DATI.reclute; if (!s.citta || (s.reclute?.citta === s.citta && s.giorno - s.reclute.giorno < R.ogni_giorni)) return;
+  let h = 0; for (const c of s.citta) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  const r = { dado: s.dado ^ h ^ Math.imul(s.giorno, 0x9e3779b1) }, p = presi(s), lista = [];
+  for (let i = caso(r, ...R.in_citta); i > 0; i--) { const d = recluta(r, p); if (d) lista.push(d); }
+  s.reclute = { citta: s.citta, giorno: s.giorno, lista };
+}
+export const reclute = (s) => (s.citta && s.reclute?.citta === s.citta ? s.reclute.lista : []);
+/** Perche' la recluta i non si puo' ingaggiare (vuoto se si puo'). */
+export function noIngaggio(s, i) {
+  const d = reclute(s)[i]; if (!d) return 'Non c’è più';
+  if (s.uomini.length >= massimo()) return `La compagnia è al completo: ${massimo()} uomini`;
+  if (s.fiorini < d.costo) return 'Non bastano i fiorini';
+  const p = presi(s); if (p.nomi.has(d.nome) || p.volti.has(d.volto)) return 'Somiglia troppo a uno dei vostri';
+  return '';
+}
+/** Ingaggia la recluta i: paga il costo e la mette in coda alla compagnia. Restituisce l'uomo, o null. */
+export function ingaggia(s, i) {
+  if (s.finita || s.inBattaglia || s.evento || noIngaggio(s, i)) return null;
+  const [d] = s.reclute.lista.splice(i, 1), { costo, ...sc } = d; s.fiorini -= costo; s.reclutati = (s.reclutati || 0) + 1;
+  const u = { ...sc, id: `recluta_${s.reclutati}`, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] };
+  while (s.uomini.some((x) => x.id === u.id)) u.id += '_'; // per sicurezza, con salvataggi ritoccati a mano
+  s.uomini.push(u); scrivi(s, `Giorno ${s.giorno}: si unisce alla compagnia ${u.nome}, ${DATI.reclute.mestieri[u.mestiere].nome.toLowerCase()}, per ${costo} fiorini.`); return u;
+}
 
 // ---------------------------------------------------------------- le giornate
 /** Cosa si puo' fare oggi. no: perche' non si puo' (vuoto se si puo'). */
@@ -222,7 +272,7 @@ export function giornata(s, azione, arg = '') {
   if (s.contratto && s.giorno > s.contratto.scadenza && !(r.battaglia && s.inBattaglia?.motivo?.tipo !== 'evento')) {
     const t = `Il contratto è scaduto: ${testoContratto(s.contratto).titolo.toLowerCase()}. Niente paga.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); s.contratto = null;
   }
-  return r;
+  aggiornaReclute(s); return r;
 }
 /** Arrivo in citta': la scorta si paga, le offerte si rinnovano. */
 function arriva(s, r) {
@@ -286,6 +336,7 @@ export const salva = (s) => JSON.stringify(s);
 const AGGIORNA = {
   1: (s) => { for (const u of s.uomini) Object.assign(u, { esperienza: u.esperienza ?? 0, arti: u.arti ?? {}, talenti: u.talenti ?? [], scelte: u.scelte ?? [] }); s.versione = 2; }, // tappa 2: esperienza, arti, talenti
   2: (s) => { Object.assign(s, mondoNuovo(), { versione: 3 }); if (s.inBattaglia) Object.assign(s.inBattaglia, { banda: 'briganti', forza: 0, motivo: null }); }, // tappa 3: il mondo, si riparte dalla citta' di partenza
+  3: (s) => { Object.assign(s, { reclute: null, reclutati: 0, versione: 4 }); }, // le reclute: compaiono alla prossima occhiata in citta'
 };
 /** Legge un salvataggio (testo o oggetto), lo porta alla versione attuale e lo controlla. Se non va, lancia un errore da mostrare. */
 export function carica(testo) {
@@ -309,7 +360,11 @@ export function carica(testo) {
   if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && DATI.bande[o.banda]))) s.offerte = null;
   if (s.evento && !DATI.eventi[s.evento.id]) s.evento = null;
   if (!Array.isArray(s.disertori)) s.disertori = [];
+  const P2 = DATI.protezioni, recluta_ = (d) => d && typeof d.nome === 'string' && volti.has(d.volto) && DATI.armi[d.arma] && (!d.corpo || P2.corpi[d.corpo]) && (!d.elmo || P2.elmi[d.elmo]) && (!d.scudo || P2.scudi[d.scudo]) && STATS.every((k) => Number.isFinite(d[k])) && Number.isFinite(d.livello) && Number.isFinite(d.costo);
+  if (s.reclute && !(W.citta[s.reclute.citta] && Number.isFinite(s.reclute.giorno) && Array.isArray(s.reclute.lista) && s.reclute.lista.every(recluta_))) s.reclute = null;
+  if (!Number.isFinite(s.reclutati)) s.reclutati = 0;
+  for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
   if (s.inBattaglia && (!DATI.mappe[s.inBattaglia.mappa] || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
-  aggiornaOfferte(s);
+  aggiornaOfferte(s); aggiornaReclute(s);
   return s;
 }
