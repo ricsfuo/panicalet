@@ -10,6 +10,7 @@ Web app statica: HTML, CSS e JavaScript a moduli, **senza librerie e senza compi
 
 - `js/regole.js`: tutte le regole e l'IA. **Non deve mai toccare pagina, tela o tempo.** Ogni cosa che succede diventa un evento (`this.ev(...)`).
 - `js/gioco.js`: legge gli eventi (`racconta`) e li anima, gestisce tocchi e pannelli. Non decide esiti.
+- `js/accampamento.js`: le schermate della compagnia tra una battaglia e l'altra. `js/schermi.js`: le parti in comune (fogli, `ricordo`, ritratti).
 - `js/disegno.js`: terreno e pedine. Una pedina è composta a strati: corpo, testa, elmo o capelli, ferite, arma, mano, scudo.
 - `dati/*.json`: i numeri del gioco. Una modifica di equilibrio si fa qui, non nel codice.
 - `vista` (in `gioco.js`) tiene i valori **mostrati**, che restano indietro rispetto alle regole finché l'animazione non li raggiunge.
@@ -29,7 +30,7 @@ node strumenti/unico.mjs       # tutto in un solo file, in unico/ (non va nella 
 - Guarda le percentuali di vittoria. A Normale la compagnia, guidata dal computer, vince circa il 60% al guado e l'80% al poggio: il poggio è noto come troppo facile.
 - Prova le modifiche visive in orizzontale (915x412) e in verticale (412x840). I tasti sono alti almeno 44px.
 - Un file di dati nuovo va aggiunto in tre punti: l'elenco `nomi` in `js/gioco.js`, quello in `test/regole.mjs` e `elenco.json` (con lo strumento).
-- `strumenti/unico.mjs` scioglie i moduli con espressioni regolari: tieni `import` su una riga sola ed `export` a inizio riga.
+- `strumenti/unico.mjs` scioglie i moduli con espressioni regolari: tieni `import` su una riga sola ed `export` a inizio riga. Le tre schermate (`schermi`, `accampamento`, `gioco`) finiscono in un solo blocco: i nomi in cima ai tre file devono essere tutti diversi.
 - Si lavora su un ramo. `main` è pubblicato da GitHub Pages su https://ricsfuo.github.io/panicalet/, che è pubblico: si unisce solo con il consenso dell'autore.
 
 ## Scelte già prese
