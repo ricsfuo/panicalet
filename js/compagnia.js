@@ -127,17 +127,20 @@ export function testoContratto(k) {
   const t = DATI.mondo.contratti[k.tipo], m = (x) => x.replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome);
   return { titolo: m(t.titolo), descr: m(t.descr), banda: DATI.bande[k.banda] };
 }
+/** Un dado per le cose che si rinnovano in citta' (offerte, reclute): preso dal salvataggio senza farlo avanzare, cosi' guardarle,
+ *  ricaricare la pagina o lasciarle perdere non cambia il resto della campagna. */
+function dadoAParte(s, chiave = '') { let h = 0; for (const c of s.citta + chiave) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return { dado: s.dado ^ h ^ Math.imul(s.giorno, 0x9e3779b1) }; }
 function nuoveOfferte(s) {
-  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && giorniPer(s, k, qui) <= 3), lista = [];
-  for (let i = caso(s, 2, 3); i > 0 && vicine.length; i--) {
-    const tipo = scegli(s, Object.keys(C)), t = C[tipo], meta = vicine.splice(caso(s, 0, vicine.length - 1), 1)[0], banda = scegli(s, t.bande), forza = forzaNemici(s, banda), gg = giorniPer(s, meta, qui);
-    const premio = Math.max(40, caso(s, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg);
+  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && giorniPer(s, k, qui) <= 3), lista = [], r = dadoAParte(s, 'lavoro');
+  for (let i = caso(r, 2, 3); i > 0 && vicine.length; i--) {
+    const tipo = scegli(r, Object.keys(C)), t = C[tipo], meta = vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda), gg = giorniPer(s, meta, qui);
+    const premio = Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg);
     lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg + t.giorni_extra });
   }
   s.offerte = { citta: qui, giorno: s.giorno, lista };
 }
-/** In citta' le offerte di lavoro si rinnovano ogni cinque giorni. */
-function aggiornaOfferte(s) { if (s.citta && (!s.offerte || s.offerte.citta !== s.citta || s.giorno - s.offerte.giorno >= 5)) nuoveOfferte(s); }
+/** In citta' le offerte di lavoro si rinnovano ogni pochi giorni, anche restando fermi. */
+function aggiornaOfferte(s) { if (s.citta && (!s.offerte || s.offerte.citta !== s.citta || s.giorno - s.offerte.giorno >= DATI.mondo.offerte_ogni)) nuoveOfferte(s); }
 export const offerte = (s) => (s.citta && s.offerte?.citta === s.citta ? s.offerte.lista : []);
 export function accetta(s, i) {
   const k = offerte(s)[i]; if (!k || s.contratto) return false;
@@ -167,8 +170,7 @@ function recluta(r, presi) {
  *  chi non ingaggia nessuno vede la campagna andare esattamente come senza reclute. */
 function aggiornaReclute(s) {
   const R = DATI.reclute; if (!s.citta || (s.reclute?.citta === s.citta && s.giorno - s.reclute.giorno < R.ogni_giorni)) return;
-  let h = 0; for (const c of s.citta) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
-  const r = { dado: s.dado ^ h ^ Math.imul(s.giorno, 0x9e3779b1) }, p = presi(s), lista = [];
+  const r = dadoAParte(s), p = presi(s), lista = [];
   for (let i = caso(r, ...R.in_citta); i > 0; i--) { const d = recluta(r, p); if (d) lista.push(d); }
   s.reclute = { citta: s.citta, giorno: s.giorno, lista };
 }
@@ -272,15 +274,14 @@ export function giornata(s, azione, arg = '') {
   if (s.contratto && s.giorno > s.contratto.scadenza && !(r.battaglia && s.inBattaglia?.motivo?.tipo !== 'evento')) {
     const t = `Il contratto è scaduto: ${testoContratto(s.contratto).titolo.toLowerCase()}. Niente paga.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); s.contratto = null;
   }
-  aggiornaReclute(s); return r;
+  aggiornaOfferte(s); aggiornaReclute(s); return r;
 }
-/** Arrivo in citta': la scorta si paga, le offerte si rinnovano. */
+/** Arrivo in citta': la scorta si paga. Offerte e reclute si rinnovano a fine giornata. */
 function arriva(s, r) {
   s.citta = s.meta; s.meta = ''; const c = citta(s.citta), k = s.contratto; r.righe.push(`Arrivate a ${c.nome}.`);
   if (k?.tipo === 'scorta' && k.meta === s.citta) { s.fiorini += k.premio; s.contratto = null; const t = `Il mercante arriva sano e salvo a ${c.nome} e paga ${k.premio} fiorini.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); }
   else if (k?.tipo === 'briganti' && k.meta === s.citta) r.righe.push(`La banda che cercate è nei dintorni di ${c.nome}.`);
   else scrivi(s, `Giorno ${s.giorno}: arrivo a ${c.nome}.`);
-  aggiornaOfferte(s);
 }
 /** Fissa la prossima battaglia (campo, seme, banda nemica e perche' si combatte), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
 export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {

@@ -10,6 +10,7 @@
   "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 25},
   "caccia": [5, 12],
   "addestramento": 8,
+  "offerte_ogni": 5,
   "citta": {
     "panicale":       {"nome": "Panicale",           "x": 1.5, "y": 4.2},
     "perugia":        {"nome": "Perugia",            "x": 5.0, "y": 3.0},

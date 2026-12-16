@@ -104,6 +104,18 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(C.compra(s, 10) && s.viveri === v0 - 5 + 10 && !C.compra(s, 100000), 'al mercato');
   const gg = C.giorniPer(s, 'perugia'); let d = 0; C.giornata(s, 'parti', 'perugia'); d++; calma(s); while (!s.citta && d < 20) { C.giornata(s, 'prosegui'); d++; calma(s); }
   ok(s.citta === 'perugia' && d === gg && !s.meta && C.offerte(s).every((o) => o.da === 'perugia'), `il viaggio dura quanto detto (${d} giorni su ${gg})`);
+  { // le offerte si rinnovano anche restando fermi, e ricaricare la pagina non cambia la partita
+    const z = C.nuova('normale', 'lapo', 41), o0 = JSON.stringify(C.offerte(z)), g0 = z.offerte.giorno; let k = 0;
+    while (z.giorno - g0 < W.offerte_ogni - 1 && k++ < 20) { C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; } ok(JSON.stringify(C.offerte(z)) === o0, 'le offerte restano qualche giorno');
+    C.giornata(z, 'riposa'); ok(z.offerte.giorno === z.giorno && JSON.stringify(C.offerte(z)) !== o0, 'poi cambiano, anche senza muoversi');
+    const gioca1 = (ricarica) => { let x = C.nuova('dura', 'lapo', 77); for (let i = 0; i < 60 && !x.finita; i++) {
+      if (ricarica) x = C.carica(C.salva(x)); if (x.evento) { C.scegliEvento(x, C.eventoOra(x).scelte.findIndex((c) => !c.no)); continue; }
+      if (x.inBattaglia) { const b = new R.Battaglia(x.inBattaglia.mappa, x.inBattaglia.seme, 'dura', C.schieramento(x, x.inBattaglia.mappa), C.nemici(x)); b.vincitore = i % 2; C.dopoBattaglia(x, b); continue; }
+      if (x.citta && !x.contratto && C.offerte(x).length) C.accetta(x, 0); const c = x.contratto;
+      if (c && C.azioni(x).some((a) => a.id === 'attacca')) C.giornata(x, 'attacca'); else if (c && x.citta !== c.meta && x.meta !== c.meta) C.giornata(x, 'parti', c.meta); else if (!x.citta) C.giornata(x, 'prosegui'); else C.giornata(x, i % 3 ? 'riposa' : 'caccia'); }
+      return C.salva(x); };
+    ok(gioca1(true) === gioca1(false), 'ricaricare la pagina ogni giorno non cambia la partita');
+  }
   s.evento = { id: 'pedaggio' }; ok(C.giornata(s, 'riposa') === null, 'con un evento in sospeso non si va avanti');
   s.fiorini = 100; const fv = s.fiorini; ok(C.eventoOra(s).scelte[0].no === '' && C.scegliEvento(s, 0) && s.fiorini === fv - 30 && !s.evento, 'evento: pagare il pedaggio');
   s.fiorini = 0; s.evento = { id: 'pedaggio' }; ok(C.eventoOra(s).scelte[0].no && C.scegliEvento(s, 0) === null && s.evento, 'senza fiorini il pedaggio non si paga');
