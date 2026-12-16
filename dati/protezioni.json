@@ -1,30 +1,30 @@
 {
   "corpi": {
-    "sopravveste":       {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110},
-    "sopravveste_rossa": {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110},
-    "piastre":           {"nome": "Corazza a piastre",     "armatura": 170, "peso": 26, "prezzo": 200},
-    "brigantina_blu":    {"nome": "Brigantina",            "armatura": 95,  "peso": 13, "prezzo": 90},
-    "brigantina_rossa":  {"nome": "Brigantina",            "armatura": 95,  "peso": 13, "prezzo": 90},
-    "maglia":            {"nome": "Cotta di maglia",       "armatura": 80,  "peso": 11, "prezzo": 70},
-    "gambesone_blu":     {"nome": "Gambesone",             "armatura": 55,  "peso": 6, "prezzo": 30},
-    "gambesone_verde":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5, "prezzo": 28},
-    "gambesone_bruno":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5, "prezzo": 28},
-    "saio":              {"nome": "Saio rinforzato",       "armatura": 35,  "peso": 3, "prezzo": 15},
-    "tunica_bruna":      {"nome": "Tunica",                "armatura": 20,  "peso": 1, "prezzo": 5}
+    "sopravveste": {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110, "descr": "Cotta di maglia sotto una veste di panno coi colori della compagnia. Protegge bene senza pesare troppo."},
+    "sopravveste_rossa": {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110, "descr": "Cotta di maglia sotto una veste di panno rosso. Protegge bene senza pesare troppo."},
+    "piastre": {"nome": "Corazza a piastre", "armatura": 170, "peso": 26, "prezzo": 200, "descr": "Piastre d’acciaio battute su misura. La protezione migliore che si possa comprare, ma pesa e stanca."},
+    "brigantina_blu": {"nome": "Brigantina", "armatura": 95, "peso": 13, "prezzo": 90, "descr": "Placchette di ferro ribattute dentro una giubba di panno. Un buon compromesso tra difesa e peso."},
+    "brigantina_rossa": {"nome": "Brigantina", "armatura": 95, "peso": 13, "prezzo": 90, "descr": "Placchette di ferro ribattute dentro una giubba di panno rosso. Un buon compromesso tra difesa e peso."},
+    "maglia": {"nome": "Cotta di maglia", "armatura": 80, "peso": 11, "prezzo": 70, "descr": "Anelli di ferro intrecciati. Ferma i tagli, meno le botte."},
+    "gambesone_blu": {"nome": "Gambesone", "armatura": 55, "peso": 6, "prezzo": 30, "descr": "Giubba trapuntata a molti strati di lino. Leggera, attutisce i colpi."},
+    "gambesone_verde": {"nome": "Gambesone", "armatura": 50, "peso": 5, "prezzo": 28, "descr": "Giubba trapuntata a molti strati di lino. Leggera, attutisce i colpi."},
+    "gambesone_bruno": {"nome": "Gambesone", "armatura": 50, "peso": 5, "prezzo": 28, "descr": "Giubba trapuntata a molti strati di lino. Leggera, attutisce i colpi."},
+    "saio": {"nome": "Saio rinforzato", "armatura": 35, "peso": 3, "prezzo": 15, "descr": "Saio di lana grossa con qualche pezza di cuoio cucita sopra. Meglio di niente."},
+    "tunica_bruna": {"nome": "Tunica", "armatura": 20, "peso": 1, "prezzo": 5, "descr": "Una tunica da lavoro. Non ferma quasi niente."}
   },
   "elmi": {
-    "bacinetto":       {"nome": "Bacinetto",        "armatura": 95,  "peso": 8, "prezzo": 70},
-    "elmo":            {"nome": "Grande elmo",      "armatura": 140, "peso": 14, "prezzo": 120},
-    "cappello":        {"nome": "Cappello d'arme",  "armatura": 70,  "peso": 5, "prezzo": 45},
-    "cervelliera":     {"nome": "Cervelliera",      "armatura": 55,  "peso": 4, "prezzo": 30},
-    "cotta":           {"nome": "Cuffia di maglia", "armatura": 60,  "peso": 4, "prezzo": 35},
-    "cappuccio_blu":   {"nome": "Cappuccio",        "armatura": 20,  "peso": 0, "prezzo": 5},
-    "cappuccio_rosso": {"nome": "Cappuccio",        "armatura": 20,  "peso": 0, "prezzo": 5}
+    "bacinetto": {"nome": "Bacinetto", "armatura": 95, "peso": 8, "prezzo": 70, "descr": "Elmo a calotta che scende sulla nuca. Protegge bene e lascia vedere."},
+    "elmo": {"nome": "Grande elmo", "armatura": 140, "peso": 14, "prezzo": 120, "descr": "Grande elmo chiuso, la testa è al sicuro. Pesa e toglie il respiro."},
+    "cappello": {"nome": "Cappello d'arme", "armatura": 70, "peso": 5, "prezzo": 45, "descr": "Cappello di ferro a tesa larga: ripara dai colpi dall’alto."},
+    "cervelliera": {"nome": "Cervelliera", "armatura": 55, "peso": 4, "prezzo": 30, "descr": "Calotta di ferro semplice. Leggera ed economica."},
+    "cotta": {"nome": "Cuffia di maglia", "armatura": 60, "peso": 4, "prezzo": 35, "descr": "Cuffia di anelli di ferro che copre testa e collo."},
+    "cappuccio_blu": {"nome": "Cappuccio", "armatura": 20, "peso": 0, "prezzo": 5, "descr": "Cappuccio di lana. Tiene caldo, non protegge."},
+    "cappuccio_rosso": {"nome": "Cappuccio", "armatura": 20, "peso": 0, "prezzo": 5, "descr": "Cappuccio di lana rossa. Tiene caldo, non protegge."}
   },
   "scudi": {
-    "scudo_torre":    {"nome": "Scudo della Torre", "difesa": 18, "tenuta": 48, "peso": 8, "prezzo": 40},
-    "palvese_torre":  {"nome": "Palvese",           "difesa": 22, "tenuta": 60, "peso": 12, "prezzo": 50},
-    "rotella_legno":  {"nome": "Rotella",           "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20},
-    "rotella_corvo":  {"nome": "Rotella del Corvo", "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20}
+    "scudo_torre": {"nome": "Scudo della Torre", "difesa": 18, "tenuta": 48, "peso": 8, "prezzo": 40, "descr": "Scudo di legno e cuoio con la torre dipinta. Para bene e si regge senza fatica."},
+    "palvese_torre": {"nome": "Palvese", "difesa": 22, "tenuta": 60, "peso": 12, "prezzo": 50, "descr": "Grande scudo rettangolare: copre quasi tutto il corpo, ma pesa."},
+    "rotella_legno": {"nome": "Rotella", "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20, "descr": "Piccolo scudo tondo di legno. Leggero, para poco."},
+    "rotella_corvo": {"nome": "Rotella del Corvo", "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20, "descr": "Piccolo scudo tondo col corvo dipinto. Leggero, para poco."}
   }
 }

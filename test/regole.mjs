@@ -2,8 +2,8 @@ import fs from 'fs'; import { fileURLToPath } from 'url'; import path from 'path
 import * as R from '../js/regole.js';
 import * as C from '../js/compagnia.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
-let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}.webp`);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}${f.includes('.') ? '' : '.webp'}`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
 for (const [k, d] of Object.entries(DATI.unita)) { ok(DATI.armi[d.arma], k + ' arma'); for (const [g, id, f] of [['corpi', d.corpo, 'corpo_'], ['elmi', d.elmo, 'elmo_'], ['scudi', d.scudo, 'scudo_']]) if (id) { ok(DATI.protezioni[g][id], `${k} ${id}`); ok(c_('pedine/' + f + id), 'disegno ' + f + id); } ok(c_('pedine/testa_' + d.volto) && c_('pedine/capelli_' + d.volto), 'volto ' + k); }
@@ -206,8 +206,8 @@ console.log(`${n} controlli, ${no} falliti`);
 }
 { // equipaggiamento: bagagli, bottega, bottino
   const EQ = DATI.compagnia.equipaggiamento, T = C.TIPI, W = DATI.mondo;
-  ok(T.every((t) => Object.keys(t === 'arma' ? DATI.armi : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).every((id) => C.pezzo(t, id).prezzo > 0)), 'ogni pezzo ha un prezzo');
-  ok(T.every((t) => EQ.in_vendita[t].every((id) => C.pezzo(t, id))) && EQ.vendita > 0 && EQ.vendita < 1, 'la bottega vende pezzi che esistono, e si rivende per meno');
+  ok(T.every((t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).every((id) => C.pezzo(t, id).prezzo > 0)), 'ogni pezzo ha un prezzo');
+  ok(T.filter((t) => t !== 'pozione').every((t) => EQ.in_vendita[t].every((id) => C.pezzo(t, id))) && EQ.vendita > 0 && EQ.vendita < 1, 'la bottega vende pezzi che esistono, e si rivende per meno');
   const s = C.nuova('normale', 'lapo', 51), L = s.uomini[0];
   ok(Array.isArray(s.bagagli) && !s.bagagli.length && C.bottega(s).length >= EQ.bottega[0] - 1 && C.bottega(s).every((p) => EQ.in_vendita[p.tipo].includes(p.id) && p.prezzo > 0), 'si parte coi bagagli vuoti, in citta’ c’e’ la bottega');
   L.arti.spada = 60; const m0 = C.perBattaglia(L).mischia; s.bagagli.push({ tipo: 'arma', id: 'spadone' }, { tipo: 'scudo', id: 'rotella_legno' });
@@ -239,6 +239,44 @@ console.log(`${n} controlli, ${no} falliti`);
   const v4 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); v4.versione = 4; delete v4.bagagli; delete v4.bottega; delete v4.fama; const c4 = C.carica(JSON.stringify(v4)); ok(Array.isArray(c4.bagagli) && C.bottega(c4).length, 'salvataggio della versione 4: bagagli vuoti e bottega');
   const rot = JSON.parse(C.salva(t)); rot.bagagli.push({ tipo: 'arma', id: 'bombarda' }, { tipo: 'mantello', id: 'x' }, null); rot.bottega = { citta: 'panicale', giorno: 1, lista: [{ tipo: 'arma', id: 'bombarda', prezzo: 3 }] }; const cr = C.carica(JSON.stringify(rot));
   ok(cr.bagagli.length === t.bagagli.length && C.bottega(cr).every((p) => C.pezzo(p.tipo, p.id)), 'pezzi spariti dai dati: si lasciano cadere');
+}
+{ // pozioni: un posto a testa, si beve in battaglia una volta sola
+  const PZ = DATI.pozioni, EQ = DATI.compagnia.equipaggiamento;
+  for (const [k, p] of Object.entries(PZ)) ok(p.nome && p.breve && p.descr && /^#[0-9a-f]{6}$/i.test(p.colore) && p.prezzo > 0 && Object.keys(p.effetto).length && Object.keys(p.effetto).every((x) => ['vita', 'fatica', 'morale'].includes(x)), 'pozione ' + k);
+  const b = new R.Battaglia('guado', 5); b.inizia(); const u = tocca(b, 'lapo'); u.pozione = 'unguento'; u.vita = u.vitaMax;
+  ok(u.abilita().includes('bevi') && u.impedimento('bevi') === 'Non ne ha bisogno' && !b.usa(u, 'bevi'), 'in forze non si beve');
+  u.vita = u.vitaMax - 40; ok(b.usa(u, 'bevi') && u.vita === u.vitaMax - 15 && !u.pozione && !u.abilita().includes('bevi') && u.pa === 9 - DATI.abilita.bevi.pa && b.prendi().some((e) => e.t === 'pozione' && e.vita === 25), 'l’unguento cura, poi la fiasca è vuota');
+  const v = tocca(b, 'vanni'); v.pozione = 'acquavite'; v.fatica = 20; b.usa(v, 'bevi'); ok(v.fatica === 0, 'l’acquavite toglie la fatica, non sotto zero');
+  const d = tocca(b, 'duccio'); d.pozione = 'coraggio'; d.morale = 1; b.usa(d, 'bevi'); ok(d.morale === 3 && b.prendi().some((e) => e.t === 'morale' && e.u === d), 'l’elisir rincuora');
+  const w = tocca(b, 'berta'); w.pozione = 'unguento'; w.vita = 10; ok(R.IA.scegli(b, w).id === 'bevi', 'l’IA beve quando è malridotta');
+  // nella compagnia
+  const s = C.nuova('normale', 'lapo', 61), L = s.uomini[0]; s.fiorini = 100;
+  ok(C.pozioni(s).length === Object.keys(PZ).length && C.compraPozione(s, 'unguento') && s.fiorini === 100 - PZ.unguento.prezzo && s.bagagli.some((p) => p.tipo === 'pozione'), 'al mercato si comprano pozioni');
+  ok(C.aChiServe(s, 'pozione', 'acquavite').length === s.uomini.length && C.aChiServe(s, 'corpo', 'piastre').length === s.uomini.length && !C.aChiServe(s, 'corpo', 'tunica_bruna').length && C.aChiServe(s, 'scudo', 'palvese_torre').every((n) => !DATI.armi[s.uomini.find((u) => u.nome === n).arma].due_mani), 'il mercato dice a chi serve un pezzo');
+  s.fiorini = 0; ok(C.noPozione(s, 'acquavite') && !C.compraPozione(s, 'acquavite'), 'senza fiorini niente pozioni');
+  ok(C.equipaggia(s, 'lapo', s.bagagli.findIndex((p) => p.tipo === 'pozione')) && L.pozione === 'unguento' && !s.bagagli.length && C.perBattaglia(L).pozione === 'unguento', 'la pozione va nel suo posto');
+  s.bagagli.push({ tipo: 'pozione', id: 'coraggio' }); C.equipaggia(s, 'lapo', 0); ok(L.pozione === 'coraggio' && s.bagagli.length === 1 && s.bagagli[0].id === 'unguento', 'una sola a testa: l’altra torna nei bagagli');
+  ok(C.togli(s, 'lapo', 'pozione') && !L.pozione && s.bagagli.length === 2, 'la pozione si toglie');
+  C.equipaggia(s, 'lapo', s.bagagli.findIndex((p) => p.id === 'unguento')); s.uomini[1].pozione = 'acquavite';
+  const z = new R.Battaglia('guado', 7, 'normale', C.schieramento(s, 'guado')); z.inizia(); const zl = z.uomini.find((x) => x.id === 'lapo'); ok(zl.pozione === 'unguento', 'in campo con la pozione');
+  zl.pozione = ''; z.vincitore = 0; const r = C.dopoBattaglia(s, z); ok(!L.pozione && r.uomini.find((x) => x.id === 'lapo').bevuta === PZ.unguento.breve && s.uomini[1].pozione === 'acquavite', 'la pozione bevuta sparisce, l’altra resta');
+  const vec = JSON.parse(C.salva(s)); vec.versione = 5; for (const x of vec.uomini) delete x.pozione; const nv = C.carica(JSON.stringify(vec)); ok(nv.versione === C.VERSIONE && nv.uomini.every((x) => x.pozione === ''), 'salvataggio della versione 5 portato alla 6');
+  const rot = JSON.parse(C.salva(s)); rot.uomini[1].pozione = 'non_esiste'; ok(C.carica(JSON.stringify(rot)).uomini[1].pozione === '', 'una pozione sparita dai dati si lascia cadere');
+}
+{ // descrizioni dei pezzi, per vederli ingranditi
+  const T = C.TIPI, tutti = (t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]);
+  ok(T.every((t) => tutti(t).every((id) => typeof C.pezzo(t, id).descr === 'string' && C.pezzo(t, id).descr.length > 10)), 'ogni pezzo ha la sua descrizione');
+}
+{ // congedare un compagno
+  const s = C.nuova('normale', 'lapo', 61), quanti = s.uomini.length, D = s.uomini.find((u) => u.id === 'duccio'), roba = C.TIPI.filter((t) => D[t]).length;
+  ok(C.noCongedo(s, 'lapo') && !C.congeda(s, 'lapo') && s.uomini.length === quanti, 'l’eroe non si congeda');
+  ok(C.noCongedo(s, 'nessuno') && !C.congeda(s, 'nessuno'), 'chi non c’e’ non si congeda');
+  const r = C.congeda(s, 'duccio'); ok(r && r.nome === D.nome && s.uomini.length === quanti - 1 && !s.uomini.some((u) => u.id === 'duccio'), 'il compagno congedato se ne va');
+  ok(r.tenuti === roba && s.bagagli.length === roba && s.registro[0].includes(D.nome), 'la sua roba resta nei bagagli, e il diario lo scrive');
+  ok(C.carica(C.salva(s)).uomini.length === quanti - 1, 'il congedo resta nel salvataggio');
+  const p = C.nuova('normale', 'lapo', 62), max = DATI.compagnia.equipaggiamento.bagagli_max; while (p.bagagli.length < max - 1) p.bagagli.push({ tipo: 'corpo', id: 'tunica_bruna' });
+  const r2 = C.congeda(p, 'berta'); ok(r2 && r2.tenuti === 1 && r2.lasciati >= 1 && p.bagagli.length === max, 'coi bagagli pieni la roba che non entra resta a lui');
+  const u = C.nuova('normale', 'lapo', 63); for (const x of ['duccio', 'berta', 'ubaldo', 'vanni']) C.congeda(u, x); ok(u.uomini.length === 1 && C.noCongedo(u, 'lapo'), 'resta almeno l’eroe');
 }
 console.log(`${n} controlli, ${no} falliti`);
 { // campagne simulate: quaranta giorni giocati dal computer. In citta' compra viveri e prende il primo contratto; poi va dove dice il contratto.

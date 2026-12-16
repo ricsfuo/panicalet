@@ -1,0 +1,5 @@
+{
+  "unguento":  {"nome": "Unguento di consolida", "breve": "Unguento",  "colore": "#b8473f", "prezzo": 30, "effetto": {"vita": 25},    "descr": "Chiude le ferite: +25 vita."},
+  "acquavite": {"nome": "Fiasca d'acquavite",    "breve": "Acquavite", "colore": "#d9a441", "prezzo": 20, "effetto": {"fatica": -35}, "descr": "Scaccia la stanchezza: −35 fatica."},
+  "coraggio":  {"nome": "Elisir di ruta",        "breve": "Elisir",    "colore": "#5f8f4e", "prezzo": 25, "effetto": {"morale": 2},   "descr": "Rincuora: il morale sale di due gradi."}
+}

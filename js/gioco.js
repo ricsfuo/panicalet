@@ -106,6 +106,7 @@ async function racconta() {
       case 'spinta': { await affondo(v, w); const [x, y] = D.centro(e.a, b.cas(e.a).alt), x0 = w.x, y0 = w.y; scrivi(e.b, 'Spinto via', '#ece7da'); await anima(230, (t) => { w.x = x0 + (x - x0) * liscia(t); w.y = y0 + (y - y0) * liscia(t); }); break; }
       case 'morale': v.morale = e.livello; scrivi(e.u, RG.DATI.morale.livelli[e.livello].nome + (e.livello ? '' : '!'), D.COL_MORALE[e.livello], !e.livello); if (!e.livello) vibra(40); await pausa(e.livello ? 170 : 520); if ((guardato || b.attivo) === e.u) schedaAggiorna(); break;
       case 'esce': { await inquadra(e.u); scrivi(e.u, 'Lascia il campo', '#ece7da'); const c = suolo.limiti, dx = v.x < (c[0] + c[2]) / 2 ? -1 : 1, x0 = v.x; await anima(620, (t) => { v.x = x0 + dx * 70 * t; v.dy = -6 * Math.abs(Math.sin(t * 12)); v.alfa = Math.max(0, 1 - t * t); }); v.alfa = 0; titolo(); cadutoEroe(e.u); break; }
+      case 'pozione': v.vita += e.vita; scrivi(e.u, e.vita ? `${e.nome}: +${e.vita} vita` : e.fatica ? `${e.nome}: −${e.fatica} fatica` : e.nome, '#9fd06a'); await pausa(480); if ((guardato || b.attivo) === e.u) schedaAggiorna(); break;
       case 'caduta': v.vita -= e.vita; scrivi(e.u, `Cade −${e.vita}`, '#ff7a5c', true); await scossa(v, 1); break;
       case 'morte': { vibra(70); const m = e.u.squadra ? -1 : 1; await anima(520, (t) => { v.rot = -m * 1.2 * liscia(t); v.alfa = Math.max(0, 0.99 - Math.max(0, t - 0.35) / 0.65); }); v.alfa = 0; titolo(); cadutoEroe(e.u); break; }
       case 'fine': await pausa(700); if (questa === partita) fine(e.vincitore); break;
@@ -216,7 +217,7 @@ function schedaAggiorna() {
 function azioni() {
   const z = $('#azioni'), u = b.attivo, libero_ = !occupato; if (!mio(u)) { z.replaceChildren(); return; }
   z.replaceChildren(...u.abilita().map((id) => {
-    const a = RG.DATI.abilita[id], t = document.createElement('button'), no = u.impedimento(id); t.dataset.a = id; t.disabled = !libero_; t.className = (id === scelta || ante?.id === id ? 'scelta ' : '') + (no ? 'no' : ''); t.innerHTML = `${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small>`;
+    const a = id === 'bevi' ? { ...RG.DATI.abilita[id], nome: RG.DATI.pozioni[u.pozione].breve, descr: `${RG.DATI.pozioni[u.pozione].descr} ${RG.DATI.abilita[id].descr}` } : RG.DATI.abilita[id], t = document.createElement('button'), no = u.impedimento(id); t.dataset.a = id; t.disabled = !libero_; t.className = (id === scelta || ante?.id === id ? 'scelta ' : '') + (no ? 'no' : ''); t.innerHTML = `${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small>`;
     t.onclick = () => {
       if (occupato) return; guardato = null;
       if (!a.portata && ante?.id === id && !no) { esegui(() => b.usa(u, id)); return; }
@@ -346,7 +347,7 @@ function carica() {
 /** Sotto il nome nel resoconto: esperienza, arti cresciute, livelli e talenti nuovi. */
 function guadagni(v) {
   if (v.esperienza === undefined) return '';
-  const p = [`+${v.esperienza} esperienza`, ...Object.entries(v.arti).map(([k, n]) => `${RG.DATI.arti[k].nome} +${n}`)];
+  const p = [`+${v.esperienza} esperienza`, ...Object.entries(v.arti).map(([k, n]) => `${RG.DATI.arti[k].nome} +${n}`), ...(v.bevuta ? [`bevuto: ${v.bevuta.toLowerCase()}`] : [])];
   return `<small>${html(p.join(' · '))}${v.livelli ? ` · <em>${v.livelli === 1 ? 'nuovo livello' : `${v.livelli} livelli`}!</em>` : ''}${v.talenti ? ` · <em>${v.talenti === 1 ? 'un talento' : `${v.talenti} talenti`}!</em>` : ''}</small>`;
 }
 /** Il resoconto del giorno: chi si e' fatto male, chi e' caduto, quanto si e' preso o perso. */
@@ -370,7 +371,7 @@ function accampamento(avviso = '') {
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), basta = Math.floor(camp.viveri / n);
   const fm = C.fama(camp), conto = `Giorno ${camp.giorno} · ${camp.fiorini} fiorini · viveri ${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · paga ${C.pagaTotale(camp)} al giorno · fama ${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${k.premio} fiorini · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
-  const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli${camp.citta ? ', e la bottega' : ''}` };
+  const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli` };
   const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
   const f = foglio(`<div class="testata"><div><h2>${html(C.dove(camp))}</h2><p class="spento">${conto}</p></div><button data-menu>Menu</button></div>
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
@@ -409,11 +410,24 @@ function partenza() {
   f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => giornata('parti', x.dataset.c); });
 }
 function mercato(avviso = '') {
-  const P = RG.DATI.mondo.prezzo_viveri, n = camp.uomini.length, pacchi = [n * 3, n * 7, n * 14];
-  const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${camp.fiorini} fiorini · viveri ${camp.viveri}, ogni giorno se ne mangiano ${n}</p></div><button data-ok>Indietro</button></div>
-    ${avviso ? `<p>${html(avviso)}</p>` : ''}<div class="scelte oggi">${pacchi.map((q) => `<button data-q="${q}" ${camp.fiorini < q * P ? 'disabled' : ''}><b>${q} razioni</b><span class="spento">${q * P} fiorini, ${Math.round(q / n)} giorni</span></button>`).join('')}</div>`);
-  f.querySelector('[data-ok]').onclick = () => accampamento();
+  const P = RG.DATI.mondo.prezzo_viveri, n = camp.uomini.length, pacchi = [n * 3, n * 7, n * 14], bt = C.bottega(camp), pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;
+  const voce = (p, k, i) => { const x = C.pezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id); return `<button data-${k}="${i}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${p.tipo === 'pozione' ? html(x.descr) : `${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}`}</small><span class="spento">${p.prezzo} fiorini${!chi.length ? '' : chi.length === camp.uomini.length ? (p.tipo === 'pozione' ? ' · nessuno ne porta una' : ' · meglio per tutti') : ` · ${p.tipo === 'pozione' ? 'senza pozione' : 'meglio per'} ${html(chi.map(primo).join(', '))}`}</span></button>`; };
+  const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${camp.fiorini} fiorini · viveri ${camp.viveri}, ogni giorno se ne mangiano ${n} · bagagli ${camp.bagagli.length}/${EQ.bagagli_max}</p></div><button data-ok>Indietro</button></div>
+    ${avviso ? `<p>${html(avviso)}</p>` : ''}
+    <h3>Viveri</h3><div class="scelte oggi">${pacchi.map((q) => `<button data-q="${q}" ${camp.fiorini < q * P ? 'disabled' : ''}><b>${q} razioni</b><span class="spento">${q * P} fiorini, ${Math.round(q / n)} giorni</span></button>`).join('')}</div>
+    <h3>Pozioni</h3><div class="scelte pezzi">${pz.map((p) => voce(p, 'p', p.id)).join('')}</div>
+    <h3>Armi e protezioni</h3>${bt.length ? `<div class="scelte pezzi">${bt.map((p, i) => voce(p, 'v', i)).join('')}</div>` : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}
+    <p class="spento">Quello che si compra va nei bagagli: dall’Inventario lo si dà a chi lo deve portare, e lì si vende quello che non serve.</p>`);
+  f.querySelector('[data-ok]').onclick = () => accampamento(); disegniIn(f);
   f.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { if (C.compra(camp, +x.dataset.q)) { salvaCamp(); mercato(`Comprate ${x.dataset.q} razioni.`); } }; });
+  // primo tocco: si vede perche' non si puo' o si chiede conferma; secondo tocco: si compra
+  const due = (x, no, fa) => {
+    if (x.classList.contains('scelta')) { if (!no) fa(); return; }
+    f.querySelectorAll('[data-p], [data-v]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprare</em>');
+  };
+  f.querySelectorAll('[data-p]').forEach((x) => { const id = x.dataset.p; x.onclick = () => due(x, C.noPozione(camp, id), () => { if (C.compraPozione(camp, id)) { salvaCamp(); mercato(`Comprata: ${C.pezzo('pozione', id).nome.toLowerCase()}, nei bagagli.`); } }); });
+  f.querySelectorAll('[data-v]').forEach((x) => { const i = +x.dataset.v, p = bt[i]; x.onclick = () => due(x, C.noCompra(camp, i), () => { if (C.compraPezzo(camp, i)) { salvaCamp(); mercato(`Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } }); });
 }
 /** Le offerte di lavoro della citta': primo tocco per leggere, secondo per firmare. */
 function lavori() {
@@ -429,56 +443,73 @@ function lavori() {
 /** Un pezzo in poche parole: cosa fa e quanto pesa. */
 function cifre(tipo, id) {
   const p = C.pezzo(tipo, id); if (!p) return '';
-  return tipo === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}${p.due_mani ? ', due mani' : ''}` : tipo === 'scudo' ? `difesa ${p.difesa}, tenuta ${p.tenuta}, peso ${p.peso}` : `armatura ${p.armatura}, peso ${p.peso}`;
+  return tipo === 'pozione' ? p.descr.replace(/\.$/, '').toLowerCase() : tipo === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}${p.due_mani ? ', due mani' : ''}` : tipo === 'scudo' ? `difesa ${p.difesa}, tenuta ${p.tenuta}, peso ${p.peso}` : `armatura ${p.armatura}, peso ${p.peso}`;
+}
+/** Il numero che conta di un pezzo; le pozioni non ne hanno. */
+function valore(t, id) { const p = C.pezzo(t, id); return !p || t === 'pozione' ? '' : t === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}` : t === 'scudo' ? `difesa ${p.difesa}` : `armatura ${p.armatura}`; }
+/** I cinque posti di un uomo come cartellini attorno al suo ritratto: elmo, arma e pozione a sinistra, corpo e scudo a destra. */
+function figura(sc) {
+  const c = (t) => { const id = sc[t], p = C.pezzo(t, id); return `<button class="cartellino${p ? '' : ' vuoto'}" data-posto="${t}"><i data-pz="${t}:${p ? id : ''}"></i><span><b>${p ? html(p.breve || p.nome) : C.NOMI_TIPI[t]}</b><small>${p ? valore(t, id) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'due mani' : 'niente'}</small></span></button>`; };
+  return `<div class="figura"><div class="cartellini">${['elmo', 'arma', 'pozione'].map(c).join('')}</div><div class="ritr" data-ritr></div><div class="cartellini dx">${['corpo', 'scudo'].map(c).join('')}</div></div>`;
+}
+/** Mette i disegni nei segnaposto: i pezzi (data-pz="tipo:id") e il ritratto dell'uomo. */
+function disegniIn(f, sc = null) {
+  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); if (id) x.replaceChildren(D.pezzo(t, id, 120)); });
+  const r = f.querySelector('[data-ritr]'); if (r && sc) r.replaceChildren(ritrattoDi(sc, 240));
+}
+/** Il pezzo ingrandito, con la descrizione; si chiude con la X o toccando fuori. extra: tasti in fondo, che dopo(l) collega. */
+function lente(t, id, extra = '', dopo = null) {
+  const p = C.pezzo(t, id); if (!p) return; $('#velo .lente')?.remove();
+  const l = document.createElement('div'); l.className = 'lente';
+  l.innerHTML = `<div class="riquadro"><button class="chiudi" aria-label="Chiudi">✕</button><i></i><div><h3>${html(p.nome)}</h3><p class="spento">${C.NOMI_TIPI[t]}${t === 'pozione' ? '' : ` · ${cifre(t, id)}`}${p.prezzo ? ` · vale ${p.prezzo} fiorini` : ''}</p><p>${html(p.descr || '')}</p>${t === 'arma' ? `<p class="spento">Colpi: ${p.abilita.map((a) => RG.DATI.abilita[a].nome).join(', ')}.</p>` : ''}${t === 'pozione' ? '<p class="spento">Si beve in battaglia, una volta sola: costa 3 punti azione.</p>' : ''}${extra}</div></div>`;
+  l.querySelector('i').append(D.pezzo(t, id, 240)); const chiudi = () => l.remove();
+  l.querySelector('.chiudi').onclick = chiudi; l.onclick = (e) => { if (e.target === l) chiudi(); };
+  $('#velo').append(l); dopo?.(l); return l;
 }
 /** L'inventario: si sceglie un uomo e gli si cambia l'equipaggiamento coi pezzi dei bagagli; in citta' si compra e si vende alla bottega.
  *  Primo tocco su un pezzo: cosa cambierebbe. Secondo tocco: fatto. */
 function inventario(chi = camp.eroe, avviso = '') {
-  const sc = camp.uomini.find((u) => u.id === chi) || camp.uomini[0], bg = camp.bagagli, bt = C.bottega(camp), EQ = RG.DATI.compagnia.equipaggiamento, n = camp.uomini.length;
-  const pz = (p, extra) => `<b>${html(C.pezzo(p.tipo, p.id).nome)}</b><small>${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}</small>${extra ? `<span class="spento">${extra}</span>` : ''}`;
-  const f = foglio(`<div class="testata"><div><h2>Inventario</h2><p class="spento">${camp.fiorini} fiorini · bagagli ${bg.length}/${EQ.bagagli_max}${camp.citta ? ` · a ${html(C.citta(camp.citta).nome)} si compra e si vende` : ' · si compra e si vende in città'}</p></div><button data-ok>Indietro</button></div>
+  const sc = camp.uomini.find((u) => u.id === chi) || camp.uomini[0], bg = camp.bagagli, EQ = RG.DATI.compagnia.equipaggiamento, n = camp.uomini.length;
+  const pz = (p, extra) => `<i data-pz="${p.tipo}:${p.id}"></i><b>${html(C.pezzo(p.tipo, p.id).nome)}</b><small>${C.NOMI_TIPI[p.tipo]}${p.tipo === 'pozione' ? '' : ` · ${cifre(p.tipo, p.id)}`}</small>${extra ? `<span class="spento">${extra}</span>` : ''}`;
+  const f = foglio(`<div class="testata"><div><h2>Inventario</h2><p class="spento">${camp.fiorini} fiorini · bagagli ${bg.length}/${EQ.bagagli_max}${camp.citta ? ` · a ${html(C.citta(camp.citta).nome)} si vende, e al mercato si compra` : ' · si compra e si vende in città'}</p></div><button data-ok>Indietro</button></div>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${camp.uomini.map((u) => `<button data-u="${u.id}" class="${u.id === sc.id ? 'scelta' : ''}" aria-pressed="${u.id === sc.id}"><i></i><span>${html(primo(u.nome))}</span><small>${html(C.pezzo('arma', u.arma).nome.split(' ')[0])}</small></button>`).join('')}</div>
     <div class="inv">
-      <div><h3>${html(sc.nome)}</h3><div class="scelte posti">${C.TIPI.map((t) => `<button data-posto="${t}" ${sc[t] ? '' : 'class="vuoto"'}><small>${C.NOMI_TIPI[t]}</small><b>${sc[t] ? html(C.pezzo(t, sc[t]).nome) : 'Niente'}</b><span class="spento">${sc[t] ? cifre(t, sc[t]) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'arma a due mani' : '—'}</span></button>`).join('')}</div></div>
-      <div><h3>Bagagli</h3>${bg.length ? `<div class="scelte pezzi">${bg.map((p, i) => `<button data-b="${i}">${pz(p, camp.citta ? `si vende a ${C.prezzoVendita(p)}` : '')}</button>`).join('')}</div>` : '<p class="spento">Vuoti. Ci finiscono quello che si toglie, il bottino delle vittorie e quello che si compra.</p>'}
-      ${camp.citta ? `<h3>Bottega</h3>${bt.length ? `<div class="scelte pezzi">${bt.map((p, i) => `<button data-v="${i}">${pz(p, `${p.prezzo} fiorini`)}</button>`).join('')}</div>` : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}` : ''}</div>
+      <div><h3>${html(sc.nome)}</h3>${figura(sc)}</div>
+      <div><h3>Bagagli</h3>${bg.length ? `<div class="scelte pezzi">${bg.map((p, i) => `<button data-b="${i}">${pz(p, camp.citta ? `si vende a ${C.prezzoVendita(p)}` : '')}</button>`).join('')}</div>` : '<p class="spento">Vuoti. Ci finiscono quello che si toglie, il bottino delle vittorie e quello che si compra.</p>'}</div>
     </div>
     <div data-anteprima></div>`);
   f.querySelector('[data-ok]').onclick = () => accampamento();
-  camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); });
-  const box = f.querySelector('[data-anteprima]'), tutti = () => f.querySelectorAll('[data-posto], [data-b], [data-v]');
+  camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); }); disegniIn(f, sc);
+  const box = f.querySelector('[data-anteprima]'), tutti = () => f.querySelectorAll('[data-posto], [data-b]');
   const segna = (x, em) => { tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); if (em) x.insertAdjacentHTML('beforeend', em); };
   const cambia = (tipo, id) => {
+    if (tipo === 'pozione') return `<p>${html(C.pezzo(tipo, id).descr)} Si beve in battaglia, una volta sola.</p>${sc.pozione ? `<p class="spento">Quella che porta ora torna nei bagagli.</p>` : ''}`;
     const c = C.confronto(sc, tipo, id), righe = c.righe.map((r) => `<div><span>${r.nome}</span><b class="${r.meglio ? 'bene' : 'male'}">${r.prima} → ${r.dopo}</b></div>`).join('');
     return `${righe ? `<div class="bollettino due">${righe}</div>` : '<p class="spento">Non cambia niente.</p>'}${c.perse.length ? `<p class="male">Con quest’arma non valgono più: ${html(c.perse.join(', '))}. I punti restano, tornano a valere riprendendo l’arma giusta.</p>` : ''}${c.riprese.length ? `<p class="bene">Tornano a valere: ${html(c.riprese.join(', '))}.</p>` : ''}${c.posaScudo ? '<p class="spento">Con un’arma a due mani lo scudo va nei bagagli.</p>' : ''}`;
   };
   // l'anteprima resta attaccata in fondo allo schermo; se copre il pezzo appena toccato, si scorre quel tanto che basta
   const mostra = (titolo, corpo) => {
-    box.innerHTML = `<div class="proposta anteprima"><h3>${titolo}</h3>${corpo}</div>`; const x = f.querySelector('.scelta[data-posto], .scelta[data-b], .scelta[data-v]');
+    box.innerHTML = `<div class="proposta anteprima"><button class="chiudi" aria-label="Chiudi">✕</button><h3>${titolo}</h3>${corpo}</div>`; disegniIn(box);
+    box.querySelector('.chiudi').onclick = () => { box.replaceChildren(); tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); }; const x = f.querySelector('.scelta[data-posto], .scelta[data-b]');
     if (x) { const giu = x.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().top; if (giu > 0) $('#velo').scrollBy(0, giu); }
   };
   f.querySelectorAll('[data-posto]').forEach((x) => { x.onclick = () => {
-    const t = x.dataset.posto; segna(x);
-    if (!sc[t]) { mostra(`${C.NOMI_TIPI[t]}: niente`, `<p class="spento">${t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'Con un’arma a due mani non si regge uno scudo.' : 'Scegli un pezzo dai bagagli per darglielo.'}</p>`); return; }
-    mostra(html(C.pezzo(t, sc[t]).nome), `<p class="spento">${cifre(t, sc[t])}. ${C.siToglie(t) ? 'Si può togliere e mettere nei bagagli.' : 'Si cambia soltanto: scegli un pezzo dai bagagli.'}</p>${C.siToglie(t) ? '<button data-togli>Togli e metti nei bagagli</button>' : ''}`);
-    const tg = box.querySelector('[data-togli]'); if (tg) tg.onclick = () => { if (C.togli(camp, sc.id, t)) { salvaCamp(); inventario(sc.id, `${C.NOMI_TIPI[t]} nei bagagli.`); } };
+    const t = x.dataset.posto;
+    if (!sc[t]) { segna(x); mostra(`${C.NOMI_TIPI[t]}: niente`, `<p class="spento">${t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'Con un’arma a due mani non si regge uno scudo.' : 'Scegli un pezzo dai bagagli per darglielo.'}</p>`); return; }
+    lente(t, sc[t], C.siToglie(t) ? '<button data-togli>Togli e metti nei bagagli</button>' : '<p class="spento">Si cambia soltanto: scegli un pezzo dai bagagli.</p>', (l) => {
+      const tg = l.querySelector('[data-togli]'); if (tg) tg.onclick = () => { if (C.togli(camp, sc.id, t)) { salvaCamp(); inventario(sc.id, `${C.NOMI_TIPI[t]} nei bagagli.`); } };
+    });
   }; });
   f.querySelectorAll('[data-b]').forEach((x) => { x.onclick = () => {
     const i = +x.dataset.b, p = bg[i], no = C.noEquipaggia(camp, sc.id, i);
     if (x.classList.contains('scelta')) { if (!no && C.equipaggia(camp, sc.id, i)) { salvaCamp(); inventario(sc.id, `${primo(sc.nome)} prende ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}.`); } return; }
     segna(x, no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per darglielo</em>');
-    mostra(`${html(C.pezzo(p.tipo, p.id).nome)} a ${html(primo(sc.nome))}`, (no ? '' : cambia(p.tipo, p.id)) + (camp.citta ? `<button data-vendi>Vendi per ${C.prezzoVendita(p)} fiorini</button>` : ''));
+    mostra(`${html(C.pezzo(p.tipo, p.id).nome)} a ${html(primo(sc.nome))}`, `<div class="grande"><i data-pz="${p.tipo}:${p.id}"></i><p>${html(C.pezzo(p.tipo, p.id).descr || '')}</p></div>` + (no ? '' : cambia(p.tipo, p.id)) + (camp.citta ? `<button data-vendi>Vendi per ${C.prezzoVendita(p)} fiorini</button>` : ''));
     const vd = box.querySelector('[data-vendi]'); if (vd) vd.onclick = () => {
       if (!vd.dataset.ok) { vd.dataset.ok = 1; vd.className = 'scelta'; vd.textContent = `Tocca ancora: vendi per ${C.prezzoVendita(p)}`; return; }
       if (C.vendi(camp, i)) { salvaCamp(); inventario(sc.id, `Venduto: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, ${C.prezzoVendita(p)} fiorini.`); }
     };
-  }; });
-  f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => {
-    const i = +x.dataset.v, p = bt[i], no = C.noCompra(camp, i);
-    if (x.classList.contains('scelta')) { if (!no && C.compraPezzo(camp, i)) { salvaCamp(); inventario(sc.id, `Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } return; }
-    segna(x, no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprarlo</em>');
-    mostra(`${html(C.pezzo(p.tipo, p.id).nome)}, ${p.prezzo} fiorini`, `<p class="spento">Va nei bagagli. Se lo desse a ${html(primo(sc.nome))}:</p>` + (p.tipo === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? '<p class="spento">Non potrebbe: ha un’arma a due mani.</p>' : cambia(p.tipo, p.id)));
   }; });
 }
 /** Gli uomini in cerca di ingaggio: primo tocco per leggerne la scheda, secondo per ingaggiarlo. */
@@ -510,18 +541,25 @@ function uomo(sc) {
   const A = RG.DATI.arti, d = C.perBattaglia(sc), e = C.effetto(sc), P = RG.DATI.protezioni, pr = C.proposta(sc);
   const val = (k) => `${k === 'vita' ? `${d.vita - sc.ferita}/${d.vita}` : d[k]}${e[k] ? ` <small class="${e[k] > 0 ? 'bene' : 'male'}">(${e[k] > 0 ? '+' : '−'}${Math.abs(e[k])})</small>` : ''}`;
   const righe = [['Vita', val('vita')], ['Mischia', val('mischia')], ['Tiro', val('tiro')], ['Difesa', val('difesa')], ['Iniziativa', val('iniziativa')], ['Coraggio', val('coraggio')], ['Fatica', val('fatica')]];
-  const roba = [RG.DATI.armi[sc.arma].nome, sc.corpo && P.corpi[sc.corpo].nome, sc.elmo && P.elmi[sc.elmo].nome, sc.scudo && P.scudi[sc.scudo].nome].filter(Boolean).join(' · ');
   // le arti che puo' esercitare: punti e prossima soglia di talento
   const arti = Object.keys(A).filter((k) => C.arteVale(sc, k)).map((k) => { const n = sc.arti[k] || 0, so = Object.keys(A[k].talenti).map(Number).sort((x, y) => x - y).find((x) => x > n); return [A[k].nome, `${n}${so ? `<small> / ${so}</small>` : ''}`]; });
   const talenti = sc.talenti.map(C.talento).filter(Boolean);
-  const f = foglio(`<div class="testata uomo"><i></i><div><h2>${html(sc.nome)}</h2><p class="spento">${sc.mestiere && RG.DATI.reclute.mestieri[sc.mestiere] ? `${html(RG.DATI.reclute.mestieri[sc.mestiere].nome)} · ` : ''}Livello ${sc.livello} · esperienza ${sc.esperienza}/${C.serve(sc)} · paga ${C.paga(sc)} · ${html(C.salute(sc))}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p><p class="spento">${html(roba)}</p></div><button data-ok>Indietro</button></div>
+  const f = foglio(`<div class="testata uomo"><div><h2>${html(sc.nome)}</h2><p class="spento">${sc.mestiere && RG.DATI.reclute.mestieri[sc.mestiere] ? `${html(RG.DATI.reclute.mestieri[sc.mestiere].nome)} · ` : ''}Livello ${sc.livello} · esperienza ${sc.esperienza}/${C.serve(sc)} · paga ${C.paga(sc)} · ${html(C.salute(sc))}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p></div><button data-ok>Indietro</button></div>
     ${pr ? `<div class="proposta"><h3>${html(pr.titolo)}: scegli${sc.scelte.length > 1 ? ` <small>(poi altre ${sc.scelte.length - 1})</small>` : ''}</h3><div class="scelte due">${pr.voci.map((v, i) => `<button data-p="${i}"><b>${html(v.nome)}</b>${v.descr ? `<small>${html(v.descr)}</small>` : ''}</button>`).join('')}</div></div>` : ''}
     ${sc.id !== camp.eroe && (sc.riserva || camp.uomini.length > posti()) ? `<div class="riserva"><p class="spento">${sc.riserva ? 'In riserva: scende in campo solo se mancano gli altri.' : `In campo scendono ${posti()} uomini, l’eroe sempre.`}</p><button data-ris>${sc.riserva ? 'Rimettilo in campo' : 'Mettilo in riserva'}</button></div>` : ''}
-    <div class="colonne"><div class="bollettino due">${righe.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-    <div><h3>Arti</h3><div class="bollettino due">${arti.map(([k, v]) => `<div><span>${html(k)}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="colonne">${figura(sc)}<div class="bollettino due">${righe.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>
+    <div class="colonne"><div><h3>Arti</h3><div class="bollettino due">${arti.map(([k, v]) => `<div><span>${html(k)}</span><b>${v}</b></div>`).join('')}</div>
     ${talenti.length ? `<p class="spento">Talenti: ${talenti.map((t) => `<b>${html(t.nome)}</b> (${html(C.descrivi(t.effetto))})`).join(', ')}.</p>` : ''}
-    ${sc.ferite.length ? `<p class="male">Ferite che non guariscono: ${html(sc.ferite.map((x) => RG.DATI.compagnia.ferite_permanenti[x].nome.toLowerCase()).join(', '))}.</p>` : ''}</div></div>`);
-  metti(f, '.uomo i', sc, 160); f.querySelector('[data-ok]').onclick = () => accampamento();
+    ${sc.ferite.length ? `<p class="male">Ferite che non guariscono: ${html(sc.ferite.map((x) => RG.DATI.compagnia.ferite_permanenti[x].nome.toLowerCase()).join(', '))}.</p>` : ''}</div>
+    ${C.noCongedo(camp, sc.id) ? '' : `<div class="congedo"><button data-congeda>Congeda ${html(primo(sc.nome))}</button></div>`}</div>`);
+  disegniIn(f, sc); f.querySelector('[data-ok]').onclick = () => accampamento();
+  f.querySelectorAll('[data-posto]').forEach((x) => { x.onclick = () => { if (sc[x.dataset.posto]) lente(x.dataset.posto, sc[x.dataset.posto], '<p class="spento">Si cambia dall’Inventario, all’accampamento.</p>'); }; });
+  // congedo: il primo tocco avvisa, il secondo lo manda via
+  const cg = f.querySelector('[data-congeda]'); if (cg) cg.onclick = () => {
+    if (!cg.dataset.ok) { cg.dataset.ok = 1; cg.className = 'scelta'; cg.textContent = `Tocca ancora: ${primo(sc.nome)} se ne va per sempre`; return; }
+    const r = C.congeda(camp, sc.id); if (!r) return; salvaCamp();
+    accampamento(`${r.nome} lascia la compagnia.${r.tenuti ? ' La sua roba resta nei bagagli.' : ''}${r.lasciati ? ` I bagagli sono pieni: ${r.lasciati === 1 ? 'un pezzo resta' : `${r.lasciati} pezzi restano`} a lui.` : ''}`);
+  };
   const ris = f.querySelector('[data-ris]'); if (ris) ris.onclick = () => { if (C.riserva(camp, sc.id)) { salvaCamp(); uomo(sc); } };
   // primo tocco: anteprima; secondo tocco sulla stessa proposta: conferma
   f.querySelectorAll('[data-p]').forEach((x) => { x.onclick = () => {
@@ -535,7 +573,7 @@ $('#apri-menu').innerHTML = ico('menu'); $('#apri-menu').onclick = menu; addEven
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni']; RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
     let rotto = ''; const salvato = ricordo.leggi('compagnia', ''); if (salvato) try { camp = C.carica(salvato); } catch (e) { rotto = `Il salvataggio nel browser non si legge (${e.message}). Se ne hai una copia su file, caricala.`; }

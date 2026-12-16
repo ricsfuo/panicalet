@@ -212,9 +212,57 @@ button:disabled { opacity: .45; cursor: default }
 .foglio .pezzi em.male { color: #ff9c7c }
 .anteprima .bollettino.due { column-gap: 18px }
 .anteprima button { justify-self: start }
-@media (orientation: landscape) { .inv { grid-template-columns: 2fr 3fr } .pezzi { grid-template-columns: 1fr 1fr 1fr } }
+@media (orientation: landscape) { .inv { grid-template-columns: 3fr 2fr } .inv .pezzi { grid-template-columns: 1fr } }
 [data-anteprima] { position: sticky; bottom: 0; z-index: 1 }
 [data-anteprima]:empty { display: none }
 .foglio .anteprima { background: var(--ferro); box-shadow: 0 -8px 18px rgba(0, 0, 0, .55); gap: 5px; padding: 8px 10px }
 .anteprima p { font-size: 13px; line-height: 17px }
 @media (orientation: landscape) { .anteprima .bollettino.due { grid-template-columns: repeat(3, 1fr) } }
+
+/* equipaggiamento: il ritratto con i pezzi in cartellini ai lati */
+.figura { display: grid; grid-template-columns: minmax(0, 1fr) minmax(76px, 120px) minmax(0, 1fr); gap: 8px; align-items: center }
+.figura .ritr { aspect-ratio: 1; border: 2px solid var(--bordo); border-radius: 6px; overflow: hidden; background: radial-gradient(#365e74, #22404f) }
+.figura .ritr canvas { width: 100%; height: 100%; display: block }
+.cartellini { display: grid; gap: 6px; align-content: center }
+.foglio .cartellino { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 6px; align-items: center; min-height: 50px; padding: 3px 6px 3px 3px; text-align: left; font-weight: 400; background: #262d31 }
+.cartellini.dx .cartellino { grid-template-columns: minmax(0, 1fr) 42px; padding: 3px 3px 3px 6px; text-align: right }
+.cartellini.dx .cartellino i { order: 2 }
+.cartellino i, .pezzi button > i, .grande i { display: grid; place-items: center; aspect-ratio: 1; background: #2f383d; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--filo) }
+.cartellino i canvas, .pezzi button > i canvas, .grande i canvas { width: 88%; height: 88% }
+.cartellino b { display: block; font-size: 13px; line-height: 15px; font-weight: 700; overflow-wrap: break-word }
+.cartellino small { display: block; font-size: 11px; line-height: 13px; color: var(--spento) }
+.cartellino.vuoto i { background: transparent; box-shadow: inset 0 0 0 1px var(--filo); border: 1px dashed var(--filo2) }
+.cartellino.vuoto b { color: var(--spento) }
+.figura + .bollettino { align-self: center }
+@media (orientation: landscape) { .colonne:has(> .figura) { grid-template-columns: 3fr 2fr } .figura + .bollettino.due { grid-template-columns: 1fr } }
+/* le figurine nelle liste di pezzi (mercato, bagagli) */
+.foglio .pezzi button:has(> i) { position: relative; padding-left: 58px; min-height: 56px }
+.pezzi button > i { position: absolute; left: 6px; top: 6px; width: 44px }
+.grande { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center }
+.grande p { margin: 0 }
+.foglio .anteprima { position: relative }
+.anteprima h3 { padding-right: 44px }
+/* la X che chiude */
+button.chiudi { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 20px; line-height: 1; background: transparent; border: 0; box-shadow: none; color: var(--spento) }
+button.chiudi:hover { color: var(--testo) }
+/* il pezzo ingrandito */
+.lente { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--a) var(--d) var(--b) var(--s); background: rgba(8, 10, 12, .72) }
+.lente > .riquadro { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 16px; display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center }
+.lente > .riquadro > i { display: grid; place-items: center; aspect-ratio: 1; background: radial-gradient(#3b4549, #232a2e); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--filo) }
+.lente > .riquadro > i canvas { width: 92%; height: 92% }
+.lente h3 { font: 600 22px Titoli, Georgia, serif; color: var(--oro); padding-right: 36px }
+.lente p { margin: 6px 0 0; line-height: 19px }
+.lente .spento { font-size: 13px; line-height: 17px }
+.lente div > button:not(.chiudi) { margin-top: 12px; padding: 8px 14px; min-height: 44px }
+@media (orientation: portrait) { .lente > .riquadro { grid-template-columns: 1fr; justify-items: center; text-align: center } .lente > .riquadro > i { width: min(200px, 60vw) } }
+@media (max-height: 460px) { .lente > .riquadro { grid-template-columns: 140px 1fr; padding: 12px } }
+/* congedo */
+.congedo { display: flex; justify-content: flex-end }
+.congedo button { padding: 8px 14px; min-height: 44px; color: #ff9c7c }
+.congedo button.scelta { color: var(--testo); background: #5a2418 }
+@media (orientation: portrait) {
+  .figura { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 5px }
+  .foglio .cartellino { grid-template-columns: 34px minmax(0, 1fr); gap: 5px; padding: 3px 5px 3px 3px }
+  .cartellini.dx .cartellino { grid-template-columns: minmax(0, 1fr) 34px; padding: 3px 3px 3px 5px }
+  .cartellino b { font-size: 12px; line-height: 14px }
+}

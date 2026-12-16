@@ -27,6 +27,7 @@ export class Uomo {
     this.corpo = this.corpoMax = c.armatura || 0; this.testa = this.testaMax = e.armatura || 0;
     this.scudo = this.scudoMax = s.tenuta ? s.tenuta + (d.tenutaScudo || 0) : 0; this.difesaScudo = s.difesa ? s.difesa + (d.difesaScudo || 0) : 0;
     this.bonusDanno = d.danno || 0; // in percentuale, dai talenti
+    this.pozione = DATI.pozioni?.[d.pozione] ? d.pozione : ''; // una sola: bevuta, il posto resta vuoto
     /** Cosa ha fatto in battaglia: la compagnia ne ricava esperienza e arti. */
     this.fatti = { colpi: 0, mancati: 0, uccisi: 0, parate: 0, passi: 0, incita: 0, spinte: 0, guardia: 0, muri: 0, ricariche: 0 };
     this.faticaMax = d.fatica - (c.peso || 0) - (e.peso || 0) - (s.peso || 0);
@@ -50,14 +51,18 @@ export class Uomo {
     const a = this.arma.abilita.filter((x) => !((x === 'tiro' && !this.carica) || (x === 'ricarica' && this.carica)));
     if (this.scudo > 0) a.push('spinta', 'scudo_alto');
     if (this.capo) a.push('incita');
+    if (this.pozione) a.push('bevi');
     return a;
   }
+  /** Se la pozione che porta farebbe qualcosa adesso. */
+  serveBere() { const e = DATI.pozioni?.[this.pozione]?.effetto || {}; return (!!e.vita && this.vita < this.vitaMax) || (!!e.fatica && this.fatica > 0) || (!!e.morale && this.morale < 4); }
   /** Perche' adesso non si puo' usare. Vuoto se si puo'. */
   impedimento(id) {
     const a = DATI.abilita[id];
     if (this.pa < a.pa) return `Servono ${a.pa} punti azione`;
     if (this.fatica + a.fatica > this.faticaMax) return 'È troppo stanco';
     if ((id === 'scudo_alto' && this.scudoAlto) || (id === 'muro_lance' && this.muro)) return 'È già in guardia';
+    if (id === 'bevi' && !this.serveBere()) return 'Non ne ha bisogno';
     return '';
   }
 }
@@ -186,9 +191,19 @@ export class Battaglia {
       case 'muro': u.muro = true; this.ev('stato', { u, testo: 'Muro di lance' }); break;
       case 'incita': this.ev('stato', { u, testo: 'Tenete duro!' }); for (const x of this.vivi(u.squadra)) if (x !== u && distanza(u.cella, x.cella) <= a.raggio && x.morale < 4) this.prova(x, 1, x.inFuga ? DATI.morale.incita + 10 : DATI.morale.incita); break;
       case 'ricarica': u.carica = true; this.ev('stato', { u, testo: 'Balestra carica' }); break;
+      case 'bevi': this._bevi(u); break;
       default: this._colpisci(u, id, b);
     }
     return true;
+  }
+  /** La pozione fa effetto e il posto si svuota. */
+  _bevi(u) {
+    const P = DATI.pozioni[u.pozione], e = P.effetto, prima = { vita: u.vita, fatica: u.fatica, morale: u.morale }; u.pozione = '';
+    if (e.vita) u.vita = Math.min(u.vitaMax, u.vita + e.vita);
+    if (e.fatica) u.fatica = Math.max(0, u.fatica + e.fatica);
+    if (e.morale) u.morale = Math.min(4, u.morale + e.morale);
+    this.ev('pozione', { u, nome: P.breve, vita: u.vita - prima.vita, fatica: prima.fatica - u.fatica });
+    if (u.morale !== prima.morale) this.ev('morale', { u, livello: u.morale, su: true });
   }
   _colpisci(u, id, b, gratis = false) {
     const a = DATI.abilita[id], w = u.arma, p = this.probabilita(u, id, b).p, tiro = this.caso(1, 100);
@@ -291,6 +306,7 @@ export const IA = {
   scegli(b, u) {
     const e = b.raggiungibili(u); let nemici = b.vivi(1 - u.squadra), m = { fa: '', v: 0 };
     const puo = (id) => u.abilita().includes(id) && !u.impedimento(id);
+    if (puo('bevi')) { const e = DATI.pozioni[u.pozione].effetto; if ((e.vita && u.vita <= u.vitaMax * 0.45) || (e.fatica && u.fatica >= u.faticaMax * 0.7) || (e.morale && u.morale <= 1)) return { fa: 'usa', id: 'bevi' }; }
     if (puo('incita')) { const giu = b.vivi(u.squadra).filter((x) => x !== u && distanza(x.cella, u.cella) <= DATI.abilita.incita.raggio).reduce((s, x) => s + Math.max(0, SALDO - x.morale), 0); if (giu >= 2) m = { fa: 'usa', id: 'incita', v: giu * 9 }; }
     for (const q of e.values()) {
       const fermo = !q.da, passi = fermo ? [] : b.percorso(e, q.c), base = this.posto(b, u, q.c, nemici) - this.rischio(b, u, passi) - q.pa * 0.6;

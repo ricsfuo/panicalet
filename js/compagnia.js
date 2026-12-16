@@ -2,7 +2,7 @@
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
 import { DATI } from './regole.js';
 
-export const VERSIONE = 5;
+export const VERSIONE = 6;
 const STATS = ['vita', 'fatica', 'iniziativa', 'mischia', 'tiro', 'difesa', 'coraggio'], EXTRA = ['difesaScudo', 'tenutaScudo', 'danno'];
 export const NOMI = { vita: 'vita', fatica: 'fatica', iniziativa: 'iniziativa', mischia: 'mischia', tiro: 'tiro', difesa: 'difesa', coraggio: 'coraggio', difesaScudo: 'difesa dello scudo', tenutaScudo: 'tenuta dello scudo', danno: 'danni' };
 /** Un effetto in parole: "+4 difesa, +15% danni". */
@@ -22,7 +22,7 @@ export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 
   const C = DATI.compagnia, f = C.fondatori, W = DATI.mondo, p = W.citta[W.partenza];
   const s = {
     versione: VERSIONE, difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
-    uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] })),
+    uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' })),
     caduti: [], registro: [`Giorno 1: nasce la compagnia, a ${p.nome}.`], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
     ...mondoNuovo(), reclute: null, reclutati: 0, fama: 0, bagagli: [], bottega: null,
   };
@@ -191,18 +191,19 @@ export function noIngaggio(s, i) {
 export function ingaggia(s, i) {
   if (s.finita || s.inBattaglia || s.evento || noIngaggio(s, i)) return null;
   const [d] = s.reclute.lista.splice(i, 1), { costo, ...sc } = d; s.fiorini -= costo; s.reclutati = (s.reclutati || 0) + 1;
-  const u = { ...sc, id: `recluta_${s.reclutati}`, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [] };
+  const u = { ...sc, id: `recluta_${s.reclutati}`, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' };
   while (s.uomini.some((x) => x.id === u.id)) u.id += '_'; // per sicurezza, con salvataggi ritoccati a mano
   s.uomini.push(u); scrivi(s, `Giorno ${s.giorno}: si unisce alla compagnia ${u.nome}, ${DATI.reclute.mestieri[u.mestiere].nome.toLowerCase()}, per ${costo} fiorini.`); return u;
 }
 
 // ---------------------------------------------------------------- equipaggiamento
-/** I quattro posti dell'equipaggiamento. Il corpo e l'arma non si lasciano mai vuoti: si cambiano soltanto. */
-export const TIPI = ['arma', 'corpo', 'elmo', 'scudo'], NOMI_TIPI = { arma: 'Arma', corpo: 'Corpo', elmo: 'Elmo', scudo: 'Scudo' };
-export const siToglie = (tipo) => tipo === 'elmo' || tipo === 'scudo';
+/** I cinque posti dell'equipaggiamento. Il corpo e l'arma non si lasciano mai vuoti: si cambiano soltanto. La pozione si consuma in battaglia. */
+export const TIPI = ['arma', 'corpo', 'elmo', 'scudo', 'pozione'], NOMI_TIPI = { arma: 'Arma', corpo: 'Corpo', elmo: 'Elmo', scudo: 'Scudo', pozione: 'Pozione' };
+const DA_BOTTEGA = ['arma', 'corpo', 'elmo', 'scudo'];
+export const siToglie = (tipo) => tipo === 'elmo' || tipo === 'scudo' || tipo === 'pozione';
 const EQ = () => DATI.compagnia.equipaggiamento;
 /** I dati di un pezzo (nome, prezzo, armatura, peso...), o null. */
-export function pezzo(tipo, id) { if (!id) return null; const v = tipo === 'arma' ? DATI.armi : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]; return v?.[id] || null; }
+export function pezzo(tipo, id) { if (!id) return null; const v = tipo === 'arma' ? DATI.armi : tipo === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]; return v?.[id] || null; }
 export const prezzoVendita = (p) => Math.round((pezzo(p.tipo, p.id)?.prezzo || 0) * EQ().vendita);
 /** I bagagli in ordine: per posto, poi dal pezzo che vale di piu'. */
 function ordina(s) { s.bagagli.sort((a, b) => TIPI.indexOf(a.tipo) - TIPI.indexOf(b.tipo) || pezzo(b.tipo, b.id).prezzo - pezzo(a.tipo, a.id).prezzo || (a.id < b.id ? -1 : 1)); }
@@ -236,17 +237,40 @@ export function equipaggia(s, id, i) {
 }
 /** Toglie l'elmo o lo scudo all'uomo id e lo mette nei bagagli. */
 export function togli(s, id, tipo) { const u = uomo(s, id); if (!u || !siToglie(tipo) || !u[tipo] || s.inBattaglia || s.finita) return false; s.bagagli.push({ tipo, id: u[tipo] }); u[tipo] = ''; ordina(s); return true; }
+/** Perche' l'uomo id non si puo' congedare (vuoto se si puo'). */
+export function noCongedo(s, id) { const u = uomo(s, id); if (!u) return 'Non c’è'; if (u.id === s.eroe) return 'Il tuo eroe non si congeda'; if (s.uomini.length < 2) return 'È l’ultimo rimasto'; if (s.inBattaglia || s.finita) return 'Non adesso'; return ''; }
+/** Congeda l'uomo id: se ne va per sempre, senza paga. La sua roba resta nei bagagli finche' c'e' posto. */
+export function congeda(s, id) {
+  if (noCongedo(s, id)) return null; const u = uomo(s, id); s.uomini = s.uomini.filter((x) => x !== u);
+  const roba = TIPI.filter((t) => u[t] && pezzo(t, u[t])).map((t) => ({ tipo: t, id: u[t] })), tenuti = roba.slice(0, Math.max(0, EQ().bagagli_max - s.bagagli.length));
+  s.bagagli.push(...tenuti); ordina(s); scrivi(s, `Giorno ${s.giorno}: ${u.nome} lascia la compagnia, congedato.`);
+  return { nome: u.nome, tenuti: tenuti.length, lasciati: roba.length - tenuti.length };
+}
 /** In citta' la bottega ha qualche pezzo in vendita, che cambia come le offerte di lavoro. */
 function aggiornaBottega(s) {
   if (!s.citta || (s.bottega?.citta === s.citta && s.giorno - s.bottega.giorno < DATI.mondo.offerte_ogni)) return;
   const r = dadoAParte(s, 'bottega'), V = EQ().in_vendita, lista = [];
-  for (let i = caso(r, ...EQ().bottega); i > 0; i--) { const tipo = scegli(r, TIPI), id = scegli(r, V[tipo]); if (!lista.some((x) => x.tipo === tipo && x.id === id)) lista.push({ tipo, id, prezzo: Math.round(pezzo(tipo, id).prezzo * EQ().bottega_ricarico) }); }
+  for (let i = caso(r, ...EQ().bottega); i > 0; i--) { const tipo = scegli(r, DA_BOTTEGA), id = scegli(r, V[tipo]); if (!lista.some((x) => x.tipo === tipo && x.id === id)) lista.push({ tipo, id, prezzo: Math.round(pezzo(tipo, id).prezzo * EQ().bottega_ricarico) }); }
   lista.sort((a, b) => TIPI.indexOf(a.tipo) - TIPI.indexOf(b.tipo) || b.prezzo - a.prezzo); s.bottega = { citta: s.citta, giorno: s.giorno, lista };
 }
 export const bottega = (s) => (s.citta && s.bottega?.citta === s.citta ? s.bottega.lista : []);
 /** Perche' il pezzo i della bottega non si puo' comprare (vuoto se si puo'). */
 export function noCompra(s, i) { const p = bottega(s)[i]; if (!p) return 'Non c’è'; if (s.fiorini < p.prezzo) return 'Non bastano i fiorini'; if (s.bagagli.length >= EQ().bagagli_max) return 'I bagagli sono pieni'; return ''; }
 export function compraPezzo(s, i) { if (s.inBattaglia || s.finita || noCompra(s, i)) return false; const [p] = s.bottega.lista.splice(i, 1); s.fiorini -= p.prezzo; s.bagagli.push({ tipo: p.tipo, id: p.id }); ordina(s); return true; }
+/** A chi della compagnia il pezzo andrebbe meglio di quello che ha: piu' armatura o difesa, un'arma di un'arte che pratica, un posto per la pozione vuoto. */
+export function aChiServe(s, tipo, id) {
+  const p = pezzo(tipo, id); if (!p) return [];
+  return s.uomini.filter((u) => {
+    if (tipo === 'pozione') return !u.pozione;
+    if (tipo === 'arma') return u.arma !== id && Object.keys(DATI.arti).some((k) => (u.arti[k] || 0) > 0 && DATI.arti[k].armi?.includes(id));
+    if (tipo === 'scudo') return !DATI.armi[u.arma].due_mani && p.difesa > (pezzo('scudo', u.scudo)?.difesa || 0);
+    return p.armatura > (pezzo(tipo, u[tipo])?.armatura || 0);
+  }).map((u) => u.nome);
+}
+/** Le pozioni del mercato: ce ne sono sempre, al prezzo pieno. */
+export const pozioni = (s) => (s.citta ? Object.entries(DATI.pozioni).map(([id, p]) => ({ tipo: 'pozione', id, prezzo: p.prezzo })) : []);
+export function noPozione(s, id) { const p = DATI.pozioni[id]; if (!s.citta || !p) return 'Non c’è'; if (s.fiorini < p.prezzo) return 'Non bastano i fiorini'; if (s.bagagli.length >= EQ().bagagli_max) return 'I bagagli sono pieni'; return ''; }
+export function compraPozione(s, id) { if (s.inBattaglia || s.finita || noPozione(s, id)) return false; s.fiorini -= DATI.pozioni[id].prezzo; s.bagagli.push({ tipo: 'pozione', id }); ordina(s); return true; }
 /** Vende il pezzo i dei bagagli: solo in citta'. */
 export function vendi(s, i) { const p = s.bagagli[i]; if (!s.citta || !p || s.inBattaglia || s.finita) return false; s.bagagli.splice(i, 1); s.fiorini += prezzoVendita(p); return true; }
 /** Dopo una vittoria: qualche pezzo dei nemici caduti, e tutto quello che portavano i compagni morti. Ha un dado a parte. */
@@ -363,6 +387,7 @@ export function dopoBattaglia(s, b) {
   for (const u of b.uomini) {
     const sc = !u.squadra && s.uomini.find((x) => x.id === u.id); if (!sc) continue;
     sc.battaglie++; const v = { id: sc.id, nome: sc.nome, vita: u.vita, vitaMax: u.vitaMax, esito: '' };
+    if (sc.pozione && !u.pozione) { v.bevuta = DATI.pozioni[sc.pozione]?.breve || ''; sc.pozione = ''; } // la pozione bevuta non c'e' piu'
     if (u.vivo) { sc.ferita = u.vitaMax - u.vita; v.esito = u.fuori ? 'scappato' : sc.ferita ? 'ferito' : 'illeso'; }
     else {
       const t = caso(s, 1, 100), k = df.caduti;
@@ -408,6 +433,7 @@ const AGGIORNA = {
   1: (s) => { for (const u of s.uomini) Object.assign(u, { esperienza: u.esperienza ?? 0, arti: u.arti ?? {}, talenti: u.talenti ?? [], scelte: u.scelte ?? [] }); s.versione = 2; }, // tappa 2: esperienza, arti, talenti
   2: (s) => { Object.assign(s, mondoNuovo(), { versione: 3 }); if (s.inBattaglia) Object.assign(s.inBattaglia, { banda: 'briganti', forza: 0, motivo: null }); }, // tappa 3: il mondo, si riparte dalla citta' di partenza
   3: (s) => { Object.assign(s, { reclute: null, reclutati: 0, versione: 4 }); }, // le reclute: compaiono alla prossima occhiata in citta'
+  5: (s) => { for (const u of s.uomini) u.pozione = u.pozione || ''; s.versione = 6; }, // le pozioni: un posto in piu', vuoto
   4: (s) => { const F = DATI.compagnia.fama; Object.assign(s, { bagagli: [], bottega: null, fama: Math.max(0, (s.vinte || 0) * F.vittoria + ((s.battaglie || 0) - (s.vinte || 0)) * F.sconfitta), versione: 5 }); }, // la fama: stimata dalle battaglie fatte
 };
 /** Legge un salvataggio (testo o oggetto), lo porta alla versione attuale e lo controlla. Se non va, lancia un errore da mostrare. */
@@ -440,6 +466,7 @@ export function carica(testo) {
   s.bagagli = Array.isArray(s.bagagli) ? s.bagagli.filter((x) => x && TIPI.includes(x.tipo) && pezzo(x.tipo, x.id)).map((x) => ({ tipo: x.tipo, id: x.id })) : [];
   if (s.bottega && !(W.citta[s.bottega.citta] && Number.isFinite(s.bottega.giorno) && Array.isArray(s.bottega.lista) && s.bottega.lista.every((x) => x && pezzo(x.tipo, x.id) && Number.isFinite(x.prezzo)))) s.bottega = null;
   for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
+  for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
   if (s.inBattaglia && (!DATI.mappe[s.inBattaglia.mappa] || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
   return s;
