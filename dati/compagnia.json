@@ -1,6 +1,8 @@
 {
   "fondatori": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
   "fiorini_iniziali": 150,
+  "fama": {"vittoria": 4, "sconfitta": -3, "contratto": 6, "fallito": -4, "ogni": 6, "massimo": 8,
+           "titoli": [[0, "Sconosciuti"], [10, "Se ne parla nelle osterie"], [25, "Conosciuti nella valle"], [40, "Temuti"], [60, "Leggendari"]]},
   "bottino": [40, 80],
   "bottino_per_forza": 5,
   "paga": {"base": 1, "per_livello": 0.3},

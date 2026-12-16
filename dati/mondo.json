@@ -5,7 +5,6 @@
   "prezzo_viveri": 2,
   "locanda": 4,
   "locanda_cura": 3,
-  "crescita_nemici": {"ogni_giorni": 6, "massimo": 8},
   "punti_forza": 2,
   "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 25},
   "caccia": [5, 12],

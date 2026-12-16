@@ -135,7 +135,20 @@ console.log(`${n} controlli, ${no} falliti`);
   // fame e paga
   const t = C.nuova('normale', 'lapo', 5); t.viveri = 0; t.fiorini = 0; const n0 = t.uomini.length; for (let i = 0; i < DATI.compagnia.diserzione; i++) { C.giornata(t, 'riposa'); calma(t); }
   ok(t.uomini.length === n0 - 1 && t.uomini.some((u) => u.id === 'lapo') && t.disertori.length === 1, 'senza cibo e senza paga qualcuno se ne va, non l’eroe');
-  ok(C.forzaNemici(t, 'briganti') === 0 && (t.giorno = 1 + 8 * 20, C.forzaNemici(t, 'briganti') === W.crescita_nemici.massimo), 'i nemici crescono coi giorni, fino a un tetto');
+  { // la fama: si guadagna vincendo e compiendo contratti, si perde perdendo; i nemici crescono con lei, fino a un tetto
+    const F = DATI.compagnia.fama, f = C.nuova('normale', 'lapo', 6), b0 = DATI.bande.briganti.forza;
+    ok(f.fama === 0 && C.fama(f).titolo === F.titoli[0][1] && C.forzaNemici(f, 'briganti') === b0 && (f.giorno = 200, C.forzaNemici(f, 'briganti') === b0), 'all’inizio nessuno vi conosce, e i giorni da soli non contano');
+    const batti = (vinta, motivo = null) => { C.preparaBattaglia(f, 'guado', 'briganti', motivo); const z = new R.Battaglia('guado', 1, 'normale', C.schieramento(f, 'guado'), C.nemici(f)); z.vincitore = vinta ? 0 : 1; const r = C.dopoBattaglia(f, z); for (const u of f.uomini) { u.letto = 0; u.ferita = 0; } return r; };
+    let r = batti(true); ok(r.fama === F.vittoria && f.fama === F.vittoria, 'una vittoria porta fama');
+    const pr = f.fama; r = batti(false); ok(r.fama === f.fama - pr && f.fama === Math.max(0, pr + F.sconfitta), 'una sconfitta ne toglie');
+    f.fama = 1; batti(false); ok(f.fama === 0, 'la fama non va sotto zero');
+    const kf = { tipo: 'briganti', da: 'panicale', meta: 'panicale', banda: 'briganti', forza: 0, premio: 100, scadenza: f.giorno + 5 }; f.contratto = { ...kf }; r = batti(true, { tipo: 'contratto' }); ok(r.fama === F.vittoria + F.contratto && f.fama === r.fama, 'un contratto compiuto ne porta di piu’');
+    f.contratto = { ...kf, scadenza: f.giorno - 1 }; f.citta = 'panicale'; const fa = f.fama; C.giornata(f, 'riposa'); ok(!f.contratto && f.fama === Math.max(0, fa + F.fallito), 'un contratto scaduto la fa calare');
+    f.fama = F.ogni * 3; ok(C.forzaNemici(f, 'briganti') === b0 + 3, 'con la fama i nemici si fanno piu’ duri'); f.fama = 100000; ok(C.forzaNemici(f, 'briganti') === b0 + F.massimo && C.fama(f).titolo === F.titoli.at(-1)[1], 'fino a un tetto');
+    f.offerte = null; f.evento = null; f.inBattaglia = null; C.giornata(f, 'riposa'); ok(C.offerte(f).every((o) => o.forza === DATI.bande[o.banda].forza + F.massimo), 'anche i contratti nuovi sentono la fama');
+    const v4 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); v4.versione = 4; delete v4.fama; v4.battaglie = 10; v4.vinte = 7; const n4 = C.carica(JSON.stringify(v4));
+    ok(n4.versione === C.VERSIONE && n4.fama === 7 * F.vittoria + 3 * F.sconfitta, 'salvataggio della versione 4: la fama stimata dalle battaglie');
+  }
   const vecchio = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); vecchio.versione = 2; for (const k of ['viveri', 'pos', 'citta', 'meta', 'contratto', 'offerte', 'evento', 'fame', 'senzaPaga', 'disertori']) delete vecchio[k];
   const nv = C.carica(JSON.stringify(vecchio)); ok(nv.versione === C.VERSIONE && nv.citta === W.partenza && nv.viveri === W.viveri_iniziali && C.offerte(nv).length >= 2, 'salvataggio della versione 2 portato alla 3');
 }
@@ -198,7 +211,7 @@ console.log(`${n} controlli, ${no} falliti`);
   // il migliore che si puo' permettere tenendo da parte 60 fiorini). Le reclute hanno un dado loro: senza ingaggi la campagna e' quella di prima.
   const K = Math.max(10, Math.round((+(process.argv[2] || 300)) / 10)), GG = 40;
   for (const df of Object.keys(DATI.difficolta)) for (const recluta of [false, true]) {
-    let bat = 0, vin = 0, morti = 0, oro = 0, sciolte = 0, ferme = 0, liv = 0, tal = 0, fatti = 0, persi = 0, via = 0, fame = 0, uomini = 0, presi = 0, spesi = 0;
+    let bat = 0, vin = 0, morti = 0, oro = 0, sciolte = 0, ferme = 0, liv = 0, tal = 0, fatti = 0, persi = 0, via = 0, fame = 0, uomini = 0, presi = 0, spesi = 0, nome = 0;
     for (let i = 0; i < K; i++) {
       const s = C.nuova(df, 'lapo', i + 1);
       const combatti = () => { const p = s.inBattaglia, b = gioca(new R.Battaglia(p.mappa, p.seme, df, C.schieramento(s, p.mappa), C.nemici(s))); if (b.vincitore < 0) { ferme++; b.vincitore = 1; } bat++; vin += b.vincitore === 0; const r = C.dopoBattaglia(s, b); if (r.premio && p.motivo?.tipo === 'contratto') fatti++; };
@@ -222,9 +235,9 @@ console.log(`${n} controlli, ${no} falliti`);
         else r = C.giornata(s, 'parti', Object.keys(DATI.mondo.citta).filter((x) => x !== s.citta).sort((a, b) => C.giorniPer(s, a) - C.giorniPer(s, b))[s.giorno % 3]);
         if (r && r.righe.some((x) => x.includes('scaduto'))) persi++; if (s.fame) fame++;
       }
-      morti += s.caduti.length; oro += s.fiorini; sciolte += !!s.finita; via += s.disertori.length; uomini += s.uomini.length;
+      morti += s.caduti.length; oro += s.fiorini; sciolte += !!s.finita; via += s.disertori.length; uomini += s.uomini.length; nome += s.fama;
     }
-    console.log(`campagna ${df} ${recluta ? 'con reclute ' : 'senza reclute'} (${GG} giorni): ${recluta ? `ingaggiati ${(presi / K).toFixed(1)} per ${Math.round(spesi / K)} fiorini, ` : ''}${(bat / K).toFixed(1)} battaglie, vinte ${((100 * vin) / Math.max(1, bat)).toFixed(0)}%, contratti compiuti ${(fatti / K).toFixed(1)} e scaduti ${(persi / K).toFixed(1)}, fiorini ${Math.round(oro / K)}, giorni di fame ${(fame / K).toFixed(1)}, disertori ${(via / K).toFixed(1)}, morti ${(morti / K).toFixed(1)}, uomini alla fine ${(uomini / K).toFixed(1)}, livelli ${(liv / K).toFixed(1)}, talenti ${(tal / K).toFixed(1)}, sciolte ${sciolte}/${K}, bloccate ${ferme}`);
+    console.log(`campagna ${df} ${recluta ? 'con reclute ' : 'senza reclute'} (${GG} giorni): ${recluta ? `ingaggiati ${(presi / K).toFixed(1)} per ${Math.round(spesi / K)} fiorini, ` : ''}${(bat / K).toFixed(1)} battaglie, vinte ${((100 * vin) / Math.max(1, bat)).toFixed(0)}%, contratti compiuti ${(fatti / K).toFixed(1)} e scaduti ${(persi / K).toFixed(1)}, fiorini ${Math.round(oro / K)}, fama ${Math.round(nome / K)}, giorni di fame ${(fame / K).toFixed(1)}, disertori ${(via / K).toFixed(1)}, morti ${(morti / K).toFixed(1)}, uomini alla fine ${(uomini / K).toFixed(1)}, livelli ${(liv / K).toFixed(1)}, talenti ${(tal / K).toFixed(1)}, sciolte ${sciolte}/${K}, bloccate ${ferme}`);
   }
 }
 // ---- equilibrio: computer contro computer
