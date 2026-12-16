@@ -104,10 +104,12 @@
  "grafica/pedine/testa_ubaldo.webp",
  "grafica/pedine/testa_vanni.webp",
  "index.html",
+ "js/accampamento.js",
  "js/compagnia.js",
  "js/disegno.js",
  "js/gioco.js",
  "js/regole.js",
+ "js/schermi.js",
  "manifest.webmanifest",
  "stile.css"
 ]
