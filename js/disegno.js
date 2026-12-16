@@ -10,7 +10,7 @@ export const centro = (c, alt = 0) => [40 + COL * c[0], 40 + RIGA * c[1] + (c[0]
 const IMG = {};
 /** Nella versione in un solo file (strumenti/unico.mjs) i disegni sono gia' dentro la pagina. */
 const dove = (p) => globalThis.PACCO?.[p] ?? p;
-export const icona = (n) => dove(`grafica/icone/${n}.webp`);
+export const icona = (n) => dove(`grafica/icone/${n}${n.includes('.') ? '' : '.webp'}`);
 export async function carica(avanti) {
   const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
   for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
@@ -38,6 +38,33 @@ export function pedina(u, v, armi = true) {
 export function ritratto(u, v, lato) {
   const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (u.squadra) { g.translate(lato, 0); g.scale(-1, 1); }
   g.drawImage(pedina(u, v, false), (-58 - X0) * SP, (-220 - Y0) * SP, 124 * SP, 124 * SP, 0, 0, lato, lato); return c;
+}
+// ---------------------------------------------------------------- pezzi dell'equipaggiamento, da soli
+const ritagli = new Map(), scatole = new Map();
+/** Dove sta il disegno dentro il suo strato: il rettangolo dei punti non trasparenti. */
+function scatola(i) {
+  if (scatole.has(i)) return scatole.get(i);
+  const c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const b = x1 < x0 ? { x: 0, y: 0, w: i.width, h: i.height } : { x: Math.max(0, x0 - 2), y: Math.max(0, y0 - 2), w: Math.min(i.width, x1 + 3) - Math.max(0, x0 - 2), h: Math.min(i.height, y1 + 3) - Math.max(0, y0 - 2) };
+  scatole.set(i, b); return b;
+}
+/** Una fiaschetta a contorno d'inchiostro, del colore della pozione (disegnata su 120 punti). */
+function fiasca(g, colore, lato) {
+  g.save(); g.scale(lato / 120, lato / 120); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = INCH;
+  g.beginPath(); g.moveTo(50, 28); g.lineTo(70, 28); g.lineTo(70, 48); g.bezierCurveTo(96, 56, 104, 76, 100, 92); g.bezierCurveTo(96, 110, 78, 114, 60, 114); g.bezierCurveTo(42, 114, 24, 110, 20, 92); g.bezierCurveTo(16, 76, 24, 56, 50, 48); g.closePath();
+  g.fillStyle = '#d9e3e3'; g.fill(); g.save(); g.clip(); g.fillStyle = colore; g.fillRect(0, 70, 120, 50); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(44, 84, 6, 12, -0.4, 0, 7); g.fill(); g.restore(); g.stroke();
+  g.fillStyle = '#8a5a32'; g.beginPath(); g.rect(46, 12, 28, 18); g.fill(); g.stroke(); g.restore();
+}
+/** Il pezzo da solo, centrato in un quadrato di lato punti: ritagliato dal suo strato, o la fiaschetta per le pozioni. Ogni volta una tela nuova, che si puo' mettere dove si vuole. */
+export function pezzo(tipo, id, lato) {
+  const k = [tipo, id, lato].join(), copia = (o) => { const c = tela(lato, lato); c.getContext('2d').drawImage(o, 0, 0); return c; };
+  if (ritagli.has(k)) return copia(ritagli.get(k));
+  const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  if (tipo === 'pozione') fiasca(g, DATI.pozioni[id]?.colore || '#888888', lato);
+  else { const i = IMG[`pedine/${tipo}_${id}`]; if (i) { const b = scatola(i), s = (lato * 0.9) / Math.max(b.w, b.h); g.drawImage(i, b.x, b.y, b.w, b.h, (lato - b.w * s) / 2, (lato - b.h * s) / 2, b.w * s, b.h * s); } }
+  ritagli.set(k, c); return copia(c);
 }
 export const COL_MORALE = ['#ffffff', '#ff7a5c', '#e6ae3f', '#ece7da', '#9fd06a'];
 export function disegnaUomo(g, u, v, attivo, eroe) {

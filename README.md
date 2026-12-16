@@ -18,6 +18,7 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
 | `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega, bottino di pezzi) |
+| `dati/pozioni.json` | Le pozioni del mercato: nome, colore della fiaschetta, prezzo, effetto (vita, fatica, morale). Una a testa, si beve in battaglia |
 | `dati/reclute.json` | Gli uomini da ingaggiare in città: limite della compagnia, mestieri con valori, armi e protezioni, costo e paga, nomi e volti |
 | `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
 | `dati/mondo.json` | Le città con la loro posizione, la velocità di marcia, viveri, locanda, caccia, i tipi di contratto |
@@ -33,7 +34,7 @@ npx serve .            # oppure: python -m http.server 8000
 
 ## Cambiare il gioco
 
-- **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo in bottega è `prezzo`, lo stesso per le protezioni.
+- **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
 - **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
 
