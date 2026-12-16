@@ -8,7 +8,11 @@ import { nota, schede, legaSchede, difficolta, eroe, allaBattaglia, fuoriCampagn
 export let camp = null;
 export const salvaCamp = () => ricordo.scrivi('compagnia', C.salva(camp));
 /** All'avvio: la compagnia salvata nel browser. Restituisce un avviso se il salvataggio non si legge. */
-export function caricaSalvato() { const salvato = ricordo.leggi('compagnia', ''); if (!salvato) return ''; try { camp = C.carica(salvato); return ''; } catch (e) { return `Il salvataggio nel browser non si legge (${e.message}). Se ne hai una copia su file, caricala.`; } }
+export function caricaSalvato() {
+  const salvato = ricordo.leggi('compagnia', '');
+  if (!salvato) return '';
+  try { camp = C.carica(salvato); return ''; } catch (e) { return `Il salvataggio nel browser non si legge (${e.message}). Se ne hai una copia su file, caricala.`; }
+}
 /** La scheda Compagnia: fondarne una, oppure continuare, salvare su file, caricare, sciogliere. */
 export function compagnia(avviso = '') {
   ricordo.scrivi('scheda', 'comp'); fuoriCampagna();
@@ -32,11 +36,14 @@ export function compagnia(avviso = '') {
     <p class="spento">Il gioco salva da solo nel browser, che però può cancellare i dati: ogni tanto salva su file.</p>`);
   f.querySelector('[data-via]').onclick = () => { if (camp.finita) { camp = null; ricordo.togli('compagnia'); compagnia(); } else if (camp.inBattaglia) { allaBattaglia(); } else accampamento(); };
   f.querySelector('[data-salva]').onclick = esporta; f.querySelector('[data-carica]').onclick = carica;
-  const sc = f.querySelector('[data-sciogli]'); sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
+  const sc = f.querySelector('[data-sciogli]');
+  sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
   legaSchede(f);
 }
 function esporta() {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(camp, null, 1)], { type: 'application/json' })); a.download = `compagnia-giorno-${camp.giorno}.json`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(camp, null, 1)], { type: 'application/json' }));
+  a.download = `compagnia-giorno-${camp.giorno}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function carica() {
@@ -89,7 +96,14 @@ function accampamento(avviso = '') {
   f.querySelector('[data-menu]').onclick = () => compagnia();
 }
 /** Una giornata: l'azione, poi quello che capita (un evento, una battaglia o solo il resoconto del giorno). */
-function giornata(azione, arg) { const r = C.giornata(camp, azione, arg); if (!r) return; salvaCamp(); if (camp.evento) evento(r.righe); else if (camp.inBattaglia) allarme(r.righe); else accampamento(r.righe.join(' ')); }
+function giornata(azione, arg) {
+  const r = C.giornata(camp, azione, arg);
+  if (!r) return;
+  salvaCamp();
+  if (camp.evento) evento(r.righe);
+  else if (camp.inBattaglia) allarme(r.righe);
+  else accampamento(r.righe.join(' '));
+}
 /** Si combatte: chi sono i nemici, poi in campo. */
 function allarme(righe = []) {
   const p = camp.inBattaglia, bd = RG.DATI.bande[p.banda], pronti = C.pronti(camp).length;
@@ -130,7 +144,8 @@ function mercato(avviso = '') {
   const due = (x, no, fa) => {
     if (x.classList.contains('scelta')) { if (!no) fa(); return; }
     f.querySelectorAll('[data-p], [data-v]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
-    x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprare</em>');
+    x.classList.add('scelta');
+    x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprare</em>');
   };
   f.querySelectorAll('[data-p]').forEach((x) => { const id = x.dataset.p; x.onclick = () => due(x, C.noPozione(camp, id), () => { if (C.compraPozione(camp, id)) { salvaCamp(); mercato(`Comprata: ${C.pezzo('pozione', id).nome.toLowerCase()}, nei bagagli.`); } }); });
   f.querySelectorAll('[data-v]').forEach((x) => { const i = +x.dataset.v, p = bt[i]; x.onclick = () => due(x, C.noCompra(camp, i), () => { if (C.compraPezzo(camp, i)) { salvaCamp(); mercato(`Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } }); });
@@ -143,7 +158,9 @@ function lavori() {
   f.querySelector('[data-ok]').onclick = () => accampamento();
   f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
     if (x.classList.contains('scelta')) { if (C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
-    f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per firmare</em>');
+    f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta');
+    x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per firmare</em>');
   }; });
 }
 /** Un pezzo in poche parole: cosa fa e quanto pesa. */
@@ -152,7 +169,10 @@ function cifre(tipo, id) {
   return tipo === 'pozione' ? p.descr.replace(/\.$/, '').toLowerCase() : tipo === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}${p.due_mani ? ', due mani' : ''}` : tipo === 'scudo' ? `difesa ${p.difesa}, tenuta ${p.tenuta}, peso ${p.peso}` : `armatura ${p.armatura}, peso ${p.peso}`;
 }
 /** Il numero che conta di un pezzo; le pozioni non ne hanno. */
-function valore(t, id) { const p = C.pezzo(t, id); return !p || t === 'pozione' ? '' : t === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}` : t === 'scudo' ? `difesa ${p.difesa}` : `armatura ${p.armatura}`; }
+function valore(t, id) {
+  const p = C.pezzo(t, id);
+  return !p || t === 'pozione' ? '' : t === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}` : t === 'scudo' ? `difesa ${p.difesa}` : `armatura ${p.armatura}`;
+}
 /** I cinque posti di un uomo come cartellini attorno al suo ritratto: elmo, arma e pozione a sinistra, corpo e scudo a destra. */
 function figura(sc) {
   const c = (t) => { const id = sc[t], p = C.pezzo(t, id); return `<button class="cartellino${p ? '' : ' vuoto'}" data-posto="${t}"><i data-pz="${t}:${p ? id : ''}"></i><span><b>${p ? html(p.breve || p.nome) : C.NOMI_TIPI[t]}</b><small>${p ? valore(t, id) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'due mani' : 'niente'}</small></span></button>`; };
@@ -186,7 +206,8 @@ function inventario(chi = camp.eroe, avviso = '') {
     </div>
     <div data-anteprima></div>`);
   f.querySelector('[data-ok]').onclick = () => accampamento();
-  camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); }); disegniIn(f, sc);
+  camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); });
+  disegniIn(f, sc);
   const box = f.querySelector('[data-anteprima]'), tutti = () => f.querySelectorAll('[data-posto], [data-b]');
   const segna = (x, em) => { tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); if (em) x.insertAdjacentHTML('beforeend', em); };
   const cambia = (tipo, id) => {
@@ -196,15 +217,18 @@ function inventario(chi = camp.eroe, avviso = '') {
   };
   // l'anteprima resta attaccata in fondo allo schermo; se copre il pezzo appena toccato, si scorre quel tanto che basta
   const mostra = (titolo, corpo) => {
-    box.innerHTML = `<div class="proposta anteprima"><button class="chiudi" aria-label="Chiudi">✕</button><h3>${titolo}</h3>${corpo}</div>`; disegniIn(box);
-    box.querySelector('.chiudi').onclick = () => { box.replaceChildren(); tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); }; const x = f.querySelector('.scelta[data-posto], .scelta[data-b]');
+    box.innerHTML = `<div class="proposta anteprima"><button class="chiudi" aria-label="Chiudi">✕</button><h3>${titolo}</h3>${corpo}</div>`;
+    disegniIn(box);
+    box.querySelector('.chiudi').onclick = () => { box.replaceChildren(); tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); };
+    const x = f.querySelector('.scelta[data-posto], .scelta[data-b]');
     if (x) { const giu = x.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().top; if (giu > 0) $('#velo').scrollBy(0, giu); }
   };
   f.querySelectorAll('[data-posto]').forEach((x) => { x.onclick = () => {
     const t = x.dataset.posto;
     if (!sc[t]) { segna(x); mostra(`${C.NOMI_TIPI[t]}: niente`, `<p class="spento">${t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'Con un’arma a due mani non si regge uno scudo.' : 'Scegli un pezzo dai bagagli per darglielo.'}</p>`); return; }
     lente(t, sc[t], C.siToglie(t) ? '<button data-togli>Togli e metti nei bagagli</button>' : '<p class="spento">Si cambia soltanto: scegli un pezzo dai bagagli.</p>', (l) => {
-      const tg = l.querySelector('[data-togli]'); if (tg) tg.onclick = () => { if (C.togli(camp, sc.id, t)) { salvaCamp(); inventario(sc.id, `${C.NOMI_TIPI[t]} nei bagagli.`); } };
+      const tg = l.querySelector('[data-togli]');
+      if (tg) tg.onclick = () => { if (C.togli(camp, sc.id, t)) { salvaCamp(); inventario(sc.id, `${C.NOMI_TIPI[t]} nei bagagli.`); } };
     });
   }; });
   f.querySelectorAll('[data-b]').forEach((x) => { x.onclick = () => {
@@ -228,7 +252,9 @@ function reclute(avviso = '') {
   f.querySelector('[data-ok]').onclick = () => accampamento();
   const scheda = (i) => {
     const d = v[i], no = C.noIngaggio(camp, i), x = f.querySelector(`[data-r="${i}"]`), u = new RG.Uomo(`offerta_${i}`, 0, [0, 0], d);
-    f.querySelectorAll('[data-r]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.querySelector('span').insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per ingaggiarlo</em>');
+    f.querySelectorAll('[data-r]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta');
+    x.querySelector('span').insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per ingaggiarlo</em>');
     const roba = [RG.DATI.armi[d.arma].nome, d.corpo && P.corpi[d.corpo].nome, d.elmo && P.elmi[d.elmo].nome, d.scudo && P.scudi[d.scudo].nome].filter(Boolean).join(' · ');
     const righe = [['Vita', d.vita], ['Mischia', d.mischia], ['Tiro', d.tiro], ['Difesa', d.difesa], ['Iniziativa', d.iniziativa], ['Coraggio', d.coraggio], ['Fatica', d.fatica], ['Corazza', `${u.corpoMax + u.testaMax}`]];
     f.querySelector('[data-scheda]').innerHTML = `<div class="proposta recluta"><div class="testata uomo"><i></i><div><h3>${html(d.nome)}, ${html((M[d.mestiere]?.nome || '').toLowerCase())}</h3><p class="spento">Livello ${d.livello} · ingaggio ${d.costo} fiorini · paga ${C.paga(d)} al giorno</p><p class="spento">${html(roba)}</p></div></div><div class="bollettino due">${righe.map(([k, w]) => `<div><span>${k}</span><b>${w}</b></div>`).join('')}</div></div>`;
@@ -238,7 +264,10 @@ function reclute(avviso = '') {
     const i = +x.dataset.r, u = new RG.Uomo(`offerta_${i}`, 0, [0, 0], v[i]); x.firstChild.append(D.ritratto(u, u, 120));
     x.onclick = () => {
       if (!x.classList.contains('scelta')) { scheda(i); return; }
-      const sc = C.ingaggia(camp, i); if (!sc) return; salvaCamp(); reclute(`${sc.nome} si unisce alla compagnia.${camp.uomini.length > posti() ? ` In battaglia scendono ${posti()} uomini: chi resta indietro si sceglie nella scheda di ciascuno.` : ''}`);
+      const sc = C.ingaggia(camp, i);
+      if (!sc) return;
+      salvaCamp();
+      reclute(`${sc.nome} si unisce alla compagnia.${camp.uomini.length > posti() ? ` In battaglia scendono ${posti()} uomini: chi resta indietro si sceglie nella scheda di ciascuno.` : ''}`);
     };
   });
 }
@@ -270,6 +299,8 @@ function uomo(sc) {
   // primo tocco: anteprima; secondo tocco sulla stessa proposta: conferma
   f.querySelectorAll('[data-p]').forEach((x) => { x.onclick = () => {
     if (x.classList.contains('scelta')) { C.scegliProposta(camp, sc.id, +x.dataset.p); salvaCamp(); uomo(sc); return; }
-    f.querySelectorAll('[data-p]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per scegliere</em>');
+    f.querySelectorAll('[data-p]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta');
+    x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per scegliere</em>');
   }; });
 }

@@ -28,7 +28,9 @@ npx serve .            # oppure: python -m http.server 8000
 | `js/regole.js` | Regole e IA nemica, senza grafica |
 | `js/compagnia.js` | La compagnia tra le battaglie: giornate, viaggi, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
-| `js/gioco.js` | Tocchi, animazioni, pannelli |
+| `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco |
+| `js/accampamento.js` | La compagnia tra le battaglie: accampamento, mercato, inventario, reclute, scheda dell'uomo |
+| `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
 | `test/regole.mjs` | Controlli automatici e simulazioni |
 
