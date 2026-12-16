@@ -706,5 +706,26 @@
   "−{}% danni": "−{}% danno",
   "{}, {} punti": "{}, {} punti",
   "{} punti": "{} punti"
+ },
+ "segni e scheda": {
+  "Campo di battaglia": "Lo campo della battaglia",
+  "Ordine dei turni": "Ordine delle volte",
+  "Uomo selezionato": "Uomo eletto",
+  "Scheda di {}": "Ragione di {}",
+  "Giorno": "Dì",
+  "Paga al giorno": "Paga lo dì",
+  "Armatura": "Armadura",
+  "Morale": "Animo",
+  "Chiudi": "Serra",
+  "ogni giorno se ne mangiano {}": "ogni dì se ne mangiano {}",
+  "{} uomini su {}": "{} uomini sopra {}",
+  "ingaggio": "condotta",
+  "Della compagnia": "Della compagnia",
+  "Nemico": "Nimico",
+  "Equipaggiamento": "Fornimenti",
+  "Balestra scarica": "Balestro scarco",
+  "Scudo rotto": "Scudo rotto",
+  "tenuta {}/{}": "tenuta {}/{}",
+  "In questa battaglia: colpi a segno {}, mancati {}, nemici abbattuti {}, colpi parati {}.": "In questa battaglia: colpi andati a segno {}, falliti {}, nimici abbattuti {}, colpi riparati {}."
  }
 }

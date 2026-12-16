@@ -54,10 +54,11 @@ function una(s, prof) {
   const c = modello(s, prof, 'corti'); if (c !== null) return c;
   // un pezzo che comincia col punto in mezzo (dopo un nome in grassetto): il resto a parte
   if (s.startsWith('· ')) return '· ' + una(s.slice(2), prof);
+  if (s.endsWith(' ·')) return una(s.slice(0, -2), prof) + ' ·';
   // tra parentesi: dentro si traduce a parte
   const p = s.match(/^\((.+)\)([.,;:]?)$/); if (p) return `(${una(p[1], prof)})${p[2]}`;
   // scritta in minuscolo (un nome dei dati messo dentro una frase): si prova con la maiuscola
-  if (/^[a-zà-ù]/.test(s)) { const m = s[0].toUpperCase() + s.slice(1), t = una(m, 9); if (t !== m) return t[0].toLowerCase() + t.slice(1); }
+  if (/^[a-zà-ù]/.test(s)) { const m = s[0].toUpperCase() + s.slice(1), t = una(m, prof + 1); if (t !== m) return t[0].toLowerCase() + t.slice(1); }
   // per ultimo, pezzo per pezzo tra le virgole o i due punti (Gherardo, guardia del comune)
   for (const sep of [', ', ': ']) { const v = s.split(sep); if (v.length > 1) { const t = v.map((x) => una(x, prof)).join(sep); if (t !== s) return t; } }
   if (prof === 0 && /[a-zà-ù]{3}/i.test(s)) mancanti.add(s); // i pezzi dentro un modello (nomi, numeri) non contano

@@ -266,3 +266,24 @@ button.chiudi:hover { color: var(--testo) }
   .cartellini.dx .cartellino { grid-template-columns: minmax(0, 1fr) 34px; padding: 3px 3px 3px 5px }
   .cartellino b { font-size: 12px; line-height: 14px }
 }
+
+/* segni al posto delle parole: un'icona per ogni valore */
+.segno { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: none; color: var(--spento) }
+.s-vita { color: var(--rosso) } .s-corpo, .s-testa { color: var(--acciaio) } .s-fatica { color: var(--azzurro) } .s-azioni, .s-fiorini, .s-paga, .s-fama { color: var(--oro) } .s-viveri { color: #d3a467 } .s-danni { color: #ff7a5c }
+.riga { grid-template-columns: 15px 1fr 46px } .riga .segno { width: 14px; height: 14px }
+.riga.cifre { grid-template-columns: minmax(0, 1fr) repeat(3, auto auto); gap: 3px } .riga.cifre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px } .riga.cifre b { text-align: left; margin-right: 4px }
+.conto .segno { margin-right: 3px }
+/* il pannello in basso apre la scheda intera dell'uomo */
+#scheda { position: relative; cursor: pointer }
+#scheda .apri { position: absolute; top: 5px; right: 6px; width: 15px; height: 15px; border: 1px solid var(--filo2); border-radius: 50%; font: italic 700 11px/13px Georgia, serif; text-align: center; color: var(--spento) }
+#scheda h2 { padding-right: 18px }
+.uomo i.loro { background: #7a3626 }
+.foglio .bollettino span .segno { margin-right: 4px }
+.stati { display: flex; flex-wrap: wrap; gap: 6px } .stati span { padding: 2px 8px; border: 1px solid var(--filo2); border-radius: 10px; font-size: 13px; color: var(--oro) }
+.pezzi-campo { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
+.pezzi-campo > div { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px; background: #262d31; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--filo) }
+.pezzi-campo i { display: grid; place-items: center; aspect-ratio: 1; background: #2f383d; border-radius: 4px } .pezzi-campo i canvas { width: 88%; height: 88% }
+.pezzi-campo b { display: block; font-size: 14px; line-height: 16px } .pezzi-campo small { display: block; font-size: 12px; line-height: 15px; color: var(--spento) }
+.abil-campo { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px }
+.abil-campo > div { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; align-items: center; padding: 4px 8px; background: #262d31; border-radius: 4px; font-size: 13px }
+.abil-campo .ico { width: 22px; height: 22px } .abil-campo small { color: var(--oro); font-weight: 700 }
