@@ -24,6 +24,8 @@ export function lingua(diz) {
   giro(diz); modelli.sort((a, b) => b.peso - a.peso); // prima i modelli che dicono di piu'
 }
 /** Se si parla l'italiano antico. */
+/** La tipografia di ogni testo che va sullo schermo, in tutte e due le lingue: l'apostrofo curvo (d’acqua, po’) e il trattino lungo tra due numeri (32–42). */
+export const tipografia = (s) => (typeof s === 'string' ? s.replace(/(\p{L})'/gu, '$1’').replace(/(\d)-(\d)/g, '$1–$2') : s);
 export const antico = () => esatte.size > 0 || modelli.length > 0;
 
 /** La frase nella lingua scelta. Gli spazi all'inizio e alla fine restano com'erano. */

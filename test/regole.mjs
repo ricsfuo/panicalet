@@ -270,6 +270,7 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(voci.every(([k, v]) => k === '_nota' || (indici(v).length ? indici(v).every((i) => i >= 1 && i <= conta(k)) && conta(v) === 0 : conta(v) === conta(k))), 'ogni frase antica usa tanti pezzi quanti la sua frase di oggi');
   ok(voci.every(([k]) => /[A-Za-zÀ-ÿ]/.test(k.replace(/\{\}/g, ''))), 'nessuna voce fatta solo di pezzi che cambiano (prenderebbe ogni testo)');
   ok(T.traduci('Mercato') === 'Mercato' && !T.antico(), 'senza dizionario resta l’italiano di oggi');
+  ok(T.tipografia("Fiasca d'acquavite, un po' di danni 32-42") === 'Fiasca d’acquavite, un po’ di danni 32–42' && T.tipografia('-5 e «sì»') === '-5 e «sì»', 'la tipografia: apostrofi curvi e trattini tra i numeri');
   T.lingua(A);
   ok(T.antico() && T.traduci('Mercato') === A.accampamento.Mercato && T.traduci('  Mercato ') === `  ${A.accampamento.Mercato} `, 'una frase esatta, con gli spazi attorno');
   ok(T.traduci('Giorno 7 · 63 fiorini · viveri 20') === 'Dì 7 · 63 fiorini · vittuaglia 20', 'un modello con i pezzi che cambiano');
@@ -283,6 +284,15 @@ console.log(`${n} controlli, ${no} falliti`);
   T.mancanti.clear(); ev.forEach((x) => T.traduci(x.replace(/\{\w+\}/g, 'Duccio'))); ok(!T.mancanti.size, 'ogni testo degli incontri ha la sua frase antica' + (T.mancanti.size ? ': ' + [...T.mancanti][0] : ''));
   ok(T.traduci('livello 3') === 'grado 3' && T.traduci('5 uomini su 8 · ') === '5 uomini sopra 8 · ', 'in minuscolo anche coi modelli, e col punto in mezzo in fondo');
   T.lingua(null); ok(T.traduci('Mercato') === 'Mercato', 'si torna all’italiano di oggi');
+}
+{ // il nome della compagnia
+  const s = C.nuova('normale', '', 7, '  Compagnia   del   Picchio  ');
+  ok(s.nome === 'Compagnia del Picchio' && s.registro[0] === `Giorno 1: a ${DATI.mondo.citta[DATI.mondo.partenza].nome} nasce la Compagnia del Picchio.` && C.nuova('normale', '', 7, 'I Lupi').registro[0].endsWith('nasce la compagnia «I Lupi».'), 'il nome scelto, con gli spazi in ordine, e nel diario');
+  ok(DATI.compagnia.nomi.includes(C.nuova('normale', '', 7).nome) && C.nomeACaso(0) === DATI.compagnia.nomi[0] && C.nomeACaso(0.9999) === DATI.compagnia.nomi.at(-1), 'senza nome se ne prende uno dell’elenco');
+  ok(!C.rinomina(s, '   ') && s.nome === 'Compagnia del Picchio' && C.rinomina(s, 'x'.repeat(80)) && s.nome.length === C.NOME_MAX, 'rinominare: mai vuoto, mai troppo lungo');
+  const vecchio = JSON.parse(C.salva(C.nuova('normale', '', 9))); delete vecchio.nome; vecchio.versione = 6;
+  const letto = C.carica(JSON.stringify(vecchio)); ok(letto.versione === C.VERSIONE && DATI.compagnia.nomi.includes(letto.nome), 'un salvataggio senza nome ne riceve uno');
+  ok(C.carica(C.salva(s)).nome === s.nome, 'il nome resta dopo salvataggio e caricamento');
 }
 { // i segni al posto delle parole: ogni icona ha il suo disegno, e il suo nome anche in antico
   const sch = fs.readFileSync(qui + '/js/schermi.js', 'utf8'), segni = [...sch.match(/export const SEGNI = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]);
