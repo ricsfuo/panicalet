@@ -3,7 +3,8 @@ import * as RG from './regole.js';
 import * as D from './disegno.js';
 import * as C from './compagnia.js';
 const { K, uguali, IA, Battaglia } = RG;
-import { $, html, ico, ricordo, foglio, mappe } from './schermi.js';
+import * as T from './testi.js';
+import { $, html, ico, ricordo, foglio, mappe, LINGUE, linguaScelta, cambiaLingua } from './schermi.js';
 import { camp, salvaCamp, caricaSalvato, compagnia, resoconto } from './accampamento.js';
 /** Se la battaglia in corso e' quella della compagnia (se no e' una battaglia veloce). */
 let campagna = false;
@@ -34,7 +35,7 @@ function giro(ora) {
 }
 function scrivi(u, testo, colore, grande = false) {
   const v = vista.get(u), n = scritte.filter((s) => s.u === u && performance.now() - s.t0 < 500).length;
-  scritte.push({ u, testo, colore, grande, x: v.x, y: v.y - 62 - n * 15, t0: performance.now(), ms: durata(1250) }); sporco = true;
+  scritte.push({ u, testo: T.traduci(testo), colore, grande, x: v.x, y: v.y - 62 - n * 15, t0: performance.now(), ms: durata(1250) }); sporco = true;
 }
 
 // ---------------------------------------------------------------- inquadratura
@@ -354,13 +355,14 @@ function impostazioni(poi) {
   const f = foglio(`${poi ? '<h2>Impostazioni</h2>' : `<div class="testata"><h2>Compagnia di ventura</h2>${schede('imp')}</div>`}
     <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div>
     <div data-eroi><h3>Il tuo eroe</h3><p class="spento" data-detto></p><div class="scelte eroi">${ids.map((id) => `<button data-e="${id}"><i></i><span>${html(RG.DATI.unita[id].nome.split(' ')[0])}</span><small>${html(RG.DATI.armi[RG.DATI.unita[id].arma].nome.split(' ')[0])}</small></button>`).join('')}</div></div>
+    <h3>Lingua</h3><div class="scelte due">${Object.entries(LINGUE).map(([k, n]) => `<button data-l="${k}">${n}</button>`).join('')}</div>
     <div class="coda"><h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
     <button class="oro grande" data-ok>${poi ? 'Fatto' : 'Alle armi'}</button></div>`);
   const segna = () => {
     const s = (q, si) => f.querySelectorAll(q).forEach((x) => { x.className = si(x) ? 'scelta' : ''; x.setAttribute('aria-pressed', si(x)); });
     s('[data-c]', (x) => (x.dataset.c === 'eroe') === solo);
     s('[data-e]', (x) => x.dataset.e === eroe);
-    s('[data-v]', (x) => (x.dataset.v === '1') === veloce);
+    s('[data-v]', (x) => (x.dataset.v === '1') === veloce); s('[data-l]', (x) => x.dataset.l === linguaScelta());
     f.querySelector('[data-eroi]').hidden = !solo;
     const d = RG.DATI.unita[eroe];
     f.querySelector('[data-detto]').textContent = `Muovi ${d.nome}. Gli altri quattro li guida il computer.`;
@@ -369,6 +371,7 @@ function impostazioni(poi) {
   const fisso = poi && campagna && camp; // in battaglia con la compagnia l'eroe e' quello scelto alla fondazione
   f.querySelectorAll('[data-e]').forEach((x) => { const u = new RG.Uomo(x.dataset.e, 0, [0, 0]); x.firstChild.append(D.ritratto(u, u, 120)); x.onclick = () => { eroe = x.dataset.e; ricordo.scrivi('eroe', eroe); segna(); }; });
   f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => { solo = x.dataset.c === 'eroe'; ricordo.scrivi('comando', x.dataset.c); segna(); }; });
+  f.querySelectorAll('[data-l]').forEach((x) => { x.onclick = () => { cambiaLingua(x.dataset.l); segna(); }; });
   f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => { veloce = x.dataset.v === '1'; ricordo.scrivi('veloce', x.dataset.v); segna(); }; });
   if (!poi) legaSchede(f); f.querySelector('[data-ok]').onclick = poi || battagliaVeloce; segna();
 }
@@ -451,10 +454,11 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni'];
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'antico'];
     RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
+    if (linguaScelta() === 'antico') cambiaLingua('antico');
     const rotto = caricaSalvato();
     requestAnimationFrame(giro); if (rotto || ricordo.leggi('scheda', 'comp') !== 'campo') compagnia(rotto); else inizio();
   } catch (e) { foglio(`<h2>Non parte</h2><p>${html(e.message)}</p><p class="spento">Ricarica la pagina. Se il gioco è sul tuo computer, va aperto da un server locale: vedi il README.</p>`, true);
@@ -462,4 +466,4 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 })();
 if (!globalThis.PACCO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* senza, il gioco funziona solo in linea */ });
 // per le prove automatiche
-window.__cdv = { RG, get scelta() { return scelta; }, get b() { return b; }, get occupato() { return occupato; }, get solo() { return solo; }, get vista() { return vista; }, mio, punto: (c) => alSchermo(...D.centro(c, b.cas(c).alt)), veloce: () => { veloce = true; } };
+window.__cdv = { RG, T, get scelta() { return scelta; }, get b() { return b; }, get occupato() { return occupato; }, get solo() { return solo; }, get vista() { return vista; }, mio, punto: (c) => alSchermo(...D.centro(c, b.cas(c).alt)), veloce: () => { veloce = true; } };
