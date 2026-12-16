@@ -4,7 +4,7 @@ import * as D from './disegno.js';
 import * as C from './compagnia.js';
 const { K, uguali, IA, Battaglia } = RG;
 import * as T from './testi.js';
-import { $, html, ico, ricordo, foglio, mappe, LINGUE, linguaScelta, cambiaLingua } from './schermi.js';
+import { $, html, ico, segno, SEGNI, ricordo, foglio, mappe, LINGUE, linguaScelta, cambiaLingua } from './schermi.js';
 import { camp, salvaCamp, caricaSalvato, compagnia, resoconto } from './accampamento.js';
 /** Se la battaglia in corso e' quella della compagnia (se no e' una battaglia veloce). */
 let campagna = false;
@@ -306,13 +306,41 @@ function titolo() {
   const o = $('#ordine');
   o.replaceChildren(...b.ordine.filter((x) => x.inCampo).map((x, i) => { const t = document.createElement('button'); t.className = (x.squadra ? 'loro' : '') + (i ? '' : ' ora') + (eEroe(x) ? ' eroe' : ''); t.setAttribute('aria-label', x.nome); t.append(D.ritratto(x, vista.get(x), i ? 96 : 120)); t.onclick = () => { guardato = x; pannelli(); inquadra(x); }; return t; }));
 }
-const barra = (n, v, m, c) => `<div class="riga"><span>${n}</span><i style="--v:${(100 * Math.max(0, v)) / Math.max(1, m)}%;--c:${c}"></i><b>${Math.max(0, v)}/${m}</b></div>`;
+const barra = (k, v, m, c) => `<div class="riga">${segno(k)}<i style="--v:${(100 * Math.max(0, v)) / Math.max(1, m)}%;--c:${c}"></i><b>${Math.max(0, v)}/${m}</b></div>`;
+/** In una riga i numeri che contano di un uomo: colpo, difesa, coraggio, ognuno col suo segno. */
+const cifreUomo = (u) => `${segno(u.daTiro ? 'tiro' : 'mischia')}<b>${u.daTiro ? u.tiroOra : u.mischiaOra}</b>${segno('difesa')}<b>${u.difesaTotale}</b>${segno('coraggio')}<b>${Math.round(u.coraggio * u.effetto)}</b>`;
 function schedaAggiorna() {
   const u = guardato || b.attivo, v = vista.get(u), s = $('#scheda');
   s.className = 'riquadro';
   const pa = u === b.attivo ? u.pa : 0, uso = u === b.attivo && ante ? ante.pa || 0 : 0;
-  s.innerHTML = `<div class="foto ${u.squadra ? 'loro' : ''}"></div><div class="dati"><h2>${html(u.nome)}<small style="color:${D.COL_MORALE[v.morale]}">${RG.DATI.morale.livelli[v.morale].nome}</small></h2>${barra('Vita', v.vita, u.vitaMax, 'var(--rosso)')}${barra('Corpo', v.corpo, u.corpoMax, 'var(--acciaio)')}${barra('Testa', v.testa, u.testaMax, 'var(--acciaio)')}${barra('Fatica', u.fatica, u.faticaMax, 'var(--azzurro)')}${u === b.attivo ? `<div class="riga"><span>Azioni</span><div class="punti" aria-label="${pa} punti azione">${Array.from({ length: RG.PA_MAX }, (_, i) => `<em class="${i < pa - uso ? 'si' : i < pa ? 'uso' : ''}"></em>`).join('')}</div></div>` : `<div class="riga" style="grid-template-columns:1fr"><span>${html(u.arma.nome)}. ${u.daTiro ? `Tiro ${u.tiroOra}` : `Mischia ${u.mischiaOra}`}, difesa ${u.difesaTotale}, coraggio ${Math.round(u.coraggio * u.effetto)}</span></div>`}</div>`;
+  s.innerHTML = `<div class="foto ${u.squadra ? 'loro' : ''}"></div><div class="dati"><h2>${html(u.nome)}<small style="color:${D.COL_MORALE[v.morale]}">${RG.DATI.morale.livelli[v.morale].nome}</small></h2>${barra('vita', v.vita, u.vitaMax, 'var(--rosso)')}${barra('corpo', v.corpo, u.corpoMax, 'var(--acciaio)')}${barra('testa', v.testa, u.testaMax, 'var(--acciaio)')}${barra('fatica', u.fatica, u.faticaMax, 'var(--azzurro)')}${u === b.attivo ? `<div class="riga">${segno('azioni')}<div class="punti" aria-label="${pa} punti azione">${Array.from({ length: RG.PA_MAX }, (_, i) => `<em class="${i < pa - uso ? 'si' : i < pa ? 'uso' : ''}"></em>`).join('')}</div></div>` : `<div class="riga cifre"><span>${html(u.arma.nome)}</span>${cifreUomo(u)}</div>`}</div><span class="apri" aria-hidden="true">i</span>`;
   s.firstChild.append(D.ritratto(u, v, 200));
+  s.setAttribute('aria-label', `Scheda di ${u.nome}`);
+  s.onclick = () => infoUomo(u);
+}
+/** Tutto di un uomo in battaglia, in un foglio: si apre toccando il pannello, e intanto la battaglia aspetta. */
+function infoUomo(u) {
+  if (!b || b.vincitore >= 0 || inMenu) return; inMenu = true; nota();
+  const v = vista.get(u), M = RG.DATI.morale.livelli[v.morale], d = u.d;
+  const riga = (k, w, nome = SEGNI[k]) => `<div><span>${segno(k, nome)} ${nome}</span><b>${w}</b></div>`;
+  const base = (ora, prima) => (ora !== prima ? `${ora} <small class="${ora > prima ? 'bene' : 'male'}">(${prima})</small>` : `${ora}`);
+  const pezzi = [['arma', u.armaId], ['corpo', d.corpo], ['elmo', d.elmo], ['scudo', d.scudo], ['pozione', u.pozione]].map(([t, id]) => [t, id, C.pezzo(t, id)]).filter(([, , x]) => x);
+  const valore = (t, x) => (t === 'arma' ? `${segno('danni')}${x.danno[0]}-${x.danno[1]}${x.due_mani ? ' · due mani' : ''}` : t === 'scudo' ? `${segno('difesa')}${x.difesa} · tenuta ${Math.max(0, u.scudo)}/${u.scudoMax}` : t === 'pozione' ? html(x.descr) : `${segno(t === 'elmo' ? 'testa' : 'corpo', 'Armatura')}${x.armatura}`);
+  const stati = [u.stordito && 'Stordito', u.scudoAlto && 'Scudo alto', u.muro && 'Muro di lance', u.daTiro && (u.carica ? 'Balestra carica' : 'Balestra scarica'), u.atteso && 'Attende', u.scudoMax && u.scudo <= 0 && 'Scudo rotto'].filter(Boolean);
+  const abil = u.abilita().map((id) => (id === 'bevi' ? { ...RG.DATI.abilita[id], nome: RG.DATI.pozioni[u.pozione].breve } : RG.DATI.abilita[id]));
+  const talenti = (d.talenti || []).map(C.talento).filter(Boolean), F = u.fatti;
+  const f = foglio(`<div class="testata uomo"><i class="ritr ${u.squadra ? 'loro' : ''}"></i><div><h2>${html(u.nome)}</h2><p class="spento">${u.squadra ? 'Nemico' : eEroe(u) ? 'Il tuo eroe' : 'Della compagnia'} · livello ${u.livello || 1}</p><p>${segno('morale')} <b style="color:${D.COL_MORALE[v.morale]}">${html(M.nome)}</b></p></div><button data-ok>Indietro</button></div>
+    <div class="colonne"><div class="bollettino">${riga('vita', `${Math.max(0, v.vita)}/${u.vitaMax}`)}${riga('corpo', `${Math.max(0, v.corpo)}/${u.corpoMax}`)}${riga('testa', `${Math.max(0, v.testa)}/${u.testaMax}`)}${riga('fatica', `${u.fatica}/${u.faticaMax}`)}</div>
+    <div class="bollettino">${riga('mischia', base(u.mischiaOra, u.mischia))}${riga('tiro', base(u.tiroOra, u.tiro))}${riga('difesa', base(u.difesaTotale, u.difesa))}${riga('iniziativa', base(Math.round(u.prontezza), u.iniziativa))}${riga('coraggio', base(Math.round(u.coraggio * u.effetto), u.coraggio))}</div></div>
+    ${stati.length ? `<p class="stati">${stati.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
+    <h3>Equipaggiamento</h3><div class="pezzi-campo">${pezzi.map(([t, id, x]) => `<div><i data-pz="${t}:${id}"></i><span><b>${html(x.nome)}</b><small>${valore(t, x)}</small></span></div>`).join('')}</div>
+    <h3>Azioni</h3><div class="abil-campo">${abil.map((a) => `<div>${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small></div>`).join('')}</div>
+    ${talenti.length ? `<p class="spento">Talenti: ${talenti.map((x) => `<b>${html(x.nome)}</b> (${html(C.descrivi(x.effetto))})`).join(', ')}.</p>` : ''}
+    <p class="spento">In questa battaglia: colpi a segno ${F.colpi}, mancati ${F.mancati}, nemici abbattuti ${F.uccisi}, colpi parati ${F.parate}.</p>`);
+  f.querySelector('.ritr').append(D.ritratto(u, v, 200));
+  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); x.append(D.pezzo(t, id, 120)); });
+  // l'anteprima di prima (mossa o colpo) si e' persa con la nota: si ricomincia la scelta
+  f.querySelector('[data-ok]').onclick = () => { chiudi(); togli(); pannelli(); };
 }
 function azioni() {
   const z = $('#azioni'), u = b.attivo, libero_ = !occupato; if (!mio(u)) { z.replaceChildren(); return; }

@@ -38,6 +38,7 @@ npx serve .            # oppure: python -m http.server 8000
 
 ## Cambiare il gioco
 
+- **Un segno nuovo** (le icone al posto delle parole: vita, fiorini, viveri...): disegnalo in `grafica/icone/<nome>.svg`, bianco su trasparente in un quadrato di 128, e aggiungi il nome a `SEGNI` in `js/schermi.js`. Nelle schermate si scrive `segno('nome')`. Poi `node strumenti/elenco.mjs`.
 - **Una frase nuova:** scrivila nel codice o nei dati in italiano di oggi, poi aggiungi in `dati/antico.json` la versione antica. Con l'italiano antico scelto, `__cdv.T.mancanti` nella console elenca le frasi che non trova.
 - **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.

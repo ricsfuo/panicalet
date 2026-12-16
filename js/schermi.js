@@ -6,6 +6,9 @@ import * as T from './testi.js';
 export const $ = (s) => document.querySelector(s);
 export const html = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const ico = (n) => `<span class="ico" style="--i:url(${D.icona(n)})"></span>`;
+/** I segni al posto delle parole: un'icona per ogni valore di un uomo. Il nome resta per chi legge con la voce e nel suggerimento. */
+export const SEGNI = { vita: 'Vita', corpo: 'Corpo', testa: 'Testa', fatica: 'Fatica', azioni: 'Azioni', morale: 'Morale', mischia: 'Mischia', tiro: 'Tiro', difesa: 'Difesa', iniziativa: 'Iniziativa', coraggio: 'Coraggio', danni: 'Danni', giorno: 'Giorno', fiorini: 'Fiorini', viveri: 'Viveri', paga: 'Paga al giorno', fama: 'Fama', bagagli: 'Bagagli' };
+export const segno = (k, nome = SEGNI[k]) => `<span class="ico segno s-${k}" role="img" aria-label="${nome}" title="${nome}" style="--i:url(${D.icona(k + '.svg')})"></span>`;
 /** Quello che resta nel browser tra una visita e l'altra (le chiavi cominciano per cdv-). */
 export const ricordo = { leggi(k, v) { try { return localStorage.getItem('cdv-' + k) ?? v; } catch { return v; } }, scrivi(k, v) { try { localStorage.setItem('cdv-' + k, v); return true; } catch { return false; } }, togli(k) { try { localStorage.removeItem('cdv-' + k); } catch { /* niente */ } } };
 /** Un foglio sopra il campo: menu, accampamento, resoconti. Restituisce la sezione, per collegarne i tasti. */
@@ -29,12 +32,20 @@ function voltaTesto(n) {
   if (daSaltare(n)) return; const r = tenuti.get(n); if (r && n.data === r.tradotto) return;
   const o = n.data, t = T.traduci(o); tenuti.set(n, { originale: o, tradotto: t }); if (t !== o) n.data = t;
 }
+// anche i nomi che non si vedono (suggerimenti e voce): title e aria-label
+const ATTR = ['title', 'aria-label'], tenutiAttr = new WeakMap();
+function voltaAttr(el) {
+  const r = tenutiAttr.get(el) || {};
+  for (const a of ATTR) { const v = el.getAttribute(a); if (v === null || v === r[a]?.tradotto) continue; const t = T.traduci(v); r[a] = { originale: v, tradotto: t }; if (t !== v) el.setAttribute(a, t); }
+  tenutiAttr.set(el, r);
+}
+const conAttr = (el) => [...(el.matches?.('[title],[aria-label]') ? [el] : []), ...el.querySelectorAll('[title],[aria-label]')];
 const testiSotto = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), v = []; for (let n; (n = w.nextNode());) v.push(n); return v; };
 new MutationObserver((lista) => {
   if (!T.antico()) return;
   for (const m of lista) {
     if (m.type === 'characterData') voltaTesto(m.target);
-    else for (const n of m.addedNodes) if (n.nodeType === 3) voltaTesto(n); else if (n.nodeType === 1) testiSotto(n).forEach(voltaTesto);
+    else for (const n of m.addedNodes) if (n.nodeType === 3) voltaTesto(n); else if (n.nodeType === 1) { testiSotto(n).forEach(voltaTesto); conAttr(n).forEach(voltaAttr); }
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 /** Le lingue che si possono scegliere. */
@@ -47,5 +58,9 @@ export function cambiaLingua(l) {
   for (const n of testiSotto(document.body)) {
     if (l === 'antico') voltaTesto(n);
     else { const r = tenuti.get(n); if (r && n.data === r.tradotto) n.data = r.originale; tenuti.delete(n); }
+  }
+  for (const el of conAttr(document.body)) {
+    if (l === 'antico') voltaAttr(el);
+    else { const r = tenutiAttr.get(el) || {}; for (const a of ATTR) if (r[a] && el.getAttribute(a) === r[a].tradotto) el.setAttribute(a, r[a].originale); tenutiAttr.delete(el); }
   }
 }

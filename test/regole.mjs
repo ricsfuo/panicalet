@@ -281,7 +281,14 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(Object.values(DATI.abilita).every((a) => T.traduci(a.nome) !== a.nome || a.nome === T.traduci(a.nome)) && Object.values(DATI.eventi).length, 'i nomi delle abilita’ passano dal dizionario');
   const ev = []; const g2 = (o) => { for (const v of Object.values(o)) if (typeof v === 'string') { if (/\s/.test(v) && /[a-zà-ù]/.test(v)) ev.push(v); } else if (v && typeof v === 'object') g2(v); }; g2(DATI.eventi);
   T.mancanti.clear(); ev.forEach((x) => T.traduci(x.replace(/\{\w+\}/g, 'Duccio'))); ok(!T.mancanti.size, 'ogni testo degli incontri ha la sua frase antica' + (T.mancanti.size ? ': ' + [...T.mancanti][0] : ''));
+  ok(T.traduci('livello 3') === 'grado 3' && T.traduci('5 uomini su 8 · ') === '5 uomini sopra 8 · ', 'in minuscolo anche coi modelli, e col punto in mezzo in fondo');
   T.lingua(null); ok(T.traduci('Mercato') === 'Mercato', 'si torna all’italiano di oggi');
+}
+{ // i segni al posto delle parole: ogni icona ha il suo disegno, e il suo nome anche in antico
+  const sch = fs.readFileSync(qui + '/js/schermi.js', 'utf8'), segni = [...sch.match(/export const SEGNI = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]);
+  ok(segni.length >= 18 && segni.every(([k]) => fs.existsSync(`${qui}/grafica/icone/${k}.svg`)), 'ogni segno ha la sua icona disegnata');
+  T.lingua(DATI.antico); T.mancanti.clear(); segni.forEach(([, n]) => T.traduci(n)); T.traduci('Armatura'); T.traduci('Scheda di Lapo');
+  ok(!T.mancanti.size, 'ogni segno ha il nome in antico' + (T.mancanti.size ? ': ' + [...T.mancanti][0] : '')); T.lingua(null);
 }
 { // descrizioni dei pezzi, per vederli ingranditi
   const T = C.TIPI, tutti = (t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]);
