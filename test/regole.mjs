@@ -2,7 +2,7 @@ import fs from 'fs'; import { fileURLToPath } from 'url'; import path from 'path
 import * as R from '../js/regole.js';
 import * as C from '../js/compagnia.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}.webp`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -127,12 +127,66 @@ console.log(`${n} controlli, ${no} falliti`);
   const vecchio = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); vecchio.versione = 2; for (const k of ['viveri', 'pos', 'citta', 'meta', 'contratto', 'offerte', 'evento', 'fame', 'senzaPaga', 'disertori']) delete vecchio[k];
   const nv = C.carica(JSON.stringify(vecchio)); ok(nv.versione === C.VERSIONE && nv.citta === W.partenza && nv.viveri === W.viveri_iniziali && C.offerte(nv).length >= 2, 'salvataggio della versione 2 portato alla 3');
 }
+{ // reclute
+  const RC = DATI.reclute, W = DATI.mondo, posti = Math.max(...mappe.map((m) => DATI.mappe[m].noi.length)), P = DATI.protezioni, STATS = Object.keys(RC.variazione);
+  ok(RC.massimo >= posti && RC.massimo >= DATI.compagnia.fondatori.length, 'il limite di uomini riempie le mappe');
+  ok(RC.volti.every((v) => Object.values(DATI.unita).some((u) => u.volto === v)) && RC.volti.length + DATI.compagnia.fondatori.length >= RC.massimo, 'volti delle reclute: esistono e bastano per una compagnia piena');
+  ok(new Set(RC.nomi).size === RC.nomi.length && RC.nomi.length >= RC.massimo * 2 && RC.nomi.every((x) => !Object.values(DATI.unita).some((u) => u.nome.split(' ')[0] === x.split(' ')[0])), 'nomi delle reclute: unici e diversi da quelli dei fondatori');
+  for (const [k, m] of Object.entries(RC.mestieri)) ok(m.nome && m.peso > 0 && m.costo > 0 && m.livello[0] >= 1 && m.livello[0] <= m.livello[1] && STATS.every((x) => Number.isFinite(m[x])) && m.armi.every((a) => DATI.armi[a]) && m.corpi.every((c) => P.corpi[c]) && m.elmi.every((e) => !e || P.elmi[e]) && m.scudi.every((x) => !x || P.scudi[x]), 'mestiere ' + k);
+  const s = C.nuova('normale', 'lapo', 31), v = [...C.reclute(s)], volti = new Set(s.uomini.map((u) => u.volto)), nomi = new Set(s.uomini.map((u) => u.nome.split(' ')[0]));
+  ok(v.length >= RC.in_citta[0] && v.length <= RC.in_citta[1], `in citta’ ci sono reclute (${v.length})`);
+  let buone = true, giri = 0;
+  for (let i = 1; i <= 300; i++) { // tante citta' e tanti giorni: niente doppioni, valori nei limiti, armi a due mani senza scudo
+    const t = C.nuova(['facile', 'normale', 'dura'][i % 3], 'lapo', i); t.giorno = 1 + (i % 40); for (let j = 0; j < i % 3 && t.uomini.length < RC.massimo; j++) { t.fiorini = 1000; C.ingaggia(t, 0); }
+    t.citta = Object.keys(W.citta)[i % 10]; t.reclute = null; C.giornata(t, 'riposa'); t.evento = null; t.inBattaglia = null; const l = C.reclute(t); giri += l.length;
+    const vv = [...t.uomini, ...l]; if (new Set(vv.map((u) => u.volto)).size !== vv.length || new Set(vv.map((u) => u.nome.split(' ')[0])).size !== vv.length) buone = false;
+    for (const d of l) { const m = RC.mestieri[d.mestiere], su = (d.livello - m.livello[0]) * 5; if (!m || d.livello < m.livello[0] || d.livello > m.livello[1] || STATS.some((x) => d[x] < m[x] - RC.variazione[x] || d[x] > m[x] + RC.variazione[x] + su) || !m.armi.includes(d.arma) || (DATI.armi[d.arma].due_mani && d.scudo) || !(d.costo >= 10) || !RC.volti.includes(d.volto)) buone = false; }
+  }
+  ok(buone && giri > 400, `reclute senza doppioni e nei limiti del mestiere (${giri})`);
+  ok(v.every((d) => !volti.has(d.volto) && !nomi.has(d.nome)), 'reclute diverse dai fondatori');
+  // ingaggio
+  const f0 = s.fiorini, n0 = s.uomini.length, d0 = v[0], g0 = s.giorno; s.fiorini = d0.costo - 1; ok(C.noIngaggio(s, 0) && !C.ingaggia(s, 0) && s.uomini.length === n0, 'senza fiorini non si ingaggia');
+  s.fiorini = f0; const p0 = C.pagaTotale(s), u = C.ingaggia(s, 0);
+  ok(u && s.uomini.length === n0 + 1 && s.uomini.at(-1) === u && s.fiorini === f0 - d0.costo && s.giorno === g0 && C.reclute(s).length === v.length - 1 && !C.reclute(s).includes(d0), 'ingaggio: si paga, si entra in compagnia, l’offerta sparisce, il giorno resta');
+  ok(u.id && new Set(s.uomini.map((x) => x.id)).size === s.uomini.length && u.nome === d0.nome && u.vita === d0.vita && u.arma === d0.arma && !('costo' in u) && u.esperienza === 0 && !u.letto && s.registro[0].includes(u.nome), 'la recluta e’ quella della scheda');
+  ok(C.pagaTotale(s) === p0 + C.paga(u) && C.paga(u) === Math.round(DATI.compagnia.paga.base + DATI.compagnia.paga.per_livello * u.livello) + RC.mestieri[u.mestiere].paga, 'la recluta prende la paga del suo mestiere');
+  ok(JSON.stringify(C.carica(C.salva(s))) === JSON.stringify(s), 'salvataggio con reclute riletto uguale');
+  const b = new R.Battaglia('guado', 3, 'normale', C.schieramento(s, 'guado')); ok(b.vivi(0).length === DATI.mappe.guado.noi.length && b.vivi(0).every((x) => x.id !== u.id), 'con sei uomini ne scendono cinque, il nuovo resta indietro');
+  s.uomini[1].letto = 2; ok(C.schieramento(s, 'guado').some((x) => x.id === u.id), 'la riserva entra se qualcuno e’ a letto'); s.uomini[1].letto = 0;
+  ok(C.riserva(s, 'duccio') && C.schieramento(s, 'guado').some((x) => x.id === u.id) && !C.schieramento(s, 'guado').some((x) => x.id === 'duccio') && !C.riserva(s, 'lapo'), 'chi e’ in riserva resta indietro, l’eroe no');
+  const sch = C.schieramento(s, 'guado').map((x) => x.id); ok(sch.join() === s.uomini.filter((x) => sch.includes(x.id)).map((x) => x.id).join(), 'in campo nell’ordine della compagnia'); C.riserva(s, 'duccio');
+  { const e = C.nuova('normale', 'vanni', 8); for (const id of ['lapo', 'duccio', 'berta', 'ubaldo']) e.uomini.push(e.uomini.splice(e.uomini.findIndex((x) => x.id === id), 1)[0]); e.fiorini = 1000; C.ingaggia(e, 0); C.ingaggia(e, 0);
+    e.uomini.unshift(e.uomini.pop(), e.uomini.pop()); ok(C.schieramento(e, 'poggio').some((x) => x.id === 'vanni') && C.schieramento(e, 'poggio').length === 5, 'l’eroe scende sempre in campo, anche se in fondo alla fila'); }
+  // il limite
+  const t = C.nuova('normale', 'lapo', 4); t.fiorini = 100000; let k = 0; while (t.uomini.length < RC.massimo && k++ < 40) { if (!C.reclute(t).length) { t.giorno += RC.ogni_giorni; t.reclute.giorno = -99; C.giornata(t, 'riposa'); t.evento = null; t.inBattaglia = null; } else C.ingaggia(t, 0); }
+  ok(t.uomini.length === RC.massimo && new Set(t.uomini.map((x) => x.volto)).size === RC.massimo, `compagnia piena, tutti diversi (${t.uomini.length})`);
+  t.reclute.giorno = -99; C.giornata(t, 'riposa'); t.evento = null; t.inBattaglia = null; ok(!C.reclute(t).length || (C.noIngaggio(t, 0).includes('completo') && !C.ingaggia(t, 0)), 'oltre il limite non si ingaggia');
+  ok(new R.Battaglia('poggio', 1, 'normale', C.schieramento(t, 'poggio')).vivi(0).length === DATI.mappe.poggio.noi.length, 'compagnia piena: la mappa si riempie e basta');
+  // fuori citta', rinnovo, determinismo
+  const z = C.nuova('normale', 'lapo', 12), l0 = JSON.stringify(C.reclute(z)); C.giornata(z, 'parti', 'perugia'); z.evento = null; z.inBattaglia = null;
+  ok(!z.citta && !C.reclute(z).length && C.ingaggia(z, 0) === null, 'in cammino niente reclute');
+  while (!z.citta) { C.giornata(z, 'prosegui'); z.evento = null; z.inBattaglia = null; } ok(C.reclute(z).length && z.reclute.citta === 'perugia', 'arrivati in un’altra citta’, altre reclute');
+  const l1 = JSON.stringify(C.reclute(z)); for (let i = 1; i < RC.ogni_giorni && z.giorno - z.reclute.giorno < RC.ogni_giorni - 1; i++) { C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; } ok(JSON.stringify(C.reclute(z)) === l1, 'per qualche giorno restano le stesse');
+  C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; ok(z.reclute.giorno === z.giorno && JSON.stringify(C.reclute(z)) !== l1, 'poi cambiano');
+  ok(JSON.stringify(C.reclute(C.nuova('normale', 'lapo', 12))) === l0, 'stessa compagnia, stesse reclute');
+  { const a = C.nuova('dura', 'lapo', 77), b2 = C.nuova('dura', 'lapo', 77); C.ingaggia(b2, 0); b2.fiorini = a.fiorini; b2.uomini.pop(); b2.registro = a.registro; b2.reclutati = 0; b2.reclute = a.reclute; ok(JSON.stringify(a) === JSON.stringify(b2), 'ingaggiare non fa avanzare il dado della compagnia'); }
+  // salvataggi vecchi e rovinati
+  const vecchio = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); vecchio.versione = 3; delete vecchio.reclute; delete vecchio.reclutati;
+  const nv = C.carica(JSON.stringify(vecchio)); ok(nv.versione === C.VERSIONE && C.reclute(nv).length >= RC.in_citta[0] && nv.reclutati === 0 && nv.uomini.every((x) => !x.riserva), 'salvataggio della versione 3 portato alla 4, con le reclute');
+  const v1 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 3))); v1.versione = 1; for (const x of ['viveri', 'pos', 'citta', 'meta', 'contratto', 'offerte', 'evento', 'fame', 'senzaPaga', 'disertori', 'reclute', 'reclutati']) delete v1[x]; for (const x of v1.uomini) { delete x.esperienza; delete x.arti; delete x.talenti; delete x.scelte; }
+  ok(C.carica(JSON.stringify(v1)).versione === C.VERSIONE, 'anche i salvataggi della versione 1 si caricano');
+  const rotto = JSON.parse(C.salva(s)); rotto.reclute.lista.push({ nome: 'Fantasma', arma: 'bombarda' }); rotto.uomini[0].riserva = true; const q = C.carica(JSON.stringify(rotto));
+  ok(q.reclute && q.reclute.lista.every((d) => d.nome !== 'Fantasma') && !q.uomini.find((x) => x.id === q.eroe).riserva, 'reclute rovinate nel salvataggio: si rifanno, non si butta la compagnia');
+  const sm = JSON.parse(C.salva(s)); delete sm.reclute.lista[0]?.mestiere; ok(Number.isFinite(C.paga(C.carica(JSON.stringify(sm)).uomini.at(-1))), 'senza mestiere la paga e’ quella normale');
+}
 console.log(`${n} controlli, ${no} falliti`);
 { // campagne simulate: quaranta giorni giocati dal computer. In citta' compra viveri e prende il primo contratto; poi va dove dice il contratto.
   // Riposa (o va alla locanda) se meno di quattro sono in piedi; caccia se mancano i viveri; agli eventi sceglie la prima risposta possibile.
+  // Ogni difficolta' si gioca due volte con gli stessi semi: senza reclute e con il computer che ingaggia (in citta', se ha meno di cinque uomini,
+  // il migliore che si puo' permettere tenendo da parte 60 fiorini). Le reclute hanno un dado loro: senza ingaggi la campagna e' quella di prima.
   const K = Math.max(10, Math.round((+(process.argv[2] || 300)) / 10)), GG = 40;
-  for (const df of Object.keys(DATI.difficolta)) {
-    let bat = 0, vin = 0, morti = 0, oro = 0, sciolte = 0, ferme = 0, liv = 0, tal = 0, fatti = 0, persi = 0, via = 0, fame = 0, uomini = 0;
+  for (const df of Object.keys(DATI.difficolta)) for (const recluta of [false, true]) {
+    let bat = 0, vin = 0, morti = 0, oro = 0, sciolte = 0, ferme = 0, liv = 0, tal = 0, fatti = 0, persi = 0, via = 0, fame = 0, uomini = 0, presi = 0, spesi = 0;
     for (let i = 0; i < K; i++) {
       const s = C.nuova(df, 'lapo', i + 1);
       const combatti = () => { const p = s.inBattaglia, b = gioca(new R.Battaglia(p.mappa, p.seme, df, C.schieramento(s, p.mappa), C.nemici(s))); if (b.vincitore < 0) { ferme++; b.vincitore = 1; } bat++; vin += b.vincitore === 0; const r = C.dopoBattaglia(s, b); if (r.premio && p.motivo?.tipo === 'contratto') fatti++; };
@@ -142,6 +196,10 @@ console.log(`${n} controlli, ${no} falliti`);
         if (s.inBattaglia) { combatti(); continue; }
         const k = s.contratto, prima = s.fiorini;
         if (s.citta) { if (s.viveri < 20) C.compra(s, Math.min(30, Math.floor(s.fiorini / 2 / DATI.mondo.prezzo_viveri))); if (!k && C.offerte(s).length) C.accetta(s, 0); }
+        if (recluta && s.citta) while (s.uomini.length < 5) {
+          const l = C.reclute(s), i = l.map((d, j) => j).filter((j) => !C.noIngaggio(s, j) && l[j].costo <= s.fiorini - 60).sort((a, b) => l[b].costo - l[a].costo)[0];
+          if (i === undefined) break; spesi += l[i].costo; C.ingaggia(s, i); presi++;
+        }
         const c = s.contratto, az = C.azioni(s).map((a) => a.id), loc = C.azioni(s).find((a) => a.id === 'locanda');
         let r;
         if (C.pronti(s).length < 4) r = C.giornata(s, loc && !loc.no && s.fiorini > 150 ? 'locanda' : 'riposa');
@@ -154,7 +212,7 @@ console.log(`${n} controlli, ${no} falliti`);
       }
       morti += s.caduti.length; oro += s.fiorini; sciolte += !!s.finita; via += s.disertori.length; uomini += s.uomini.length;
     }
-    console.log(`campagna ${df} (${GG} giorni): ${(bat / K).toFixed(1)} battaglie, vinte ${((100 * vin) / Math.max(1, bat)).toFixed(0)}%, contratti compiuti ${(fatti / K).toFixed(1)} e scaduti ${(persi / K).toFixed(1)}, fiorini ${Math.round(oro / K)}, giorni di fame ${(fame / K).toFixed(1)}, disertori ${(via / K).toFixed(1)}, morti ${(morti / K).toFixed(1)}, uomini alla fine ${(uomini / K).toFixed(1)}, livelli ${(liv / K).toFixed(1)}, talenti ${(tal / K).toFixed(1)}, sciolte ${sciolte}/${K}, bloccate ${ferme}`);
+    console.log(`campagna ${df} ${recluta ? 'con reclute ' : 'senza reclute'} (${GG} giorni): ${recluta ? `ingaggiati ${(presi / K).toFixed(1)} per ${Math.round(spesi / K)} fiorini, ` : ''}${(bat / K).toFixed(1)} battaglie, vinte ${((100 * vin) / Math.max(1, bat)).toFixed(0)}%, contratti compiuti ${(fatti / K).toFixed(1)} e scaduti ${(persi / K).toFixed(1)}, fiorini ${Math.round(oro / K)}, giorni di fame ${(fame / K).toFixed(1)}, disertori ${(via / K).toFixed(1)}, morti ${(morti / K).toFixed(1)}, uomini alla fine ${(uomini / K).toFixed(1)}, livelli ${(liv / K).toFixed(1)}, talenti ${(tal / K).toFixed(1)}, sciolte ${sciolte}/${K}, bloccate ${ferme}`);
   }
 }
 // ---- equilibrio: computer contro computer

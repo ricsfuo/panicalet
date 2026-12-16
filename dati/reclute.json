@@ -1,0 +1,31 @@
+{
+  "massimo": 8,
+  "in_citta": [2, 3],
+  "ogni_giorni": 5,
+  "per_livello": 20,
+  "per_punto": 1,
+  "variazione": {"vita": 6, "fatica": 6, "iniziativa": 6, "mischia": 4, "tiro": 4, "difesa": 3, "coraggio": 5},
+  "volti": ["duccio", "vanni", "orso", "picca", "arco"],
+  "nomi": ["Cecco", "Meo", "Nanni", "Bindo", "Ghino", "Lippo", "Puccio", "Tano", "Gherardo", "Neri", "Bartolo", "Tura", "Mone", "Vieri", "Corso",
+           "Nuccio", "Simone", "Andreuccio", "Masetto", "Fazio", "Taddeo", "Guccio", "Agnolo", "Dino", "Biagio", "Iacopo", "Ciapo", "Benci", "Matteo", "Ruggero"],
+  "mestieri": {
+    "contadino": {"nome": "Contadino", "peso": 3, "livello": [1, 1], "costo": 30, "paga": 0,
+      "vita": 58, "fatica": 100, "iniziativa": 92, "mischia": 50, "tiro": 26, "difesa": 4, "coraggio": 32,
+      "armi": ["lancia", "ronca"], "corpi": ["saio", "tunica_bruna"], "elmi": [""], "scudi": [""]},
+    "boscaiolo": {"nome": "Boscaiolo", "peso": 2, "livello": [1, 2], "costo": 45, "paga": 0,
+      "vita": 66, "fatica": 108, "iniziativa": 90, "mischia": 54, "tiro": 26, "difesa": 6, "coraggio": 40,
+      "armi": ["scure"], "corpi": ["saio", "gambesone_bruno"], "elmi": ["", "cervelliera"], "scudi": [""]},
+    "cacciatore": {"nome": "Cacciatore", "peso": 2, "livello": [1, 2], "costo": 50, "paga": 0,
+      "vita": 52, "fatica": 100, "iniziativa": 104, "mischia": 40, "tiro": 50, "difesa": 4, "coraggio": 34,
+      "armi": ["balestra"], "corpi": ["tunica_bruna", "gambesone_verde"], "elmi": ["", "cappuccio_blu"], "scudi": [""]},
+    "guardia": {"nome": "Guardia del comune", "peso": 2, "livello": [2, 2], "costo": 70, "paga": 0,
+      "vita": 60, "fatica": 104, "iniziativa": 90, "mischia": 55, "tiro": 30, "difesa": 9, "coraggio": 42,
+      "armi": ["lancia", "mazza"], "corpi": ["gambesone_blu", "gambesone_bruno"], "elmi": ["cervelliera", "cappello"], "scudi": ["rotella_legno", "palvese_torre"]},
+    "veterano": {"nome": "Veterano", "peso": 2, "livello": [3, 3], "costo": 110, "paga": 1,
+      "vita": 64, "fatica": 108, "iniziativa": 94, "mischia": 60, "tiro": 30, "difesa": 12, "coraggio": 50,
+      "armi": ["spada", "scure", "mazza", "ronca"], "corpi": ["maglia", "brigantina_blu"], "elmi": ["cotta", "bacinetto", "cervelliera"], "scudi": ["rotella_legno", ""]},
+    "cavaliere": {"nome": "Cavaliere spiantato", "peso": 1, "livello": [3, 4], "costo": 150, "paga": 2,
+      "vita": 66, "fatica": 110, "iniziativa": 96, "mischia": 64, "tiro": 30, "difesa": 14, "coraggio": 56,
+      "armi": ["spada", "spadone"], "corpi": ["maglia", "piastre"], "elmi": ["bacinetto", "cappello"], "scudi": ["scudo_torre"]}
+  }
+}
