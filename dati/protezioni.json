@@ -1,30 +1,30 @@
 {
   "corpi": {
-    "sopravveste":       {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16},
-    "sopravveste_rossa": {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16},
-    "piastre":           {"nome": "Corazza a piastre",     "armatura": 170, "peso": 26},
-    "brigantina_blu":    {"nome": "Brigantina",            "armatura": 95,  "peso": 13},
-    "brigantina_rossa":  {"nome": "Brigantina",            "armatura": 95,  "peso": 13},
-    "maglia":            {"nome": "Cotta di maglia",       "armatura": 80,  "peso": 11},
-    "gambesone_blu":     {"nome": "Gambesone",             "armatura": 55,  "peso": 6},
-    "gambesone_verde":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5},
-    "gambesone_bruno":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5},
-    "saio":              {"nome": "Saio rinforzato",       "armatura": 35,  "peso": 3},
-    "tunica_bruna":      {"nome": "Tunica",                "armatura": 20,  "peso": 1}
+    "sopravveste":       {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110},
+    "sopravveste_rossa": {"nome": "Cotta con sopravveste", "armatura": 115, "peso": 16, "prezzo": 110},
+    "piastre":           {"nome": "Corazza a piastre",     "armatura": 170, "peso": 26, "prezzo": 200},
+    "brigantina_blu":    {"nome": "Brigantina",            "armatura": 95,  "peso": 13, "prezzo": 90},
+    "brigantina_rossa":  {"nome": "Brigantina",            "armatura": 95,  "peso": 13, "prezzo": 90},
+    "maglia":            {"nome": "Cotta di maglia",       "armatura": 80,  "peso": 11, "prezzo": 70},
+    "gambesone_blu":     {"nome": "Gambesone",             "armatura": 55,  "peso": 6, "prezzo": 30},
+    "gambesone_verde":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5, "prezzo": 28},
+    "gambesone_bruno":   {"nome": "Gambesone",             "armatura": 50,  "peso": 5, "prezzo": 28},
+    "saio":              {"nome": "Saio rinforzato",       "armatura": 35,  "peso": 3, "prezzo": 15},
+    "tunica_bruna":      {"nome": "Tunica",                "armatura": 20,  "peso": 1, "prezzo": 5}
   },
   "elmi": {
-    "bacinetto":       {"nome": "Bacinetto",        "armatura": 95,  "peso": 8},
-    "elmo":            {"nome": "Grande elmo",      "armatura": 140, "peso": 14},
-    "cappello":        {"nome": "Cappello d'arme",  "armatura": 70,  "peso": 5},
-    "cervelliera":     {"nome": "Cervelliera",      "armatura": 55,  "peso": 4},
-    "cotta":           {"nome": "Cuffia di maglia", "armatura": 60,  "peso": 4},
-    "cappuccio_blu":   {"nome": "Cappuccio",        "armatura": 20,  "peso": 0},
-    "cappuccio_rosso": {"nome": "Cappuccio",        "armatura": 20,  "peso": 0}
+    "bacinetto":       {"nome": "Bacinetto",        "armatura": 95,  "peso": 8, "prezzo": 70},
+    "elmo":            {"nome": "Grande elmo",      "armatura": 140, "peso": 14, "prezzo": 120},
+    "cappello":        {"nome": "Cappello d'arme",  "armatura": 70,  "peso": 5, "prezzo": 45},
+    "cervelliera":     {"nome": "Cervelliera",      "armatura": 55,  "peso": 4, "prezzo": 30},
+    "cotta":           {"nome": "Cuffia di maglia", "armatura": 60,  "peso": 4, "prezzo": 35},
+    "cappuccio_blu":   {"nome": "Cappuccio",        "armatura": 20,  "peso": 0, "prezzo": 5},
+    "cappuccio_rosso": {"nome": "Cappuccio",        "armatura": 20,  "peso": 0, "prezzo": 5}
   },
   "scudi": {
-    "scudo_torre":    {"nome": "Scudo della Torre", "difesa": 18, "tenuta": 48, "peso": 8},
-    "palvese_torre":  {"nome": "Palvese",           "difesa": 22, "tenuta": 60, "peso": 12},
-    "rotella_legno":  {"nome": "Rotella",           "difesa": 13, "tenuta": 32, "peso": 5},
-    "rotella_corvo":  {"nome": "Rotella del Corvo", "difesa": 13, "tenuta": 32, "peso": 5}
+    "scudo_torre":    {"nome": "Scudo della Torre", "difesa": 18, "tenuta": 48, "peso": 8, "prezzo": 40},
+    "palvese_torre":  {"nome": "Palvese",           "difesa": 22, "tenuta": 60, "peso": 12, "prezzo": 50},
+    "rotella_legno":  {"nome": "Rotella",           "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20},
+    "rotella_corvo":  {"nome": "Rotella del Corvo", "difesa": 13, "tenuta": 32, "peso": 5, "prezzo": 20}
   }
 }

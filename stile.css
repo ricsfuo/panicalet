@@ -197,3 +197,24 @@ button:disabled { opacity: .45; cursor: default }
 .riserva { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
 .riserva p { flex: 1; min-width: 180px }
 @media (orientation: landscape) { .gente { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)) } }
+
+/* inventario: l'uomo scelto coi suoi quattro posti, bagagli e bottega, sotto cosa cambierebbe */
+.inv { display: grid; gap: 12px; align-items: start }
+.inv > div { display: grid; gap: 7px }
+.inv h3 { font-size: 18px }
+.posti, .pezzi { grid-template-columns: 1fr 1fr }
+.foglio .posti button, .foglio .pezzi button { display: grid; gap: 1px; align-content: start; text-align: left; padding: 6px 9px; font-weight: 400 }
+.posti b, .pezzi b { font-size: 14px; font-weight: 700; line-height: 17px }
+.posti small, .pezzi small { font-size: 12px; line-height: 15px; color: var(--spento) }
+.posti .spento, .pezzi .spento { font-size: 12px; line-height: 15px }
+.posti button.vuoto b { color: var(--spento) }
+.posti em, .pezzi em { font-style: normal; font-size: 12px; color: var(--oro) }
+.foglio .pezzi em.male { color: #ff9c7c }
+.anteprima .bollettino.due { column-gap: 18px }
+.anteprima button { justify-self: start }
+@media (orientation: landscape) { .inv { grid-template-columns: 2fr 3fr } .pezzi { grid-template-columns: 1fr 1fr 1fr } }
+[data-anteprima] { position: sticky; bottom: 0; z-index: 1 }
+[data-anteprima]:empty { display: none }
+.foglio .anteprima { background: var(--ferro); box-shadow: 0 -8px 18px rgba(0, 0, 0, .55); gap: 5px; padding: 8px 10px }
+.anteprima p { font-size: 13px; line-height: 17px }
+@media (orientation: landscape) { .anteprima .bollettino.due { grid-template-columns: repeat(3, 1fr) } }

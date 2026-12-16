@@ -1,6 +1,8 @@
 {
   "fondatori": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
   "fiorini_iniziali": 150,
+  "fama": {"vittoria": 4, "sconfitta": -3, "contratto": 6, "fallito": -4, "ogni": 6, "massimo": 12,
+           "titoli": [[0, "Sconosciuti"], [10, "Se ne parla nelle osterie"], [25, "Conosciuti nella valle"], [40, "Temuti"], [60, "Leggendari"]]},
   "bottino": [40, 80],
   "bottino_per_forza": 5,
   "paga": {"base": 1, "per_livello": 0.3},
@@ -11,6 +13,9 @@
   "riposo": 2,
   "a_letto": [2, 4],
   "registro_max": 40,
+  "equipaggiamento": {"vendita": 0.3, "bagagli_max": 20, "bottino": 20, "bottino_max": 2, "bottega": [3, 5], "bottega_ricarico": 1.0,
+    "in_vendita": {"arma": ["spada", "lancia", "scure", "mazza", "spadone", "ronca", "balestra"], "corpo": ["piastre", "brigantina_blu", "maglia", "gambesone_blu", "gambesone_verde", "gambesone_bruno", "saio"],
+                   "elmo": ["bacinetto", "cappello", "cervelliera", "cotta", "cappuccio_blu"], "scudo": ["rotella_legno", "palvese_torre", "scudo_torre"]}},
   "esperienza": {"battaglia": 15, "vittoria": 15, "colpo": 3, "uccisione": 12, "scappato": 0.5, "base": 100, "per_livello": 25},
   "aumenti": {"vita": [3, 5], "fatica": [3, 5], "iniziativa": [3, 5], "mischia": [2, 4], "tiro": [2, 4], "difesa": [2, 3], "coraggio": [3, 5]},
   "ferite_permanenti": {

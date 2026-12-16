@@ -1,9 +1,9 @@
 {
-  "spada":    {"nome": "Spada",            "danno": [32, 42], "contro_armatura": 0.80, "ignora": 0.20, "abilita": ["fendente"]},
-  "lancia":   {"nome": "Lancia",           "danno": [28, 36], "contro_armatura": 0.85, "ignora": 0.22, "abilita": ["affondo", "muro_lance"]},
-  "scure":    {"nome": "Scure",            "danno": [36, 50], "contro_armatura": 1.05, "ignora": 0.28, "abilita": ["spacca", "spezza"], "contro_scudo": 22},
-  "mazza":    {"nome": "Mazza flangiata",  "danno": [28, 38], "contro_armatura": 1.35, "ignora": 0.35, "abilita": ["ammacca", "stordisci"]},
-  "spadone":  {"nome": "Spadone",          "danno": [52, 68], "contro_armatura": 0.95, "ignora": 0.25, "abilita": ["squarcio", "falciata"], "due_mani": true},
-  "ronca":    {"nome": "Roncone",          "danno": [42, 58], "contro_armatura": 1.20, "ignora": 0.30, "abilita": ["stoccata"], "due_mani": true},
-  "balestra": {"nome": "Balestra",         "danno": [38, 54], "contro_armatura": 0.75, "ignora": 0.42, "abilita": ["tiro", "ricarica"], "due_mani": true, "distanza": true}
+  "spada":    {"nome": "Spada",            "danno": [32, 42], "contro_armatura": 0.80, "ignora": 0.20, "abilita": ["fendente"], "prezzo": 60},
+  "lancia":   {"nome": "Lancia",           "danno": [28, 36], "contro_armatura": 0.85, "ignora": 0.22, "abilita": ["affondo", "muro_lance"], "prezzo": 35},
+  "scure":    {"nome": "Scure",            "danno": [36, 50], "contro_armatura": 1.05, "ignora": 0.28, "abilita": ["spacca", "spezza"], "contro_scudo": 22, "prezzo": 40},
+  "mazza":    {"nome": "Mazza flangiata",  "danno": [28, 38], "contro_armatura": 1.35, "ignora": 0.35, "abilita": ["ammacca", "stordisci"], "prezzo": 45},
+  "spadone":  {"nome": "Spadone",          "danno": [52, 68], "contro_armatura": 0.95, "ignora": 0.25, "abilita": ["squarcio", "falciata"], "due_mani": true, "prezzo": 90},
+  "ronca":    {"nome": "Roncone",          "danno": [42, 58], "contro_armatura": 1.20, "ignora": 0.30, "abilita": ["stoccata"], "due_mani": true, "prezzo": 50},
+  "balestra": {"nome": "Balestra",         "danno": [38, 54], "contro_armatura": 0.75, "ignora": 0.42, "abilita": ["tiro", "ricarica"], "due_mani": true, "distanza": true, "prezzo": 70}
 }
