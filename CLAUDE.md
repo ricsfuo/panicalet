@@ -43,8 +43,9 @@ node strumenti/unico.mjs       # tutto in un solo file, in unico/ (non va nella 
 
 ## Prossimi passi
 
-1. Ritocchi dopo le partite di prova: difficoltà, peso del morale, precisione dei tocchi.
-2. La compagnia tra una battaglia e l'altra: salvataggi, esperienza, ferite, paga, reclute, equipaggiamento da cambiare.
-   I salvataggi hanno un numero di versione e si possono esportare su file, perché il browser può cancellarli.
-3. Mappa del mondo con città, contratti ed eventi a scelta multipla.
-4. Fazioni, commercio, feudi.
+La compagnia tra una battaglia e l'altra c'è: salvataggi con versione (esportabili su file), esperienza, ferite, paga, reclute,
+inventario con bottega e bottino, fama che fa crescere i nemici. Città, contratti ed eventi a scelta multipla ci sono come elenchi.
+
+1. Ritocchi dopo le partite di prova: difficoltà, peso del morale, precisione dei tocchi, equilibrio di inventario e fama, economia a Dura.
+2. Mappa del mondo disegnata, con le città, la strada e la compagnia che si muove.
+3. Fazioni, commercio, feudi.

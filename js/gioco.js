@@ -352,7 +352,7 @@ function guadagni(v) {
 /** Il resoconto del giorno: chi si e' fatto male, chi e' caduto, quanto si e' preso o perso. */
 function resoconto(r) {
   const colore = { morto: '#ff9c7c', segnato: '#ff9c7c', caduto: 'var(--oro)', scappato: 'var(--oro)' };
-  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}
+  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}${r.bottino?.length ? `<p class="spento">Nei bagagli: ${html(r.bottino.map((p) => C.pezzo(p.tipo, p.id).nome.toLowerCase()).join(', '))}. Si danno agli uomini dall’Inventario.</p>` : ''}
     <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}${guadagni(v)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
     ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno all’accampamento, toccando l’uomo.</p>' : ''}
     ${r.fine ? `<p class="male">${html(r.fine)}</p>` : ''}
@@ -370,14 +370,15 @@ function accampamento(avviso = '') {
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), basta = Math.floor(camp.viveri / n);
   const fm = C.fama(camp), conto = `Giorno ${camp.giorno} · ${camp.fiorini} fiorini · viveri ${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · paga ${C.pagaTotale(camp)} al giorno · fama ${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${k.premio} fiorini · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
+  const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli${camp.citta ? ', e la bottega' : ''}` };
   const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
   const f = foglio(`<div class="testata"><div><h2>${html(C.dove(camp))}</h2><p class="spento">${conto}</p></div><button data-menu>Menu</button></div>
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${camp.uomini.map((sc) => `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe' : ''}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(sc.riserva && !sc.letto ? 'In riserva' : C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`).join('')}</div>
     <h3>Che si fa oggi?</h3>
-    <div class="scelte oggi">${[...citta, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'attacca' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
+    <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'attacca' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => uomo(sc); });
-  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'reclute' ? reclute() : a === 'parti' ? partenza() : giornata(a)); });
+  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'reclute' ? reclute() : a === 'inventario' ? inventario() : a === 'parti' ? partenza() : giornata(a)); });
   f.querySelector('[data-menu]').onclick = () => compagnia();
 }
 /** Una giornata: l'azione, poi quello che capita (un evento, una battaglia o solo il resoconto del giorno). */
@@ -423,6 +424,61 @@ function lavori() {
   f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
     if (x.classList.contains('scelta')) { if (C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
     f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per firmare</em>');
+  }; });
+}
+/** Un pezzo in poche parole: cosa fa e quanto pesa. */
+function cifre(tipo, id) {
+  const p = C.pezzo(tipo, id); if (!p) return '';
+  return tipo === 'arma' ? `danni ${p.danno[0]}-${p.danno[1]}${p.due_mani ? ', due mani' : ''}` : tipo === 'scudo' ? `difesa ${p.difesa}, tenuta ${p.tenuta}, peso ${p.peso}` : `armatura ${p.armatura}, peso ${p.peso}`;
+}
+/** L'inventario: si sceglie un uomo e gli si cambia l'equipaggiamento coi pezzi dei bagagli; in citta' si compra e si vende alla bottega.
+ *  Primo tocco su un pezzo: cosa cambierebbe. Secondo tocco: fatto. */
+function inventario(chi = camp.eroe, avviso = '') {
+  const sc = camp.uomini.find((u) => u.id === chi) || camp.uomini[0], bg = camp.bagagli, bt = C.bottega(camp), EQ = RG.DATI.compagnia.equipaggiamento, n = camp.uomini.length;
+  const pz = (p, extra) => `<b>${html(C.pezzo(p.tipo, p.id).nome)}</b><small>${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}</small>${extra ? `<span class="spento">${extra}</span>` : ''}`;
+  const f = foglio(`<div class="testata"><div><h2>Inventario</h2><p class="spento">${camp.fiorini} fiorini · bagagli ${bg.length}/${EQ.bagagli_max}${camp.citta ? ` · a ${html(C.citta(camp.citta).nome)} si compra e si vende` : ' · si compra e si vende in città'}</p></div><button data-ok>Indietro</button></div>
+    ${avviso ? `<p>${html(avviso)}</p>` : ''}
+    <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${camp.uomini.map((u) => `<button data-u="${u.id}" class="${u.id === sc.id ? 'scelta' : ''}" aria-pressed="${u.id === sc.id}"><i></i><span>${html(primo(u.nome))}</span><small>${html(C.pezzo('arma', u.arma).nome.split(' ')[0])}</small></button>`).join('')}</div>
+    <div class="inv">
+      <div><h3>${html(sc.nome)}</h3><div class="scelte posti">${C.TIPI.map((t) => `<button data-posto="${t}" ${sc[t] ? '' : 'class="vuoto"'}><small>${C.NOMI_TIPI[t]}</small><b>${sc[t] ? html(C.pezzo(t, sc[t]).nome) : 'Niente'}</b><span class="spento">${sc[t] ? cifre(t, sc[t]) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'arma a due mani' : '—'}</span></button>`).join('')}</div></div>
+      <div><h3>Bagagli</h3>${bg.length ? `<div class="scelte pezzi">${bg.map((p, i) => `<button data-b="${i}">${pz(p, camp.citta ? `si vende a ${C.prezzoVendita(p)}` : '')}</button>`).join('')}</div>` : '<p class="spento">Vuoti. Ci finiscono quello che si toglie, il bottino delle vittorie e quello che si compra.</p>'}
+      ${camp.citta ? `<h3>Bottega</h3>${bt.length ? `<div class="scelte pezzi">${bt.map((p, i) => `<button data-v="${i}">${pz(p, `${p.prezzo} fiorini`)}</button>`).join('')}</div>` : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}` : ''}</div>
+    </div>
+    <div data-anteprima></div>`);
+  f.querySelector('[data-ok]').onclick = () => accampamento();
+  camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); });
+  const box = f.querySelector('[data-anteprima]'), tutti = () => f.querySelectorAll('[data-posto], [data-b], [data-v]');
+  const segna = (x, em) => { tutti().forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); }); x.classList.add('scelta'); if (em) x.insertAdjacentHTML('beforeend', em); };
+  const cambia = (tipo, id) => {
+    const c = C.confronto(sc, tipo, id), righe = c.righe.map((r) => `<div><span>${r.nome}</span><b class="${r.meglio ? 'bene' : 'male'}">${r.prima} → ${r.dopo}</b></div>`).join('');
+    return `${righe ? `<div class="bollettino due">${righe}</div>` : '<p class="spento">Non cambia niente.</p>'}${c.perse.length ? `<p class="male">Con quest’arma non valgono più: ${html(c.perse.join(', '))}. I punti restano, tornano a valere riprendendo l’arma giusta.</p>` : ''}${c.riprese.length ? `<p class="bene">Tornano a valere: ${html(c.riprese.join(', '))}.</p>` : ''}${c.posaScudo ? '<p class="spento">Con un’arma a due mani lo scudo va nei bagagli.</p>' : ''}`;
+  };
+  // l'anteprima resta attaccata in fondo allo schermo; se copre il pezzo appena toccato, si scorre quel tanto che basta
+  const mostra = (titolo, corpo) => {
+    box.innerHTML = `<div class="proposta anteprima"><h3>${titolo}</h3>${corpo}</div>`; const x = f.querySelector('.scelta[data-posto], .scelta[data-b], .scelta[data-v]');
+    if (x) { const giu = x.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().top; if (giu > 0) $('#velo').scrollBy(0, giu); }
+  };
+  f.querySelectorAll('[data-posto]').forEach((x) => { x.onclick = () => {
+    const t = x.dataset.posto; segna(x);
+    if (!sc[t]) { mostra(`${C.NOMI_TIPI[t]}: niente`, `<p class="spento">${t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'Con un’arma a due mani non si regge uno scudo.' : 'Scegli un pezzo dai bagagli per darglielo.'}</p>`); return; }
+    mostra(html(C.pezzo(t, sc[t]).nome), `<p class="spento">${cifre(t, sc[t])}. ${C.siToglie(t) ? 'Si può togliere e mettere nei bagagli.' : 'Si cambia soltanto: scegli un pezzo dai bagagli.'}</p>${C.siToglie(t) ? '<button data-togli>Togli e metti nei bagagli</button>' : ''}`);
+    const tg = box.querySelector('[data-togli]'); if (tg) tg.onclick = () => { if (C.togli(camp, sc.id, t)) { salvaCamp(); inventario(sc.id, `${C.NOMI_TIPI[t]} nei bagagli.`); } };
+  }; });
+  f.querySelectorAll('[data-b]').forEach((x) => { x.onclick = () => {
+    const i = +x.dataset.b, p = bg[i], no = C.noEquipaggia(camp, sc.id, i);
+    if (x.classList.contains('scelta')) { if (!no && C.equipaggia(camp, sc.id, i)) { salvaCamp(); inventario(sc.id, `${primo(sc.nome)} prende ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}.`); } return; }
+    segna(x, no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per darglielo</em>');
+    mostra(`${html(C.pezzo(p.tipo, p.id).nome)} a ${html(primo(sc.nome))}`, (no ? '' : cambia(p.tipo, p.id)) + (camp.citta ? `<button data-vendi>Vendi per ${C.prezzoVendita(p)} fiorini</button>` : ''));
+    const vd = box.querySelector('[data-vendi]'); if (vd) vd.onclick = () => {
+      if (!vd.dataset.ok) { vd.dataset.ok = 1; vd.className = 'scelta'; vd.textContent = `Tocca ancora: vendi per ${C.prezzoVendita(p)}`; return; }
+      if (C.vendi(camp, i)) { salvaCamp(); inventario(sc.id, `Venduto: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, ${C.prezzoVendita(p)} fiorini.`); }
+    };
+  }; });
+  f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => {
+    const i = +x.dataset.v, p = bt[i], no = C.noCompra(camp, i);
+    if (x.classList.contains('scelta')) { if (!no && C.compraPezzo(camp, i)) { salvaCamp(); inventario(sc.id, `Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } return; }
+    segna(x, no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprarlo</em>');
+    mostra(`${html(C.pezzo(p.tipo, p.id).nome)}, ${p.prezzo} fiorini`, `<p class="spento">Va nei bagagli. Se lo desse a ${html(primo(sc.nome))}:</p>` + (p.tipo === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? '<p class="spento">Non potrebbe: ha un’arma a due mani.</p>' : cambia(p.tipo, p.id)));
   }; });
 }
 /** Gli uomini in cerca di ingaggio: primo tocco per leggerne la scheda, secondo per ingaggiarlo. */

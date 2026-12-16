@@ -17,7 +17,7 @@ npx serve .            # oppure: python -m http.server 8000
 |---|---|
 | `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
-| `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti |
+| `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega, bottino di pezzi) |
 | `dati/reclute.json` | Gli uomini da ingaggiare in città: limite della compagnia, mestieri con valori, armi e protezioni, costo e paga, nomi e volti |
 | `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
 | `dati/mondo.json` | Le città con la loro posizione, la velocità di marcia, viveri, locanda, caccia, i tipi di contratto |
@@ -25,7 +25,7 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/eventi.json` | Gli incontri a scelta multipla, per strada e a caccia, con i loro esiti |
 | `dati/difficolta.json` | Forza dei nemici e cosa succede a chi cade (morte, ferite permanenti, fine se muore l'eroe) |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
-| `js/compagnia.js` | La compagnia tra le battaglie: giornate, viaggi, viveri, paga, contratti, reclute e riserve, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
+| `js/compagnia.js` | La compagnia tra le battaglie: giornate, viaggi, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Tocchi, animazioni, pannelli |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
@@ -33,7 +33,7 @@ npx serve .            # oppure: python -m http.server 8000
 
 ## Cambiare il gioco
 
-- **Un'arma più forte:** modifica `danno` in `dati/armi.json`.
+- **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo in bottega è `prezzo`, lo stesso per le protezioni.
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
 - **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
 
