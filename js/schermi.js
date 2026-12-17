@@ -23,23 +23,12 @@ export const posti = () => Math.min(...mappe().map((k) => RG.DATI.mappe[k].noi.l
 export const primo = (n) => (n.split(' ')[0] === 'Il' ? n : n.split(' ')[0]);
 export const ritrattoDi = (sc, lato) => { const u = new RG.Uomo(sc.id, 0, [0, 0], C.perBattaglia(sc)); return D.ritratto(u, u, lato); };
 
-// ---------------------------------------------------------------- lingua della pagina
-// Le schermate scrivono nell'italiano di oggi; con l'italiano antico ogni testo che compare si traduce (testi.js).
-// In tutte e due le lingue ogni testo passa dalla tipografia (apostrofi curvi, trattini tra i numeri).
-// Di ogni testo cambiato si tiene l'originale, per tornare indietro senza rifare le schermate.
-const tenuti = new WeakMap();
+// ---------------------------------------------------------------- tipografia della pagina
+// Ogni testo che compare passa dalla tipografia (testi.js): apostrofi curvi, trattini tra i numeri. Anche title e aria-label.
 const daSaltare = (n) => /^(SCRIPT|STYLE)$/.test(n.parentNode?.nodeName);
-function voltaTesto(n) {
-  if (daSaltare(n)) return; const r = tenuti.get(n); if (r && n.data === r.tradotto) return;
-  const o = n.data, t = T.tipografia(T.traduci(o)); tenuti.set(n, { originale: o, tradotto: t }); if (t !== o) n.data = t;
-}
-// anche i nomi che non si vedono (suggerimenti e voce): title e aria-label
-const ATTR = ['title', 'aria-label'], tenutiAttr = new WeakMap();
-function voltaAttr(el) {
-  const r = tenutiAttr.get(el) || {};
-  for (const a of ATTR) { const v = el.getAttribute(a); if (v === null || v === r[a]?.tradotto) continue; const t = T.tipografia(T.traduci(v)); r[a] = { originale: v, tradotto: t }; if (t !== v) el.setAttribute(a, t); }
-  tenutiAttr.set(el, r);
-}
+function voltaTesto(n) { if (daSaltare(n)) return; const t = T.tipografia(n.data); if (t !== n.data) n.data = t; }
+const ATTR = ['title', 'aria-label'];
+function voltaAttr(el) { for (const a of ATTR) { const v = el.getAttribute(a); if (v === null) continue; const t = T.tipografia(v); if (t !== v) el.setAttribute(a, t); } }
 const conAttr = (el) => [...(el.matches?.('[title],[aria-label]') ? [el] : []), ...el.querySelectorAll('[title],[aria-label]')];
 const testiSotto = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), v = []; for (let n; (n = w.nextNode());) v.push(n); return v; };
 new MutationObserver((lista) => {
@@ -48,13 +37,5 @@ new MutationObserver((lista) => {
     else for (const n of m.addedNodes) if (n.nodeType === 3) voltaTesto(n); else if (n.nodeType === 1) { testiSotto(n).forEach(voltaTesto); conAttr(n).forEach(voltaAttr); }
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
-/** Le lingue che si possono scegliere. */
-export const LINGUE = { oggi: 'Italiano', antico: 'Italiano antico' };
-/** La lingua scelta, ricordata nel browser. */
-export const linguaScelta = () => (ricordo.leggi('lingua', 'oggi') === 'antico' ? 'antico' : 'oggi');
-/** Passa a una lingua: rimette gli originali di tutto quello che c'e' sullo schermo e li ripassa nella lingua nuova. */
-export function cambiaLingua(l) {
-  ricordo.scrivi('lingua', l); T.lingua(l === 'antico' ? RG.DATI.antico : null);
-  for (const n of testiSotto(document.body)) { const r = tenuti.get(n); if (r && n.data === r.tradotto) n.data = r.originale; tenuti.delete(n); voltaTesto(n); }
-  for (const el of conAttr(document.body)) { const r = tenutiAttr.get(el) || {}; for (const a of ATTR) if (r[a] && el.getAttribute(a) === r[a].tradotto) el.setAttribute(a, r[a].originale); tenutiAttr.delete(el); voltaAttr(el); }
-}
+/** La tipografia anche dei testi che c'erano gia' prima (quelli della pagina di partenza). */
+export function tipografiaPagina() { testiSotto(document.body).forEach(voltaTesto); conAttr(document.body).forEach(voltaAttr); }
