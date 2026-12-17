@@ -10,7 +10,7 @@
     "esploratori": { "nome": "Esploratori", "descr": "I gruppi in giro si vedono da più lontano.", "effetto": "+{v} caselle di vista", "valori": [3, 6, 9], "prezzo": 0.8 },
     "salmerie": { "nome": "Salmerie", "descr": "Dispensa e carro: il cibo dura di più.", "effetto": "{v}% di viveri in meno ogni giorno", "valori": [15, 30, 45], "prezzo": 1 },
     "cerusico": { "nome": "Cerusico", "descr": "Le ferite si richiudono prima.", "effetto": "+{v} di vita al giorno", "valori": [3, 6, 10], "prezzo": 1 },
-    "sentinelle": { "nome": "Sentinelle", "descr": "Fughe più facili, e i briganti vi notano più tardi.", "effetto": "+{v}% di fuga, vista dei briganti −{w}", "valori": [10, 20, 30], "valori2": [1, 2, 3], "prezzo": 0.8 },
+    "astuzia": { "nome": "Astuzia", "descr": "Si fruga meglio tra i caduti, e si sa quando darsela a gambe.", "effetto": "+{v}% di fuga, +{w}% di bottino", "valori": [10, 20, 30], "valori2": [25, 50, 75], "prezzo": 1 },
     "trattativa": { "nome": "Trattativa", "descr": "Pedaggi più bassi e contratti pagati meglio.", "effetto": "pedaggi −{v}%, contratti +{w}%", "valori": [20, 35, 50], "valori2": [10, 20, 30], "prezzo": 1 },
     "stendardo": { "nome": "Stendardo", "descr": "Sotto la bandiera della compagnia si tiene duro.", "effetto": "+{v} di coraggio in battaglia", "valori": [4, 8, 12], "prezzo": 1.2 },
     "addestratore": { "nome": "Maestro d'armi", "descr": "Le giornate di addestramento rendono di più.", "effetto": "+{v} esperienza dall'addestramento", "valori": [4, 8, 12], "prezzo": 0.8 }

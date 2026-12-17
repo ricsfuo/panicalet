@@ -1,5 +1,5 @@
 // Tutto quello che finisce sulla tela: terreno, pedine, effetti. Le misure sono in "unita' mondo".
-import { DATI, vicino } from './regole.js';
+import { DATI, vicino, figura } from './regole.js';
 
 export const R = 38, SCH = 0.64, COL = 57, RIGA = 42.1, ALT = 11, INCH = '#17130f';
 const X0 = -160, Y0 = -300, UW = 330, UH = 340, SP = 1.6; // riquadro delle pedine e sua risoluzione
@@ -14,8 +14,8 @@ export const icona = (n) => dove(`grafica/icone/${n}${n.includes('.') ? '' : '.w
 export async function carica(avanti) {
   const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
   for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
-  for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${k}`);
-  for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${k}`);
+  for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${figura('arma', k)}`);
+  for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${figura(f, k)}`);
   for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci');
   let fatte = 0; const tutte = [...n];
   await Promise.all(tutte.map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; avanti(++fatte / tutte.length); ok(); }; i.onerror = () => no(new Error('Manca il disegno ' + k)); i.src = dove(`grafica/${k}.webp`); })));
@@ -28,11 +28,11 @@ const memoria = new Map();
 export function pedina(u, v, armi = true) {
   const d = u.d, elmo = d.elmo && v.testa > 0, sc = d.scudo && v.scudo > 0, ferito = v.vita < u.vitaMax * 0.5, rotta = v.corpo < u.corpoMax * 0.35;
   const k = [u.id, d.volto, d.pelle, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi].join(); if (memoria.has(k)) return memoria.get(k);
-  const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0);
-  m('corpo_' + d.corpo); if (rotta) m('danni');
-  if (!(elmo && d.elmo === 'elmo')) m('testa_' + d.volto);
-  m(elmo ? 'elmo_' + d.elmo : 'capelli_' + d.volto); if (ferito) m('sangue');
-  if (armi) { m('arma_' + d.arma); m((d.arma === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + d.scudo); }
+  const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0), f = (t) => figura(t, d[t]);
+  m('corpo_' + f('corpo')); if (rotta) m('danni');
+  if (!(elmo && f('elmo') === 'elmo')) m('testa_' + d.volto);
+  m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + d.volto); if (ferito) m('sangue');
+  if (armi) { m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + f('scudo')); }
   memoria.set(k, c); return c;
 }
 export function ritratto(u, v, lato) {
@@ -58,12 +58,13 @@ function fiasca(g, colore, lato) {
   g.fillStyle = '#8a5a32'; g.beginPath(); g.rect(46, 12, 28, 18); g.fill(); g.stroke(); g.restore();
 }
 /** Il pezzo da solo, centrato in un quadrato di lato punti: ritagliato dal suo strato, o la fiaschetta per le pozioni. Ogni volta una tela nuova, che si puo' mettere dove si vuole. */
+const gradoDi = (tipo, id) => (tipo === 'arma' ? DATI.armi[id] : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]?.[id])?.grado || 1;
 export function pezzo(tipo, id, lato) {
   const k = [tipo, id, lato].join(), copia = (o) => { const c = tela(lato, lato); c.getContext('2d').drawImage(o, 0, 0); return c; };
   if (ritagli.has(k)) return copia(ritagli.get(k));
   const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
   if (tipo === 'pozione') fiasca(g, DATI.pozioni[id]?.colore || '#888888', lato);
-  else { const i = IMG[`pedine/${tipo}_${id}`]; if (i) { const b = scatola(i), s = (lato * 0.9) / Math.max(b.w, b.h); g.drawImage(i, b.x, b.y, b.w, b.h, (lato - b.w * s) / 2, (lato - b.h * s) / 2, b.w * s, b.h * s); } }
+  else { const i = IMG[`pedine/${tipo}_${figura(tipo, id)}`]; if (i) { const b = scatola(i), s = (lato * 0.9) / Math.max(b.w, b.h); if (gradoDi(tipo, id) >= 4) { g.shadowColor = '#f2c14e'; g.shadowBlur = lato * 0.12; } g.drawImage(i, b.x, b.y, b.w, b.h, (lato - b.w * s) / 2, (lato - b.h * s) / 2, b.w * s, b.h * s); } }
   ritagli.set(k, c); return copia(c);
 }
 export const COL_MORALE = ['#ffffff', '#ff7a5c', '#e6ae3f', '#ece7da', '#9fd06a'];

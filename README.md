@@ -44,6 +44,7 @@ npx serve .            # oppure: python -m http.server 8000
 - **Un segno nuovo** (le icone al posto delle parole: vita, fiorini, viveri...): disegnalo in `grafica/icone/<nome>.svg`, bianco su trasparente in un quadrato di 128, e aggiungi il nome a `SEGNI` in `js/schermi.js`. Nelle schermate si scrive `segno('nome')`. Poi `node strumenti/elenco.mjs`.
 - **Apostrofi e trattini:** scrivili come vengono (`d'acqua`, `32-42`): ogni testo che va sullo schermo passa da `tipografia` in `js/testi.js`, che li fa curvi e lunghi.
 - **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
+- **Gradi e leggendari:** ogni famiglia d'armi e ogni classe di protezione (leggera, media, pesante; scudi piccolo, medio, grande) ha tre gradi (`grado` 1-3) e un pezzo leggendario (`grado` 4). I pezzi nuovi usano il disegno del pezzo indicato in `base`. In bottega i gradi arrivano con la fama (`gradi_fama` in `dati/compagnia.json`), i leggendari solo dal bottino (`leggendario`); i nemici forti portano pezzi migliori (`gradi_nemici`).
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
 - **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
 

@@ -15,9 +15,19 @@
   "riposo": 2,
   "a_letto": [2, 4],
   "registro_max": 40,
-  "equipaggiamento": {"vendita": 0.3, "bagagli_max": 20, "bottino": 20, "bottino_max": 2, "bottega": [3, 5], "bottega_ricarico": 1.0,
-    "in_vendita": {"arma": ["spada", "lancia", "scure", "mazza", "spadone", "ronca", "balestra"], "corpo": ["piastre", "brigantina_blu", "maglia", "gambesone_blu", "gambesone_verde", "gambesone_bruno", "saio"],
-                   "elmo": ["bacinetto", "cappello", "cervelliera", "cotta", "cappuccio_blu"], "scudo": ["rotella_legno", "palvese_torre", "scudo_torre"]}},
+  "equipaggiamento": {
+    "vendita": 0.3,
+    "bagagli_max": 20,
+    "bottino": 25,
+    "bottino_max": 3,
+    "bottega": [4, 6],
+    "bottega_ricarico": 1,
+    "in_vendita": {"arma": ["spada", "spada_cavaliere", "spada_milano", "lancia", "lancia_guerra", "partigiana", "scure", "scure_battaglia", "ascia_danese", "mazza", "mazza_arme", "martello_arme", "spadone", "spadone_guerra", "spadone_milano", "ronca", "falcione", "alabarda", "balestra", "balestra_crocco", "balestra_acciaio"], "corpo": ["sopravveste", "piastre", "brigantina_blu", "maglia", "gambesone_blu", "gambesone_verde", "gambesone_bruno", "saio", "corazzina", "armatura_milano"], "elmo": ["bacinetto", "elmo", "cappello", "cervelliera", "cotta", "cappuccio_blu", "barbuta", "elmetto", "celata"], "scudo": ["scudo_torre", "palvese_torre", "rotella_legno", "rotella_ferrata", "brocchiere", "scudo_ferrato", "targa", "palvese_ferrato", "palvese_comune"]},
+    "bottino_viveri": [0, 8],
+    "gradi_fama": [0, 10, 25],
+    "gradi_nemici": {"per_forza": [2, 1], "massimo": [20, 8]},
+    "leggendario": {"base": 1, "per_fama": 0.04, "massimo": 4}
+  },
   "esperienza": {"battaglia": 15, "vittoria": 15, "colpo": 3, "uccisione": 12, "scappato": 0.5, "base": 100, "per_livello": 25},
   "aumenti": {"vita": [3, 5], "fatica": [3, 5], "iniziativa": [3, 5], "mischia": [2, 4], "tiro": [2, 4], "difesa": [2, 3], "coraggio": [3, 5]},
   "ferite_permanenti": {

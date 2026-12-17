@@ -77,21 +77,43 @@ function guadagni(v) {
 /** Il resoconto del giorno: chi si e' fatto male, chi e' caduto, quanto si e' preso o perso. */
 export function resoconto(r) {
   const colore = { morto: '#ff9c7c', segnato: '#ff9c7c', caduto: 'var(--oro)', scappato: 'var(--oro)' };
-  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}${r.bottino?.length ? `<p class="spento">Nei bagagli: ${html(r.bottino.map((p) => C.pezzo(p.tipo, p.id).nome.toLowerCase()).join(', '))}. Si danno agli uomini dall’Inventario.</p>` : ''}
+  const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini${r.viveri ? ` e ${r.viveri} razioni` : ''}.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}${r.bottino?.length ? `<p class="spento">Tra i caduti: ${html(r.bottino.map((p) => C.pezzo(p.tipo, p.id).nome.toLowerCase()).join(', '))}. Si danno agli uomini dall’Inventario.</p>` : ''}
     <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}${guadagni(v)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
     ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno all’accampamento, toccando l’uomo.</p>' : ''}
     ${r.fine ? `<p class="male">${html(r.fine)}</p>` : ''}
-    <button class="oro grande" data-ok>${r.fine ? 'Fine della compagnia' : 'All’accampamento'}</button>`, true);
+    <button class="oro grande" data-ok>${r.fine ? 'Fine della compagnia' : C.bottinoOra(camp) ? 'Al bottino' : 'All’accampamento'}</button>`, true);
   f.querySelector('[data-ok]').onclick = () => (r.fine ? sciolta() : accampamento());
 }
 function sciolta() {
   const f = foglio(`<h2>${html(camp.nome)} si scioglie</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fama</span><b>${camp.fama}, ${html(C.fama(camp).titolo.toLowerCase())}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
   f.querySelector('[data-ok]').onclick = () => compagnia();
 }
+/** Il bottino dopo una vittoria: fiorini e razioni sono gia' presi; i pezzi si prendono uno alla volta (due tocchi) o tutti insieme,
+ *  finche' c'e' posto nei bagagli. Il resto resta sul campo. */
+function bottino(avviso = '') {
+  const b = C.bottinoOra(camp); if (!b) { accampamento(avviso); return; } cartaDietro();
+  const EQ = RG.DATI.compagnia.equipaggiamento, gradi = ['', '', 'II', 'III', 'leggendario'];
+  const voce = (p, i) => { const x = C.pezzo(p.tipo, p.id), g = C.gradoPezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id);
+    return `<button data-k="${i}" class="${g >= 4 ? 'leggendario' : ''}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${C.NOMI_TIPI[p.tipo]}${g >= 4 ? ` leggendari${p.tipo === 'arma' ? 'a' : 'o'}` : gradi[g] ? ` ${gradi[g]}` : ''} · ${p.tipo === 'pozione' ? html(x.breve || '') : cifre(p.tipo, p.id)}</small><span class="spento">si vende a ${segno('fiorini')}${C.prezzoVendita(p)}${chi.length && p.tipo !== 'pozione' ? ` · meglio per ${chi.length === camp.uomini.length ? 'tutti' : html(chi.map(primo).join(', '))}` : ''}</span></button>`; };
+  const f = foglio(`<h2>Bottino</h2><p class="spento">${[b.fiorini > 0 ? `${segno('fiorini')}${b.fiorini} fiorini` : '', b.viveri ? `${segno('viveri')}${b.viveri === 1 ? '1 razione' : `${b.viveri} razioni`}` : ''].filter(Boolean).join(' e ')}${b.fiorini > 0 || b.viveri ? ' già presi · ' : ''}${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max} nei bagagli</p>
+    ${avviso ? `<p>${html(avviso)}</p>` : ''}<div class="scelte pezzi">${b.pezzi.map(voce).join('')}</div>
+    <div class="scelte due"><button class="oro" data-tutto ${b.posto ? '' : 'disabled'}>${b.posto >= b.pezzi.length ? 'Prendi tutto' : `Prendi i primi ${b.posto}`}</button><button data-via>Lascia il resto</button></div>`, true);
+  disegniIn(f);
+  f.querySelectorAll('[data-k]').forEach((x) => { const i = +x.dataset.k, p = b.pezzi[i]; x.onclick = () => {
+    if (x.classList.contains('scelta')) { if (b.posto && C.prendi(camp, i)) { salvaCamp(); bottino(`Preso: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}.`); } return; }
+    f.querySelectorAll('[data-k], [data-via]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', b.posto ? '<em>Tocca ancora per prenderlo</em>' : '<em class="male">I bagagli sono pieni</em>');
+  }; });
+  f.querySelector('[data-tutto]').onclick = () => { const n = C.prendiTutto(camp); if (!n) return; salvaCamp(); if (!C.bottinoOra(camp)) accampamento(n === 1 ? 'Un pezzo in più nei bagagli.' : `${n} pezzi in più nei bagagli.`); else bottino('I bagagli sono pieni: il resto si può solo lasciare.'); };
+  const via = f.querySelector('[data-via]'); via.onclick = () => {
+    if (!via.classList.contains('scelta')) { via.classList.add('scelta'); via.insertAdjacentHTML('beforeend', `<em>Tocca ancora: ${b.pezzi.length === 1 ? 'resta' : 'restano'} sul campo</em>`); return; }
+    C.lascia(camp); salvaCamp(); accampamento();
+  };
+}
 /** Fuori dalle battaglie: quel che c'e' in sospeso (un evento, un incontro, una battaglia), se no la citta' o la mappa. */
 export function accampamento(avviso = '') {
   fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota();
-  if (camp.finita) { lasciaCarta(); sciolta(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; } if (camp.incontro) { incontro(); return; }
+  if (camp.finita) { lasciaCarta(); sciolta(); return; } if (C.bottinoOra(camp)) { bottino(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; } if (camp.incontro) { incontro(); return; }
   if (!camp.citta) { carta(avviso); return; }
   bivacco(avviso);
 }
@@ -231,15 +253,16 @@ function figura(sc) {
 }
 /** Mette i disegni nei segnaposto: i pezzi (data-pz="tipo:id") e il ritratto dell'uomo. */
 function disegniIn(f, sc = null) {
-  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); if (id) x.replaceChildren(D.pezzo(t, id, 120)); });
+  // il bordo dell'icona dice la rarita': grigio, verde, blu, oro
+  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); if (id) { x.replaceChildren(D.pezzo(t, id, 120)); if (t !== 'pozione') x.dataset.grado = C.gradoPezzo(t, id); } });
   const r = f.querySelector('[data-ritr]'); if (r && sc) r.replaceChildren(ritrattoDi(sc, 240));
 }
 /** Il pezzo ingrandito, con la descrizione; si chiude con la X o toccando fuori. extra: tasti in fondo, che dopo(l) collega. */
 function lente(t, id, extra = '', dopo = null) {
   const p = C.pezzo(t, id); if (!p) return; $('#velo .lente')?.remove();
   const l = document.createElement('div'); l.className = 'lente';
-  l.innerHTML = `<div class="riquadro"><button class="chiudi" aria-label="Chiudi">✕</button><i></i><div><h3>${html(p.nome)}</h3><p class="spento">${C.NOMI_TIPI[t]}${t === 'pozione' ? '' : ` · ${cifre(t, id)}`}${p.prezzo ? ` · vale ${p.prezzo} fiorini` : ''}</p><p>${html(p.descr || '')}</p>${t === 'arma' ? `<p class="spento">Colpi: ${p.abilita.map((a) => RG.DATI.abilita[a].nome).join(', ')}.</p>` : ''}${t === 'pozione' ? '<p class="spento">Si beve in battaglia, una volta sola: costa 3 punti azione.</p>' : ''}${extra}</div></div>`;
-  l.querySelector('i').append(D.pezzo(t, id, 240)); const chiudi = () => l.remove();
+  l.innerHTML = `<div class="riquadro"><button class="chiudi" aria-label="Chiudi">✕</button><i></i><div><h3>${html(p.nome)}</h3><p class="spento">${C.NOMI_TIPI[t]}${t === 'pozione' ? '' : ` · <b class="rarita-${C.gradoPezzo(t, id)}">${C.rarita(t, id).toLowerCase()}</b> · ${cifre(t, id)}`}${p.prezzo ? ` · vale ${p.prezzo} fiorini` : ''}</p><p>${html(p.descr || '')}</p>${t === 'arma' ? `<p class="spento">Colpi: ${p.abilita.map((a) => RG.DATI.abilita[a].nome).join(', ')}.</p>` : ''}${t === 'pozione' ? '<p class="spento">Si beve in battaglia, una volta sola: costa 3 punti azione.</p>' : ''}${extra}</div></div>`;
+  l.querySelector('i').append(D.pezzo(t, id, 240)); if (t !== 'pozione') l.querySelector('i').dataset.grado = C.gradoPezzo(t, id); const chiudi = () => l.remove();
   l.querySelector('.chiudi').onclick = chiudi; l.onclick = (e) => { if (e.target === l) chiudi(); };
   $('#velo').append(l); dopo?.(l); return l;
 }
