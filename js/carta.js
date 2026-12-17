@@ -190,7 +190,9 @@ function zoomCarta(k, sx, sy) { const [x, y] = allaCarta(sx, sy); ct.z = Math.ma
 function centraCarta() { const p = ct.pos.get('c'); if (p) { ct.x = p.x; ct.y = p.y + 30 / ct.z; } frenaCarta(); }
 function legaTocchi() {
   const t = ct.tela;
-  t.addEventListener('pointerdown', (e) => { t.setPointerCapture(e.pointerId); ct.dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (ct.dita.size === 1) ct.mosso = false; if (ct.dita.size === 2) { const [a, b] = ct.dita.values(); ct.pizzico = Math.hypot(a.x - b.x, a.y - b.y); ct.mosso = true; } });
+  // il telefono non deve prendersi il gesto per scorrere la pagina: anche dove touch-action non basta, le dita restano alla mappa
+  for (const k of ['touchstart', 'touchmove']) t.addEventListener(k, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  t.addEventListener('pointerdown', (e) => { try { t.setPointerCapture(e.pointerId); } catch { /* il dito resta nostro lo stesso */ } if (e.isPrimary) ct.dita.clear(); ct.dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (ct.dita.size === 1) ct.mosso = false; if (ct.dita.size === 2) { const [a, b] = ct.dita.values(); ct.pizzico = Math.hypot(a.x - b.x, a.y - b.y); ct.mosso = true; } });
   t.addEventListener('pointermove', (e) => {
     const d = ct.dita.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
     if (ct.dita.size === 2) { const [a, b] = ct.dita.values(), l = Math.hypot(a.x - b.x, a.y - b.y); ct.x -= dx / 2 / ct.z; ct.y -= dy / 2 / ct.z; zoomCarta(l / (ct.pizzico || l), (a.x + b.x) / 2, (a.y + b.y) / 2); ct.pizzico = l; return; }
@@ -199,7 +201,7 @@ function legaTocchi() {
     ct.x -= dx / ct.z; ct.y -= dy / ct.z; frenaCarta();
   });
   const su = (e) => { const d = ct.dita.get(e.pointerId); ct.dita.delete(e.pointerId); if (d && !ct.mosso && !ct.dita.size) toccaCarta(e.clientX, e.clientY); };
-  t.addEventListener('pointerup', su); t.addEventListener('pointercancel', (e) => { ct.dita.delete(e.pointerId); });
+  t.addEventListener('pointerup', su); t.addEventListener('pointercancel', (e) => { ct.dita.delete(e.pointerId); ct.mosso = true; });
   t.addEventListener('wheel', (e) => { e.preventDefault(); zoomCarta(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   addEventListener('resize', () => { if (ct.attiva) misuraCarta(); });
 }
@@ -215,8 +217,9 @@ function sotto(sx, sy) {
 function toccaCarta(sx, sy) {
   if (ct.occupato || !camp || camp.citta || camp.incontro || camp.evento || camp.inBattaglia) return;
   const q = sotto(sx, sy); if (!q) return;
+  // il secondo tocco conferma anche se cade un poco accanto: col dito le celle sono piccole
+  if (ct.scelta != null && ct.via) { const [x, y] = alloSchermo(...pxCella(M.regione(), ct.scelta)); if (q.cella === ct.scelta || (!q.compagnia && Math.hypot(sx - x, sy - y) < 26)) { vai(ct.scelta); return; } }
   if (q.compagnia && !M.regione().citta.has(camp.cella)) { ct.scelta = null; ct.via = null; mostraAnteprima(); bivacco(); return; }
-  if (q.cella === ct.scelta && ct.via) { vai(q.cella); return; }
   const p = C.strada(camp, q.cella); ct.scelta = p ? q.cella : null; ct.via = p; mostraAnteprima(q.cella, p); ct.sporco = true;
 }
 /** Quel che dice l'anteprima: dove, quanti turni, cosa fa il secondo tocco. */
@@ -229,8 +232,8 @@ function mostraAnteprima(cella = null, p = null) {
   n.innerHTML = `<b>${html(chi)}</b> · ${p.celle.length ? quando : 'qui'} · <span>${p.gruppo ? 'tocca ancora per raggiungerli' : p.entra ? 'tocca ancora per entrare' : 'tocca ancora per andare'}</span>`;
 }
 async function vai(cella) {
-  const r = C.muovi(camp, cella); ct.scelta = null; ct.via = null; mostraAnteprima(); if (!r) return; salvaCamp();
-  await animaCarta(r); accampamento(r.righe.join(' '));
+  const g0 = camp.giorno, r = C.muovi(camp, cella); ct.scelta = null; ct.via = null; mostraAnteprima(); if (!r) return; salvaCamp(); hudCarta();
+  await animaCarta(r); accampamento([camp.giorno !== g0 ? `Giorno ${camp.giorno}.` : '', ...r.righe].filter(Boolean).join(' '));
 }
 async function animaCarta(r) {
   ct.occupato = true; ct.sporco = true; const vis = new Set(C.visibili(camp).map((g) => g.id));
@@ -247,6 +250,7 @@ async function passaIlTurno() {
 // ---------------------------------------------------------------- i pannelli sopra la mappa
 function hudCarta() {
   const v = $('#viaggio'), n = camp.uomini.length, basta = Math.floor(camp.viveri / n), k = camp.contratto, fm = C.fama(camp);
+  v.querySelector('[data-turno]').textContent = C.senzaPassi(camp) ? 'Fine turno' : 'Passa il turno';
   v.querySelector('.v-chi').innerHTML = `<p class="insegna">${html(camp.nome)}</p><b>Giorno ${camp.giorno} · ${html(C.momento(camp))}</b><span>${segno('azioni', 'Movimento')} ${camp.pm}/${C.movimento(camp)}</span>`;
   v.querySelector('.v-conto').innerHTML = `<span>${segno('fiorini')}${camp.fiorini}</span><span class="${basta < 3 ? 'male' : ''}">${segno('viveri')}${camp.viveri} <small>(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small></span><span>${segno('fama')}${fm.punti}</span>${k ? `<small class="v-contratto">${html(C.testoContratto(k).titolo)} · ${k.scadenza - camp.giorno >= 0 ? `${k.scadenza - camp.giorno === 0 ? 'scade oggi' : `${k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}`}` : 'scaduto'}</small>` : ''}`;
 }

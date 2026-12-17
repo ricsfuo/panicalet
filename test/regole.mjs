@@ -335,6 +335,8 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(s.gruppi.filter((g) => !C.ostile(g)).every((g) => W.citta[g.da] && W.citta[g.a] && g.da !== g.a), 'mercanti e villici vanno da una città all’altra');
   const v0 = s.viveri; C.esci(s); s.gruppi = []; const pm0 = s.pm; C.passaTurno(s); ok(s.giorno === 1 && s.turno === 1 && s.viveri === v0 && s.pm === C.movimento(s) && pm0 === C.movimento(s), 'un turno: niente pasto, punti di movimento di nuovo pieni');
   C.passaTurno(s); C.passaTurno(s); ok(s.giorno === 2 && s.turno === 0 && s.viveri === v0 - s.uomini.length, 'tre turni fanno un giorno: si mangia una volta');
+  ok(!C.senzaPassi(s), 'a inizio turno ci si muove'); const c0 = s.cella; s.pm = 0; ok(C.senzaPassi(s), 'senza punti resta solo da finire il turno');
+  C.muovi(s, m.dove.perugia); ok(s.turno === 1 && s.cella !== c0 && s.via === m.dove.perugia, 'senza punti, il secondo tocco chiude il turno e si parte');
   { // i viaggiatori arrivano davvero
     const z = C.nuova('normale', 'lapo', 32), g = z.gruppi.find((x) => x.tipo === 'mercanti'), a = g.a; C.esci(z); let k = 0;
     while (g.da !== a && k++ < 90) { C.passaTurno(z); z.evento = null; z.inBattaglia = null; z.incontro = null; }
