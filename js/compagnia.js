@@ -358,7 +358,9 @@ const calmo = (s, g) => (g.calma || 0) > adesso(s);
 /** Chi e': per i briganti il nome della banda, per gli altri il tipo di gruppo. */
 export const nomeGruppo = (g) => (ostile(g) ? DATI.bande[g.banda].nome : DATI.mondo.gruppi[g.tipo].nome);
 /** I gruppi che la compagnia vede: i vicini, quelli di cui ha avuto notizia, la banda del contratto. */
-export function visibili(s) { const m = M.regione(), t = adesso(s); return s.gruppi.filter((g) => g.contratto || (g.svelato || 0) > t || M.distanza(m, g.cella, s.cella) <= DATI.mondo.vista + dono(s, 'esploratori')); }
+/** Fin dove vede la compagnia, in celle: di piu' con gli esploratori. */
+export const vista = (s) => DATI.mondo.vista + dono(s, 'esploratori');
+export function visibili(s) { const m = M.regione(), t = adesso(s); return s.gruppi.filter((g) => g.contratto || (g.svelato || 0) > t || M.distanza(m, g.cella, s.cella) <= vista(s)); }
 
 function nuovoGruppo(s, tipo, cella, extra = {}) { const g = { id: s.prossimo++, tipo, cella, calma: 0, svelato: 0, strada: [], ...extra }; s.gruppi.push(g); return g; }
 /** Dove va un viaggiatore arrivato in citta': i mercanti ovunque, i villici in una citta' vicina, lungo una strada. */
