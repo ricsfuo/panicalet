@@ -109,11 +109,25 @@ function cittaDisegnata(g, x, y, s, nome, qui) {
   g.fillStyle = '#e7dcc1'; g.beginPath(); g.rect(x + 5 * s, y - 9 * s, 4 * s, 11 * s); g.fill(); g.stroke(); g.fillStyle = '#a5503a'; g.beginPath(); g.moveTo(x + 4.4 * s, y - 9 * s); g.lineTo(x + 7 * s, y - 13 * s); g.lineTo(x + 9.6 * s, y - 9 * s); g.closePath(); g.fill(); g.stroke();
   g.font = `600 ${Math.round(13 + 3 * s)}px Titoli, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,236,212,.92)'; g.strokeText(nome, x, y + 11 * s); g.fillStyle = qui ? '#7a1f12' : D.INCH; g.fillText(nome, x, y + 11 * s);
 }
+/** Oltre la vista della compagnia la mappa resta disegnata, ma velata: un esagono chiaro attorno alla compagnia dice fin dove vede.
+ *  Le celle entro la vista formano un esagono con gli spigoli nelle sei direzioni dei vicini; lo si allarga di mezza cella per comprendere quelle del bordo. */
+function nebbia(g) {
+  const p = ct.pos.get('c'); if (!p) return;
+  const r = (C.vista(camp) * M.SQ3 + 1) * RC, spigoli = [0, 1, 2, 3, 4, 5].map((k) => [p.x + r * Math.cos(k * Math.PI / 3), p.y + r * Math.sin(k * Math.PI / 3)]);
+  const giro = () => { g.beginPath(); spigoli.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+  g.save();
+  g.beginPath(); g.rect(-ct.w, -ct.h, ct.w * 3, ct.h * 3); spigoli.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+  g.fillStyle = 'rgba(30, 24, 16, .4)'; g.fill('evenodd');
+  // appena fuori dal confine la nebbia sfuma (due passate), poi la linea d'inchiostro del confine
+  g.clip('evenodd'); giro(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(30, 24, 16, .1)'; g.lineWidth = RC * 3.2; g.stroke(); g.lineWidth = RC * 1.4; g.stroke(); g.restore();
+  g.save(); giro(); g.lineJoin = 'round'; g.setLineDash([RC * 0.9, RC * 0.6]); g.strokeStyle = 'rgba(23, 19, 15, .5)'; g.lineWidth = 1.3; g.stroke(); g.restore();
+}
 function disegnaCarta() {
   const g = ct.g, m = M.regione(), W = ct.W, H = ct.H;
   g.setTransform(ct.dpr, 0, 0, ct.dpr, 0, 0); g.fillStyle = '#2b2519'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2, H / 2); g.scale(ct.z, ct.z); g.translate(-ct.x, -ct.y); g.imageSmoothingQuality = 'high';
   g.drawImage(ct.fondo, 0, 0, ct.w, ct.h);
+  nebbia(g);
   // dove si arriva in questo turno
   if (ct.raggio && !ct.occupato) { g.fillStyle = 'rgba(255,244,205,.16)'; g.beginPath(); for (const i of ct.raggio.keys()) { const [x, y] = pxCella(m, i); esagonoCarta(g, x, y, RC * 0.98); } g.fill(); }
   // l'anteprima del cammino: un punto per cella, piu' chiari quelli di questo turno, un numero dove finisce ogni turno

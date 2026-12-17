@@ -395,7 +395,7 @@ console.log(`${n} controlli, ${no} falliti`);
   let [a, b] = coppia(43); C.esci(a); C.esci(b); a.gruppi = []; b.gruppi = [];
   const lontana = (() => { for (let i = 0; i < m.n; i++) if (M.distanza(m, i, a.cella) === W.vista + 5 && m.passo[i] < Infinity) return i; return -1; })();
   const br = { ...C.nuova('normale', 'lapo', 44).gruppi.find((g) => g.tipo === 'briganti'), cella: lontana, svelato: 0 }; a.gruppi = [br]; b.gruppi = [{ ...br }];
-  ok(!C.visibili(a).length && C.visibili(b).length === 1, 'esploratori: i gruppi si vedono da più lontano');
+  ok(!C.visibili(a).length && C.visibili(b).length === 1 && C.vista(a) === W.vista && C.vista(b) === W.vista + MG.elenco.esploratori.valori[2], 'esploratori: i gruppi si vedono da più lontano');
   ok(C.consumo(a) === a.uomini.length && C.consumo(b) < C.consumo(a), 'salmerie: si mangia meno');
   ok(C.fuga(b, br) > C.fuga(a, br) && C.pedaggio(br, b) < C.pedaggio(br, a), 'sentinelle e trattativa: fughe più facili, pedaggi più bassi');
   for (const x of [a, b]) { x.uomini[1].ferita = 40; x.viveri = 100; C.passaGiorno(x); }
