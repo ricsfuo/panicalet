@@ -33,6 +33,7 @@
     "citta_castello": {"nome": "Città di Castello",  "x": 3.4, "y": -0.6},
     "foligno":        {"nome": "Foligno",            "x": 8.3, "y": 4.6},
     "spoleto":        {"nome": "Spoleto",            "x": 8.6, "y": 6.8},
+    "marsciano":      {"nome": "Marsciano",          "x": 4.6, "y": 5.2},
     "todi":           {"nome": "Todi",               "x": 5.3, "y": 6.6},
     "orvieto":        {"nome": "Orvieto",            "x": 2.4, "y": 8.0},
     "narni":          {"nome": "Narni",              "x": 6.6, "y": 9.4}

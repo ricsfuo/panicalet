@@ -6,7 +6,7 @@ import { $, html, ricordo, foglio, posti, primo, ritrattoDi, segno } from './sch
 /** Il segno di un valore della scheda, dal suo nome (Vita, Mischia...), col nome accanto. */
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
-import { nota, schede, legaSchede, difficolta, eroe, allaBattaglia, fuoriCampagna } from './gioco.js';
+import { nota, schede, legaSchede, difficolta, allaBattaglia, fuoriCampagna } from './gioco.js';
 import { carta, cartaDietro, lasciaCarta } from './carta.js';
 /** La compagnia salvata (null se non ce n'e'). */
 export let camp = null;
@@ -24,18 +24,33 @@ export function compagnia(avviso = '') {
   ricordo.scrivi('scheda', 'comp'); fuoriCampagna(); if (!camp || camp.finita) lasciaCarta();
   const top = `<div class="testata"><h2>Compagnia di ventura</h2>${schede('comp')}</div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}`;
   if (!camp) {
-    let df = RG.DATI.difficolta[difficolta] ? difficolta : 'normale', chi = RG.DATI.compagnia.fondatori.includes(eroe) ? eroe : RG.DATI.compagnia.fondatori[0];
+    // l'eroe si crea qui: volto, mestiere e nome; prende il posto di Ubaldo
+    const E = RG.DATI.compagnia.eroe, scelta = { tipo: Object.keys(E.tipi)[0], volto: E.volti[0] };
+    let df = RG.DATI.difficolta[difficolta] ? difficolta : 'normale';
     const f = foglio(`${top}<p>Cinque uomini, poche monete e la strada davanti. Dopo ogni battaglia si torna all’accampamento, e quello che succede resta.</p>
       <h3>Difficoltà</h3><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><p class="spento" data-dd></p>
-      <h3>Il tuo eroe</h3><div class="scelte eroi">${RG.DATI.compagnia.fondatori.map((id) => `<button data-e="${id}"><i></i><span>${html(primo(RG.DATI.unita[id].nome))}</span><small>${html(RG.DATI.armi[RG.DATI.unita[id].arma].nome.split(' ')[0])}</small></button>`).join('')}</div>
+      <h3>Il tuo eroe</h3><p class="spento">Lo guidi tu, e la compagnia lo segue. Scegli il volto, il mestiere e il nome.</p>
+      <div class="scelte eroi volti">${E.volti.map((v) => `<button data-volto="${v}" aria-label="Volto"><i></i></button>`).join('')}</div>
+      <div class="scelte eroi tipi">${Object.entries(E.tipi).map(([k, t]) => `<button data-tipo="${k}"><i></i><span>${html(t.nome)}</span><small>${html(RG.DATI.armi[t.arma].nome.split(' ')[0])}</small></button>`).join('')}</div><p class="spento" data-td></p>
+      <div class="nome-comp"><input data-eroe-nome maxlength="${C.NOME_EROE}" value="${html(E.nomi[Math.floor(Math.random() * E.nomi.length)])}" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Il nome dell’eroe"><button data-eroe-altro>Un altro</button></div>
       <h3>Il nome della compagnia</h3>${campoNome(C.nomeACaso(), 'Un altro')}
       <div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-fonda>Fonda la compagnia</button><button data-carica>Carica da file</button></div>`);
-    const segna = () => { f.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === df ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === df); }); f.querySelectorAll('[data-e]').forEach((x) => { x.className = x.dataset.e === chi ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.e === chi); }); f.querySelector('[data-dd]').textContent = RG.DATI.difficolta[df].descr; };
+    const segna = () => { f.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === df ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === df); }); f.querySelector('[data-dd]').textContent = RG.DATI.difficolta[df].descr; eroeSegna(); };
+    // i ritratti cambiano col volto (e i volti col mestiere): ognuno com'e' con la roba del mestiere
+    const ritr = (x, s) => { const d = C.nuovoEroe(s), u = new RG.Uomo('eroe', 0, [0, 0], d); x.querySelector('i').replaceChildren(D.ritratto(u, u, 120)); };
+    const eroeSegna = () => {
+      f.querySelectorAll('[data-volto]').forEach((x) => { ritr(x, { tipo: scelta.tipo, volto: x.dataset.volto }); x.className = x.dataset.volto === scelta.volto ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.volto === scelta.volto); });
+      f.querySelectorAll('[data-tipo]').forEach((x) => { ritr(x, { tipo: x.dataset.tipo, volto: scelta.volto }); x.className = x.dataset.tipo === scelta.tipo ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.tipo === scelta.tipo); });
+      const t = E.tipi[scelta.tipo]; f.querySelector("[data-td]").textContent = t.descr;
+    };
+    f.querySelectorAll('[data-volto]').forEach((x) => { x.onclick = () => { scelta.volto = x.dataset.volto; eroeSegna(); }; });
+    f.querySelectorAll('[data-tipo]').forEach((x) => { x.onclick = () => { scelta.tipo = x.dataset.tipo; eroeSegna(); }; });
+    const nomeEroe = f.querySelector('[data-eroe-nome]');
+    f.querySelector('[data-eroe-altro]').onclick = () => { let n; do n = E.nomi[Math.floor(Math.random() * E.nomi.length)]; while (n === nomeEroe.value && E.nomi.length > 1); nomeEroe.value = n; };
     f.querySelectorAll('[data-d]').forEach((x) => { x.onclick = () => { df = x.dataset.d; segna(); }; });
-    f.querySelectorAll('[data-e]').forEach((x) => { const u = new RG.Uomo(x.dataset.e, 0, [0, 0]); x.firstChild.append(D.ritratto(u, u, 120)); x.onclick = () => { chi = x.dataset.e; segna(); }; });
     const nome = f.querySelector('[data-nome]');
     f.querySelector('[data-nome-va]').onclick = () => { let n; do n = C.nomeACaso(); while (n === nome.value && RG.DATI.compagnia.nomi.length > 1); nome.value = n; };
-    f.querySelector('[data-fonda]').onclick = () => { if (!C.pulisciNome(nome.value)) { nome.focus(); return; } camp = C.nuova(df, chi, undefined, nome.value); salvaCamp(); accampamento(); };
+    f.querySelector('[data-fonda]').onclick = () => { if (!C.pulisciNome(nomeEroe.value)) { nomeEroe.focus(); return; } if (!C.pulisciNome(nome.value)) { nome.focus(); return; } camp = C.nuova(df, { ...scelta, nome: nomeEroe.value }, undefined, nome.value); salvaCamp(); accampamento(); };
     f.querySelector('[data-carica]').onclick = carica; legaSchede(f); segna(); return;
   }
   const df = RG.DATI.difficolta[camp.difficolta];
@@ -192,12 +207,17 @@ function allarme(righe = []) {
   f.querySelector('[data-ok]').onclick = () => { allaBattaglia(); };
 }
 /** L'evento in sospeso, se c'e': si sceglie una risposta, poi si vede com'e' andata. */
-function evento(righe = []) {
+/** Il ritratto di chi si incontra: l'incappucciato (Phil col cappuccio sugli occhi) o Phil. */
+function figuraEvento(f, nome) { const i = f.querySelector('.figura-evento'); if (!i) return; const u = new RG.Uomo('phil', 0, [0, 0]); i.append(D.busto(u, 240, nome === 'losco')); }
+function evento(righe = [], prima = '') {
   if (!camp.citta) cartaDietro(); const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
-  const f = foglio(`<h2>Un incontro</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p>${html(e.testo)}</p><div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
+  const f = foglio(`<h2>Un incontro</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}${e.figura ? '<div class="incontro"><i class="figura-evento"></i><div>' : ''}${prima ? `<p>${html(prima)}</p>` : ''}<p>${html(e.testo)}</p>${e.figura ? '</div></div>' : ''}<div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
+  figuraEvento(f, e.figura);
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const r = C.scegliEvento(camp, +x.dataset.s); if (!r) return; salvaCamp();
     if (camp.inBattaglia) { allarme([r.testo, ...r.righe]); return; }
+    // l'evento continua: il seguito subito, con quello che e' appena successo in testa
+    if (r.evento) { evento(r.righe, r.testo); return; }
     const g = foglio(`<h2>Un incontro</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
@@ -248,7 +268,7 @@ function valore(t, id) {
 }
 /** I cinque posti di un uomo come cartellini attorno al suo ritratto: elmo, arma e pozione a sinistra, corpo e scudo a destra. */
 function figura(sc) {
-  const c = (t) => { const id = sc[t], p = C.pezzo(t, id); return `<button class="cartellino${p ? '' : ' vuoto'}" data-posto="${t}"><i data-pz="${t}:${p ? id : ''}"></i><span><b>${p ? html(p.breve || p.nome) : C.NOMI_TIPI[t]}</b><small>${p ? valore(t, id) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'due mani' : 'niente'}</small></span></button>`; };
+  const c = (t) => { const id = sc[t], p = C.pezzo(t, id); return `<button class="cartellino${p ? '' : ' vuoto'}" data-posto="${t}"><i data-pz="${t}:${p ? id : ''}"></i><span><b>${p ? html(p.breve || p.nome) : C.NOMI_TIPI[t]}</b><small>${p ? valore(t, id) : t === 'scudo' && C.pezzo('arma', sc.arma).due_mani ? 'due mani' : t === 'elmo' && sc.senza_elmo ? 'non ne porta' : 'niente'}</small></span></button>`; };
   return `<div class="figura"><div class="cartellini">${['elmo', 'arma', 'pozione'].map(c).join('')}</div><div class="ritr" data-ritr></div><div class="cartellini dx">${['corpo', 'scudo'].map(c).join('')}</div></div>`;
 }
 /** Mette i disegni nei segnaposto: i pezzi (data-pz="tipo:id") e il ritratto dell'uomo. */
@@ -353,7 +373,8 @@ function uomo(sc) {
   // le arti che puo' esercitare: punti e prossima soglia di talento
   const arti = Object.keys(A).filter((k) => C.arteVale(sc, k)).map((k) => { const n = sc.arti[k] || 0, so = Object.keys(A[k].talenti).map(Number).sort((x, y) => x - y).find((x) => x > n); return [A[k].nome, `${n}${so ? `<small>/${so}</small>` : ''}`]; });
   const talenti = sc.talenti.map(C.talento).filter(Boolean);
-  const f = foglio(`<div class="testata uomo"><div><h2>${html(sc.nome)}</h2><p class="spento">${sc.mestiere && RG.DATI.reclute.mestieri[sc.mestiere] ? `${html(RG.DATI.reclute.mestieri[sc.mestiere].nome)} · ` : ''}Livello ${sc.livello} · esperienza ${sc.esperienza}/${C.serve(sc)} · ${segno('paga')}${C.paga(sc)} · ${html(C.salute(sc).replace(/^./, (c) => c.toLowerCase()))}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p></div><button data-ok>Indietro</button></div>
+  const f = foglio(`<div class="testata uomo"><div><h2>${html(sc.nome)}</h2><p class="spento">${C.mestiere(sc) ? `${html(C.mestiere(sc))} · ` : ''}Livello ${sc.livello} · esperienza ${sc.esperienza}/${C.serve(sc)} · ${segno('paga')}${C.paga(sc)} · ${html(C.salute(sc).replace(/^./, (c) => c.toLowerCase()))}${sc.id === camp.eroe ? ' · il tuo eroe' : ''}</p></div><button data-ok>Indietro</button></div>
+    ${sc.dote ? `<p class="bene">${html(sc.dote)}</p>` : ''}
     ${pr ? `<div class="proposta"><h3>${html(pr.titolo)}: scegli${sc.scelte.length > 1 ? ` <small>(poi altre ${sc.scelte.length - 1})</small>` : ''}</h3><div class="scelte due">${pr.voci.map((v, i) => `<button data-p="${i}"><b>${html(v.nome)}</b>${v.descr ? `<small>${html(v.descr)}</small>` : ''}</button>`).join('')}</div></div>` : ''}
     ${sc.id !== camp.eroe && (sc.riserva || camp.uomini.length > posti()) ? `<div class="riserva"><p class="spento">${sc.riserva ? 'In riserva: scende in campo solo se mancano gli altri.' : `In campo scendono ${posti()} uomini, l’eroe sempre.`}</p><button data-ris>${sc.riserva ? 'Rimettilo in campo' : 'Mettilo in riserva'}</button></div>` : ''}
     <div class="colonne">${figura(sc)}<div class="bollettino due">${righe.map(([k, v]) => `<div><span>${conSegno(k)}</span><b>${v}</b></div>`).join('')}</div></div>

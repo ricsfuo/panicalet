@@ -78,5 +78,22 @@
       {"testo": "Cacciarli via", "esiti": [{"peso": 1, "testo": "Non se ne vanno: prendono le armi e chiamano gli amici.", "battaglia": "predoni"}]},
       {"testo": "Proporre di dividere", "esiti": [{"peso": 1, "testo": "Dopo un po' di brontolii, vi danno una coscia di capriolo.", "viveri": 6}]}
     ]
+  },
+  "phil": {
+    "dove": [], "peso": 0, "vicino": {"citta": "marsciano", "celle": 5}, "figura": "losco",
+    "testo": "Sulla strada per Marsciano vi viene incontro un uomo avvolto in un mantello grigio, il cappuccio calato fin sotto gli occhi: si vede solo una barba folta e scura. Si ferma a due passi, annusa l'aria e chiede, a voce bassa: «Chi di voi comanda? E avete qualcosa da mangiare che non sia pane secco?»",
+    "scelte": [
+      {"testo": "Offrirgli pane e cacio", "serve": {"viveri": 2}, "esiti": [{"peso": 1, "testo": "Mangia in silenzio, con calma, poi si pulisce la barba e annuisce. «Gente per bene. Lasciate che mi presenti.»", "viveri": -2, "evento": "phil_nome"}]},
+      {"testo": "Chiedergli chi è", "esiti": [{"peso": 1, "testo": "«Domande, sempre domande.» Sospira e porta le mani al cappuccio.", "evento": "phil_nome"}]},
+      {"testo": "Mettere mano alle armi", "esiti": [{"peso": 1, "testo": "L'uomo alza le mani, per niente spaventato. «Calma, calma. Prima guardatemi bene.»", "evento": "phil_nome"}]}
+    ]
+  },
+  "phil_nome": {
+    "dove": [], "peso": 0, "figura": "phil",
+    "testo": "Abbassa il cappuccio. Sotto c'è una testa pelata, lucida come un bacile d'ottone: il sole ci batte sopra e per un momento nessuno riesce a guardarlo in faccia. «Phil» dice, lisciandosi la barba. «Phil, il Satori. Chi vuole colpirmi prima deve vedermi, e di solito non mi vede. Se mi prendete con voi non vi chiedo un fiorino d'ingaggio: mi bastano un piatto caldo e qualcuno da menare.»",
+    "scelte": [
+      {"testo": "Arruolarlo, gratis", "esiti": [{"peso": 1, "testo": "Phil si rimette il cappuccio, per non abbagliare i compagni, e si mette in coda alla colonna fischiettando.", "recluta": "phil"}]},
+      {"testo": "Lasciarlo andare", "esiti": [{"peso": 1, "testo": "Phil alza le spalle. «Peccato. Il Satori non bussa due volte.» E sparisce tra gli ulivi."}]}
+    ]
   }
 }

@@ -333,6 +333,7 @@ function infoUomo(u) {
   const f = foglio(`<div class="testata uomo"><i class="ritr ${u.squadra ? 'loro' : ''}"></i><div><h2>${html(u.nome)}</h2><p class="spento">${u.squadra ? 'Nemico' : eEroe(u) ? 'Il tuo eroe' : 'Della compagnia'} · livello ${u.livello || 1}</p><p>${segno('morale')} <b style="color:${D.COL_MORALE[v.morale]}">${html(M.nome)}</b></p></div><button data-ok>Indietro</button></div>
     <div class="colonne"><div class="bollettino">${riga('vita', `${Math.max(0, v.vita)}/${u.vitaMax}`)}${riga('corpo', `${Math.max(0, v.corpo)}/${u.corpoMax}`)}${riga('testa', `${Math.max(0, v.testa)}/${u.testaMax}`)}${riga('fatica', `${u.fatica}/${u.faticaMax}`)}</div>
     <div class="bollettino">${riga('mischia', base(u.mischiaOra, u.mischia))}${riga('tiro', base(u.tiroOra, u.tiro))}${riga('difesa', base(u.difesaTotale, u.difesa))}${riga('iniziativa', base(Math.round(u.prontezza), u.iniziativa))}${riga('coraggio', base(Math.round(u.coraggio * u.effetto), u.coraggio))}</div></div>
+    ${u.d.dote ? `<p class="bene">${html(u.d.dote)}</p>` : ''}
     ${stati.length ? `<p class="stati">${stati.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
     <h3>Equipaggiamento</h3><div class="pezzi-campo">${pezzi.map(([t, id, x]) => `<div><i data-pz="${t}:${id}"></i><span><b>${html(x.nome)}</b><small>${valore(t, x)}</small></span></div>`).join('')}</div>
     <h3>Azioni</h3><div class="abil-campo">${abil.map((a) => `<div>${ico(a.icona)}<span>${html(a.nome)}</span><small>${a.pa}</small></div>`).join('')}</div>

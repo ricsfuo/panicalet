@@ -1,5 +1,19 @@
 {
-  "fondatori": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
+  "fondatori": ["lapo", "duccio", "berta", "eroe", "vanni"],
+  "eroe": {
+    "_nota": "L'eroe che si crea fondando la compagnia: prende il posto di \"eroe\" tra i fondatori. Volto, mestiere e nome li sceglie il giocatore.",
+    "livello": 3,
+    "volti": ["ubaldo", "orso", "picca", "arco", "capo", "mazza"],
+    "nomi": ["Guidarello", "Bartolo", "Ercole", "Tiberio", "Corrado", "Gentile", "Nanni", "Cecco"],
+    "tipi": {
+      "soldato":     {"nome": "Soldato",     "descr": "Spada e scudo: regge la prima fila.",                         "vita": 66, "fatica": 110, "iniziativa": 96,  "mischia": 64, "tiro": 30, "difesa": 16, "coraggio": 58, "arma": "spada",    "scudo": "scudo_torre",   "corpo": "maglia",          "elmo": "cappello"},
+      "lanciere":    {"nome": "Lanciere",    "descr": "Lancia e palvese: coi compagni fa muro di lance.",              "vita": 68, "fatica": 110, "iniziativa": 92,  "mischia": 62, "tiro": 32, "difesa": 14, "coraggio": 58, "arma": "lancia",   "scudo": "palvese_torre", "corpo": "gambesone_blu",   "elmo": "cervelliera"},
+      "balestriere": {"nome": "Balestriere", "descr": "Colpisce da lontano, ma da vicino soffre.",                     "vita": 56, "fatica": 104, "iniziativa": 112, "mischia": 44, "tiro": 64, "difesa": 8,  "coraggio": 50, "arma": "balestra", "scudo": "",              "corpo": "gambesone_bruno", "elmo": "cappuccio_rosso"},
+      "mazziere":    {"nome": "Mazziere",    "descr": "Mazza e rotella: ammacca le armature e stordisce.",            "vita": 74, "fatica": 108, "iniziativa": 86,  "mischia": 62, "tiro": 28, "difesa": 15, "coraggio": 62, "arma": "mazza",    "scudo": "rotella_legno", "corpo": "saio",            "elmo": ""},
+      "spadaccino":  {"nome": "Spadaccino",  "descr": "Spadone a due mani: colpi pesanti e falciate, niente scudo.",  "vita": 70, "fatica": 112, "iniziativa": 94,  "mischia": 66, "tiro": 28, "difesa": 10, "coraggio": 60, "arma": "spadone",  "scudo": "",              "corpo": "maglia",          "elmo": "cappello"},
+      "alabardiere": {"nome": "Alabardiere", "descr": "La ronca arriva a due caselle, anche da dietro i compagni.",    "vita": 66, "fatica": 108, "iniziativa": 92,  "mischia": 64, "tiro": 30, "difesa": 10, "coraggio": 56, "arma": "ronca",    "scudo": "",              "corpo": "gambesone_verde", "elmo": "cervelliera"}
+    }
+  },
   "fiorini_iniziali": 150,
 
   "nomi": ["Compagnia del Grifo","Compagnia della Stella","Compagnia della Rosa","Compagnia del Falcone","Compagnia della Lupa","Compagnia del Cardo","Compagnia dell’Ancora","Compagnia della Spiga","Compagnia del Leone Nero","Compagnia delle Tre Chiavi","Compagnia del Cervo Bianco","Compagnia della Torre","Compagnia del Sole","Compagnia della Luna Rossa","Compagnia del Martello","Compagnia del Cinghiale"],

@@ -337,3 +337,12 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .cartellino i[data-grado], .pezzi button > i[data-grado], .grande i[data-grado], .pezzi-campo i[data-grado], .lente > .riquadro > i[data-grado] { box-shadow: inset 0 0 0 2px var(--grado) }
 .pezzi-campo i[data-grado="4"], .pezzi button > i[data-grado="4"], .cartellino i[data-grado="4"] { box-shadow: inset 0 0 0 2px var(--grado), 0 0 8px rgba(230, 174, 63, .45) }
 [class^="rarita-"] { color: var(--grado); font-weight: 600 }
+
+/* chi si incontra negli eventi: il ritratto accanto al racconto */
+.incontro { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start }
+.figura-evento { aspect-ratio: 1; border: 2px solid var(--bordo); border-radius: 6px; overflow: hidden; background: radial-gradient(#4a5a4e, #232a2e) }
+.figura-evento canvas { width: 100%; height: 100%; display: block }
+/* crea il tuo eroe: sei volti in fila, i mestieri tre per riga (sei in orizzontale) */
+.eroi.volti { grid-template-columns: repeat(6, minmax(0, 1fr)) } .eroi.volti button { min-height: 44px }
+.eroi.tipi { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+@media (orientation: landscape) { .eroi.tipi { grid-template-columns: repeat(6, minmax(0, 1fr)) } }

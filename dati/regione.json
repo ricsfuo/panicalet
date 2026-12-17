@@ -40,6 +40,6 @@
   ],
   "strade": [
     ["panicale", "perugia"], ["panicale", "orvieto"], ["perugia", "citta_castello"], ["perugia", "gubbio"], ["citta_castello", "gubbio"],
-    ["perugia", "assisi"], ["assisi", "foligno"], ["foligno", "spoleto"], ["perugia", "todi"], ["todi", "orvieto"], ["todi", "narni"], ["spoleto", "narni"]
+    ["perugia", "assisi"], ["assisi", "foligno"], ["foligno", "spoleto"], ["perugia", "marsciano"], ["marsciano", "todi"], ["todi", "orvieto"], ["todi", "narni"], ["spoleto", "narni"]
   ]
 }
