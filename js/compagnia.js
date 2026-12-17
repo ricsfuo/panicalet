@@ -26,11 +26,22 @@ export const nomeACaso = (r = Math.random()) => { const v = DATI.compagnia.nomi;
 /** Cambia il nome della compagnia. False se il nome nuovo e' vuoto. */
 export function rinomina(s, n) { const x = pulisciNome(n); if (!x) return false; s.nome = x; return true; }
 /** Una compagnia appena fondata. L'eroe e' l'uomo che guidi nel modo "solo il mio eroe" e, a Dura, quello senza cui si scioglie. */
-export function nuova(difficolta = 'normale', chi = '', seme = (Math.random() * 2 ** 32) >>> 0, nome = '') {
+/** Una scheda nuova in compagnia: i dati dell'uomo, senza esperienza ne' ferite. */
+const nuovoUomo = (d, id) => ({ ...d, id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' });
+/** L'eroe creato fondando la compagnia: scelta = { tipo, volto, nome }; quello che manca o non va si prende dai dati. */
+export function nuovoEroe(scelta = {}) {
+  const E = DATI.compagnia.eroe, x = scelta && typeof scelta === 'object' ? scelta : {}, tipo = E.tipi[x.tipo] ? x.tipo : Object.keys(E.tipi)[0], volto = E.volti.includes(x.volto) ? x.volto : E.volti[0];
+  const { nome: _n, descr: _d, ...d } = E.tipi[tipo];
+  return { nome: pulisciNome(x.nome).slice(0, NOME_EROE).trim() || E.nomi[0], livello: E.livello, volto, pelle: Object.values(DATI.unita).find((u) => u.volto === volto)?.pelle || 0, eroe_tipo: tipo, ...d };
+}
+export const NOME_EROE = 20;
+/** Il mestiere in parole: quello della recluta, o il tipo d'eroe scelto. */
+export const mestiere = (sc) => DATI.reclute.mestieri[sc.mestiere]?.nome || DATI.compagnia.eroe?.tipi[sc.eroe_tipo]?.nome || '';
+export function nuova(difficolta = 'normale', eroe = {}, seme = (Math.random() * 2 ** 32) >>> 0, nome = '') {
   const C = DATI.compagnia, f = C.fondatori, W = DATI.mondo, p = W.citta[W.partenza];
   const s = {
-    versione: VERSIONE, nome: pulisciNome(nome) || nomeACaso(((seme >>> 0) % 997) / 997), difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes(chi) ? chi : f[0],
-    uomini: f.map((id) => ({ ...DATI.unita[id], id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' })),
+    versione: VERSIONE, nome: pulisciNome(nome) || nomeACaso(((seme >>> 0) % 997) / 997), difficolta: DATI.difficolta[difficolta] ? difficolta : 'normale', dado: seme | 0, giorno: 1, fiorini: C.fiorini_iniziali, eroe: f.includes('eroe') ? 'eroe' : f[0],
+    uomini: f.map((id) => nuovoUomo(id === 'eroe' ? nuovoEroe(eroe) : DATI.unita[id], id)), visti: [],
     caduti: [], registro: [], battaglie: 0, vinte: 0, inBattaglia: null, finita: '',
     ...mondoNuovo(), reclute: null, reclutati: 0, fama: 0, bagagli: [], bottega: null, bottino: null, migliorie: {},
   };
@@ -255,7 +266,7 @@ export function noIngaggio(s, i) {
 export function ingaggia(s, i) {
   if (s.finita || s.inBattaglia || s.evento || noIngaggio(s, i)) return null;
   const [d] = s.reclute.lista.splice(i, 1), { costo, ...sc } = d; s.fiorini -= costo; s.reclutati = (s.reclutati || 0) + 1;
-  const u = { ...sc, id: `recluta_${s.reclutati}`, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' };
+  const u = nuovoUomo(sc, `recluta_${s.reclutati}`);
   while (s.uomini.some((x) => x.id === u.id)) u.id += '_'; // per sicurezza, con salvataggi ritoccati a mano
   s.uomini.push(u); scrivi(s, `Giorno ${s.giorno}: si unisce alla compagnia ${u.nome}, ${DATI.reclute.mestieri[u.mestiere].nome.toLowerCase()}, per ${costo} fiorini.`); return u;
 }
@@ -291,6 +302,7 @@ export function noEquipaggia(s, id, i) {
   const u = uomo(s, id), p = s.bagagli[i]; if (!u || !p || !pezzo(p.tipo, p.id)) return 'Non c’è';
   if (s.inBattaglia || s.finita) return 'Non adesso';
   if (p.tipo === 'scudo' && DATI.armi[u.arma].due_mani) return 'Con un’arma a due mani non si regge uno scudo';
+  if (p.tipo === 'elmo' && u.senza_elmo) return `${primoNome(u.nome)} non porta elmi`;
   return '';
 }
 /** L'uomo id prende il pezzo i dei bagagli; quello che aveva (e lo scudo, se l'arma e' a due mani) finisce nei bagagli. */
@@ -328,6 +340,7 @@ export function aChiServe(s, tipo, id) {
   return s.uomini.filter((u) => {
     if (tipo === 'pozione') return !u.pozione;
     if (tipo === 'arma') return u.arma !== id && Object.keys(DATI.arti).some((k) => (u.arti[k] || 0) > 0 && DATI.arti[k].armi?.includes(figura('arma', id)));
+    if (tipo === 'elmo' && u.senza_elmo) return false;
     if (tipo === 'scudo') return !DATI.armi[u.arma].due_mani && p.difesa > (pezzo('scudo', u.scudo)?.difesa || 0);
     return p.armatura > (pezzo(tipo, u[tipo])?.armatura || 0);
   }).map((u) => u.nome);
@@ -456,7 +469,13 @@ function passiGruppo(s, g, r) {
   let pm = G.movimento; const fatti = [];
   for (const c of celle) {
     if (caccia && M.distanza(m, g.cella, s.cella) <= 1) break;
-    const k = m.passo[c]; if (k > pm || occupata(c)) break;
+    const k = m.passo[c]; if (k > pm) break;
+    if (occupata(c)) {
+      // due viaggiatori che si vengono incontro sulla stessa strada si scambiano di posto, invece di aspettarsi per sempre
+      const o = !G.ostile && !(fuori && c === s.cella) ? gruppoIn(s, c, g) : null;
+      if (!o || ostile(o) || o.strada[0] !== g.cella) break;
+      o.cella = g.cella; o.strada = o.strada.slice(1); r.gruppi.push({ id: o.id, celle: [o.cella] });
+    }
     pm -= k; g.cella = c; fatti.push(c);
   }
   if (!caccia) g.strada = g.strada.slice(fatti.length);
@@ -505,6 +524,7 @@ function cammina(s, r) {
     s.pm -= k; s.cella = c; s.mosso = true; r.passi.push(c);
     if (b && M.distanza(m, c, b.cella) <= 1) { incontra(s, b, false, r); return; }
     const h = agguato(s, c, b); if (h) { incontra(s, h, true, r); return; }
+    if (vicinoA(s, c, r)) return;
     if (c === dest) { s.via = null; if (m.citta.has(c)) entra(s, r); return; }
   }
 }
@@ -658,16 +678,24 @@ function capita(s, dove, r) {
   let t = caso(s, 1, v.reduce((a, [, e]) => a + e.peso, 0)); const [id] = v.find(([, e]) => (t -= e.peso) <= 0);
   s.evento = { id }; r.evento = true;
 }
+/** Gli eventi legati a una citta' capitano una volta sola: la prima volta che la compagnia ci passa vicino. */
+function vicinoA(s, c, r) {
+  const m = M.regione(); if (!Array.isArray(s.visti)) s.visti = [];
+  const e = Object.entries(DATI.eventi).find(([id, x]) => x.vicino && !s.visti.includes(id) && m.dove[x.vicino.citta] != null && M.distanza(m, c, m.dove[x.vicino.citta]) <= x.vicino.celle);
+  if (!e) return false;
+  s.visti.push(e[0]); s.evento = { id: e[0] }; s.via = null; s.bersaglio = null; r.evento = true; return true;
+}
 /** L'evento in sospeso, pronto da mostrare. */
 export function eventoOra(s) {
   const e = s.evento && DATI.eventi[s.evento.id]; if (!e) return null;
-  return { testo: e.testo, scelte: e.scelte.map((c) => ({ testo: c.testo, no: Object.entries(c.serve || {}).some(([k, n]) => s[k] < n) ? 'Non basta' : '' })) };
+  const pieno = s.uomini.length >= massimo();
+  return { testo: e.testo, figura: e.figura || '', scelte: e.scelte.map((c) => ({ testo: c.testo, no: Object.entries(c.serve || {}).some(([k, n]) => s[k] < n) ? 'Non basta' : pieno && c.esiti.some((x) => x.recluta) ? 'La compagnia è al completo' : '' })) };
 }
 /** Sceglie la risposta i all'evento in sospeso. Puo' finire in battaglia (gia' preparata). */
 export function scegliEvento(s, i) {
   const e = s.evento && DATI.eventi[s.evento.id], c = e?.scelte[i]; if (!c || eventoOra(s).scelte[i].no) return null;
   let t = caso(s, 1, c.esiti.reduce((a, x) => a + x.peso, 0)); const x = c.esiti.find((y) => (t -= y.peso) <= 0);
-  s.evento = null; const chi = pronti(s).length ? scegli(s, pronti(s)) : scegli(s, s.uomini), r = { testo: x.testo.replace(/\{uomo\}/g, chi.nome), righe: [], battaglia: false };
+  s.evento = null; const chi = pronti(s).length ? scegli(s, pronti(s)) : scegli(s, s.uomini), r = { testo: x.testo.replace(/\{uomo\}/g, chi.nome), righe: [], battaglia: false, evento: false };
   if (x.fiorini) s.fiorini = Math.max(0, s.fiorini + x.fiorini);
   if (x.viveri) s.viveri = Math.max(0, s.viveri + x.viveri);
   if (x.ferita) chi.ferita = Math.min(vitaMax(chi) - 1, chi.ferita + x.ferita);
@@ -676,6 +704,11 @@ export function scegliEvento(s, i) {
     if (preparaBattaglia(s, campoPer(s), x.battaglia, { tipo: 'evento', premio: x.premio || 0, esperienza: x.esperienza || 0 })) r.battaglia = true;
     else r.righe.push('Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro un po’ di roba.'), (s.viveri = Math.floor(s.viveri / 2));
   } else if (x.esperienza) for (const u of s.uomini) if (cresci(s, u, x.esperienza)) r.righe.push(`${u.nome} sale al livello ${u.livello}.`);
+  // chi si unisce per niente, e il seguito dell'evento
+  if (x.recluta && DATI.unita[x.recluta] && !s.uomini.some((u) => u.id === x.recluta) && s.uomini.length < massimo()) {
+    const u = nuovoUomo(DATI.unita[x.recluta], x.recluta); s.uomini.push(u); r.righe.push(`${u.nome} si unisce alla compagnia.`); scrivi(s, `Giorno ${s.giorno}: si unisce alla compagnia ${u.nome}, senza chiedere un fiorino.`);
+  }
+  if (x.evento && DATI.eventi[x.evento] && !r.battaglia) { s.evento = { id: x.evento }; r.evento = true; }
   return r;
 }
 /** Il resto della giornata a fare una cosa (locanda, riposo, caccia, addestramento): i turni passano e gli altri si muovono.
@@ -806,6 +839,8 @@ export function carica(testo) {
   if (!s.gruppi.length) popola(s);
   if (s.contratto?.tipo === 'briganti' && !gruppo(s, s.contratto.gruppo)) s.contratto.gruppo = covo(s, s.contratto).id;
   if (!Array.isArray(s.disertori)) s.disertori = [];
+  s.visti = Array.isArray(s.visti) ? s.visti.filter((x) => typeof x === 'string') : [];
+  for (const u of s.uomini) if (u.senza_elmo && u.elmo) { (Array.isArray(s.bagagli) ? s.bagagli : (s.bagagli = [])).push({ tipo: 'elmo', id: u.elmo }); u.elmo = ''; }
   const P2 = DATI.protezioni, recluta_ = (d) => d && typeof d.nome === 'string' && volti.has(d.volto) && DATI.armi[d.arma] && (!d.corpo || P2.corpi[d.corpo]) && (!d.elmo || P2.elmi[d.elmo]) && (!d.scudo || P2.scudi[d.scudo]) && STATS.every((k) => Number.isFinite(d[k])) && Number.isFinite(d.livello) && Number.isFinite(d.costo);
   if (s.reclute && !(W.citta[s.reclute.citta] && Number.isFinite(s.reclute.giorno) && Array.isArray(s.reclute.lista) && s.reclute.lista.every(recluta_))) s.reclute = null;
   if (!Number.isFinite(s.reclutati)) s.reclutati = 0;

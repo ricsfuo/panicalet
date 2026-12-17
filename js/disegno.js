@@ -16,7 +16,7 @@ export async function carica(avanti) {
   for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
   for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${figura('arma', k)}`);
   for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${figura(f, k)}`);
-  for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci');
+  for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci'); n.add('pedine/cappuccio_losco');
   let fatte = 0; const tutte = [...n];
   await Promise.all(tutte.map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; avanti(++fatte / tutte.length); ok(); }; i.onerror = () => no(new Error('Manca il disegno ' + k)); i.src = dove(`grafica/${k}.webp`); })));
 }
@@ -38,6 +38,12 @@ export function pedina(u, v, armi = true) {
 export function ritratto(u, v, lato) {
   const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (u.squadra) { g.translate(lato, 0); g.scale(-1, 1); }
   g.drawImage(pedina(u, v, false), (-58 - X0) * SP, (-220 - Y0) * SP, 124 * SP, 124 * SP, 0, 0, lato, lato); return c;
+}
+/** Testa e spalle, piu' largo del ritratto: per chi si incontra negli eventi. Col cappuccio calato sugli occhi, se serve. */
+export function busto(u, lato, cappuccio = false) {
+  const c = tela(lato, lato), g = c.getContext('2d'), p = pedina(u, u, false), x = (-94 - X0) * SP, y = (-219 - Y0) * SP, w = 188 * SP; g.imageSmoothingQuality = 'high';
+  if (cappuccio) { const q = tela(p.width, p.height), h = q.getContext('2d'); h.drawImage(p, 0, 0); h.drawImage(IMG['pedine/cappuccio_losco'], 0, 0); g.drawImage(q, x, y, w, w, 0, 0, lato, lato); } else g.drawImage(p, x, y, w, w, 0, 0, lato, lato);
+  return c;
 }
 // ---------------------------------------------------------------- pezzi dell'equipaggiamento, da soli
 const ritagli = new Map(), scatole = new Map();
