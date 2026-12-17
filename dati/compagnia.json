@@ -3,7 +3,7 @@
   "fiorini_iniziali": 150,
 
   "nomi": ["Compagnia del Grifo","Compagnia della Stella","Compagnia della Rosa","Compagnia del Falcone","Compagnia della Lupa","Compagnia del Cardo","Compagnia dell’Ancora","Compagnia della Spiga","Compagnia del Leone Nero","Compagnia delle Tre Chiavi","Compagnia del Cervo Bianco","Compagnia della Torre","Compagnia del Sole","Compagnia della Luna Rossa","Compagnia del Martello","Compagnia del Cinghiale"],
-  "fama": {"vittoria": 4, "sconfitta": -3, "contratto": 6, "fallito": -4, "ogni": 6, "massimo": 12,
+  "fama": {"vittoria": 4, "sconfitta": -3, "contratto": 6, "fallito": -4, "assalto": -5, "ogni": 6, "massimo": 12,
            "titoli": [[0, "Sconosciuti"], [10, "Se ne parla nelle osterie"], [25, "Conosciuti nella valle"], [40, "Temuti"], [60, "Leggendari"]]},
   "bottino": [40, 80],
   "bottino_per_forza": 5,

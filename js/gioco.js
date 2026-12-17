@@ -6,6 +6,7 @@ const { K, uguali, IA, Battaglia } = RG;
 import * as T from './testi.js';
 import { $, html, ico, segno, SEGNI, ricordo, foglio, mappe, tipografiaPagina } from './schermi.js';
 import { camp, salvaCamp, caricaSalvato, compagnia, resoconto } from './accampamento.js';
+import { lasciaCarta } from './carta.js';
 /** Se la battaglia in corso e' quella della compagnia (se no e' una battaglia veloce). */
 let campagna = false;
 
@@ -450,6 +451,7 @@ async function nuova() {
   scelta = '';
   occupato = true;
   passi = new Map();
+  lasciaCarta();
   if (campagna) { const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp)); } else { eroe = ricordo.leggi('eroe', 'lapo'); b = new Battaglia(mappa, undefined, difficolta); }
   if (!b.uomini.some((u) => !u.squadra && u.id === eroe)) solo = false; // l'eroe e' a letto: comanda tutti
   suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
@@ -480,7 +482,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 (async () => {
   try {
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
-    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni'];
+    const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione'];
     RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
     if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);

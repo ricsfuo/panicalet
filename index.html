@@ -17,6 +17,7 @@
 <body>
 <canvas id="campo" aria-label="Campo di battaglia"></canvas>
 <div id="vignetta" aria-hidden="true"></div>
+<canvas id="carta" aria-label="Mappa della regione" hidden></canvas>
 
 <header id="alto" hidden>
   <div id="titolo"><h1></h1><p aria-live="polite"></p></div>
@@ -31,6 +32,12 @@
   <section id="azioni" aria-label="Azioni"></section>
 </footer>
 
+<div id="viaggio" hidden>
+  <header class="v-alto"><div class="v-chi riquadro"></div><div class="v-tasti-alto"><button data-qui aria-label="Torna alla compagnia">Qui</button><button data-menu>Menu</button></div></header>
+  <p class="v-avviso riquadro" role="status" hidden></p>
+  <p class="v-anteprima riquadro" hidden></p>
+  <footer class="v-basso"><div class="v-conto riquadro"></div><div class="v-tasti"><button data-campo>Accampamento</button><button class="oro" data-turno>Passa il turno</button></div></footer>
+</div>
 <div id="velo"></div>
 <script type="module" src="js/gioco.js"></script>
 </body>

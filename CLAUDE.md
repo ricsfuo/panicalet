@@ -11,6 +11,7 @@ Web app statica: HTML, CSS e JavaScript a moduli, **senza librerie e senza compi
 - `js/regole.js`: tutte le regole e l'IA. **Non deve mai toccare pagina, tela o tempo.** Ogni cosa che succede diventa un evento (`this.ev(...)`).
 - `js/gioco.js`: legge gli eventi (`racconta`) e li anima, gestisce tocchi e pannelli. Non decide esiti.
 - `js/accampamento.js`: le schermate della compagnia tra una battaglia e l'altra. `js/schermi.js`: le parti in comune (fogli, `ricordo`, ritratti).
+- `js/mondo.js` costruisce la mappa della regione da `dati/regione.json` (sempre uguale: nel salvataggio va solo il numero della cella); `js/carta.js` la disegna e la anima. Movimento, turni, gruppi e incontri sono regole, in `compagnia.js`.
 - `js/disegno.js`: terreno e pedine. Una pedina è composta a strati: corpo, testa, elmo o capelli, ferite, arma, mano, scudo.
 - `dati/*.json`: i numeri del gioco. Una modifica di equilibrio si fa qui, non nel codice.
 - `vista` (in `gioco.js`) tiene i valori **mostrati**, che restano indietro rispetto alle regole finché l'animazione non li raggiunge.
@@ -48,5 +49,5 @@ La compagnia tra una battaglia e l'altra c'è: salvataggi con versione (esportab
 inventario con bottega e bottino, fama che fa crescere i nemici. Città, contratti ed eventi a scelta multipla ci sono come elenchi.
 
 1. Ritocchi dopo le partite di prova: difficoltà, peso del morale, precisione dei tocchi, equilibrio di inventario e fama, economia a Dura.
-2. Mappa del mondo disegnata, con le città, la strada e la compagnia che si muove.
+2. Mappa del mondo: c'è, a turni (tre al giorno), con briganti, carovane e villici in giro. Poi migliorie della compagnia (più movimento), altre missioni.
 3. Fazioni, commercio, feudi.

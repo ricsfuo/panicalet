@@ -1,12 +1,27 @@
 {
   "partenza": "panicale",
-  "velocita": 1.6,
   "viveri_iniziali": 20,
   "prezzo_viveri": 2,
   "locanda": 4,
   "locanda_cura": 3,
   "punti_forza": 2,
-  "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 25},
+  "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 20},
+  "turni_al_giorno": 3,
+  "momenti": ["Mattina", "Pomeriggio", "Sera"],
+  "movimento": 6,
+  "scorta_lenta": 1,
+  "vista": 14,
+  "fuga": {"base": 50, "per_punto": 12, "minimo": 10, "massimo": 90},
+  "pedaggio": {"base": 30, "per_forza": 6},
+  "calma": {"pagati": 9, "vinti": 9, "fuggiti": 2},
+  "notizie": 6,
+  "malvisti": 10,
+  "carovana_viveri": {"quanti": 10, "prezzo": 3},
+  "gruppi": {
+    "briganti": {"nome": "Briganti", "ostile": true, "quanti": 4, "movimento": 5, "vista": 8, "attira": 4, "vagare": 6, "bande": ["predoni", "predoni", "briganti", "disertori", "masnada"]},
+    "mercanti": {"nome": "Carovana di mercanti", "quanti": 3, "movimento": 4, "banda": "carovana", "bottino": [70, 130], "viveri": [10, 20]},
+    "villici":  {"nome": "Villici in cammino", "quanti": 3, "movimento": 3, "banda": "villici", "bottino": [10, 30], "viveri": [4, 10]}
+  },
   "caccia": [5, 12],
   "addestramento": 8,
   "offerte_ogni": 5,
@@ -25,7 +40,7 @@
   "contratti": {
     "briganti": {
       "titolo": "Ripulire la strada di {meta}",
-      "descr": "Una banda tiene la strada di {meta} e taglieggia chi passa. Il consiglio di {da} paga chi la scaccia.",
+      "descr": "Una banda si è accampata nei dintorni di {meta} e taglieggia chi passa. Il consiglio di {da} paga chi la scaccia.",
       "premio": [110, 160], "per_forza": 14, "giorni_extra": 4, "bande": ["predoni", "briganti", "disertori", "masnada"]
     },
     "scorta": {

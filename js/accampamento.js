@@ -7,6 +7,7 @@ import { $, html, ricordo, foglio, posti, primo, ritrattoDi, segno } from './sch
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
 import { nota, schede, legaSchede, difficolta, eroe, allaBattaglia, fuoriCampagna } from './gioco.js';
+import { carta, cartaDietro, lasciaCarta } from './carta.js';
 /** La compagnia salvata (null se non ce n'e'). */
 export let camp = null;
 export const salvaCamp = () => ricordo.scrivi('compagnia', C.salva(camp));
@@ -20,7 +21,7 @@ export function caricaSalvato() {
 const campoNome = (v, tasto) => `<div class="nome-comp"><input data-nome maxlength="${C.NOME_MAX}" value="${html(v)}" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Il nome della compagnia"><button data-nome-va>${tasto}</button></div>`;
 /** La scheda Compagnia: fondarne una, oppure continuare, salvare su file, caricare, sciogliere. */
 export function compagnia(avviso = '') {
-  ricordo.scrivi('scheda', 'comp'); fuoriCampagna();
+  ricordo.scrivi('scheda', 'comp'); fuoriCampagna(); if (!camp || camp.finita) lasciaCarta();
   const top = `<div class="testata"><h2>Compagnia di ventura</h2>${schede('comp')}</div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}`;
   if (!camp) {
     let df = RG.DATI.difficolta[difficolta] ? difficolta : 'normale', chi = RG.DATI.compagnia.fondatori.includes(eroe) ? eroe : RG.DATI.compagnia.fondatori[0];
@@ -87,32 +88,55 @@ function sciolta() {
   const f = foglio(`<h2>${html(camp.nome)} si scioglie</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fama</span><b>${camp.fama}, ${html(C.fama(camp).titolo.toLowerCase())}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
   f.querySelector('[data-ok]').onclick = () => compagnia();
 }
-/** Ogni giorno all'accampamento si sceglie cosa fare: in citta' mercato, locanda e contratti; ovunque caccia, riposo, addestramento, strada. */
-function accampamento(avviso = '') {
+/** Fuori dalle battaglie: quel che c'e' in sospeso (un evento, un incontro, una battaglia), se no la citta' o la mappa. */
+export function accampamento(avviso = '') {
   fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota();
-  if (camp.finita) { sciolta(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; }
+  if (camp.finita) { lasciaCarta(); sciolta(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; } if (camp.incontro) { incontro(); return; }
+  if (!camp.citta) { carta(avviso); return; }
+  bivacco(avviso);
+}
+/** Il foglio della compagnia, con la mappa dietro: in citta' mercato, lavoro, reclute, locanda e l'uscita; fuori caccia, riposo, addestramento. */
+export function bivacco(avviso = '') {
+  fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), basta = Math.floor(camp.viveri / n);
   const fm = C.fama(camp), conto = `${segno('giorno')}${camp.giorno} · ${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · ${segno('paga')}${C.pagaTotale(camp)} · ${segno('fama')}${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${segno('fiorini')}${k.premio} · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
   const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli` };
   const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
-  const f = foglio(`<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(C.dove(camp))}</h2><p class="spento">${conto}</p></div><button data-menu>Menu</button></div>
+  const f = foglio(`<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Accampamento')}</h2><p class="spento">${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa>Mappa</button>'}<button data-menu>Menu</button></div></div>
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${camp.uomini.map((sc) => `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe' : ''}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(sc.riserva && !sc.letto ? 'In riserva' : C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`).join('')}</div>
-    <h3>Che si fa oggi?</h3>
-    <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'attacca' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
+    <h3>${camp.citta ? 'Che si fa oggi?' : 'Il resto della giornata'}</h3>
+    <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'esci' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => uomo(sc); });
-  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'reclute' ? reclute() : a === 'inventario' ? inventario() : a === 'parti' ? partenza() : giornata(a)); });
-  f.querySelector('[data-menu]').onclick = () => compagnia();
+  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'reclute' ? reclute() : a === 'inventario' ? inventario() : a === 'esci' ? esci() : giornata(a)); });
+  f.querySelector('[data-menu]').onclick = () => compagnia(); f.querySelector('[data-mappa]')?.addEventListener('click', () => carta());
 }
-/** Una giornata: l'azione, poi quello che capita (un evento, una battaglia o solo il resoconto del giorno). */
-function giornata(azione, arg) {
-  const r = C.giornata(camp, azione, arg);
+/** Il resto della giornata a fare una cosa, poi quello che capita (un evento, un incontro, una battaglia o solo il resoconto). */
+function giornata(azione) {
+  const r = C.giornata(camp, azione);
   if (!r) return;
   salvaCamp();
   if (camp.evento) evento(r.righe);
   else if (camp.inBattaglia) allarme(r.righe);
+  else if (camp.incontro) incontro(r.righe);
   else accampamento(r.righe.join(' '));
+}
+/** Fuori dalle mura: la mappa. */
+function esci() { const r = C.esci(camp); if (!r) return; salvaCamp(); carta(r.righe.join(' ')); }
+/** Qualcuno sulla mappa: chi e', e cosa si fa. Assaltare dei viaggiatori chiede un secondo tocco. */
+function incontro(righe = [], esito = '') {
+  const o = C.incontroOra(camp); if (!o) { accampamento(); return; } cartaDietro();
+  const titolo = o.ostile ? (o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : 'Gente in cammino';
+  const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
+    ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
+  const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
+  f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
+    const id = x.dataset.s;
+    if (id === 'attacca' && !x.classList.contains('scelta')) { x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', `<small>Tocca ancora. Meno fama, e a ${html(C.citta(o.gruppo.da).nome)} e ${html(C.citta(o.gruppo.a).nome)} non vi vorranno vedere per un po’</small>`); return; }
+    const r = C.rispondi(camp, id); if (!r) return; salvaCamp();
+    if (camp.inBattaglia) allarme([r.testo.trim()]); else if (camp.incontro) incontro([], r.testo); else accampamento(r.testo.trim());
+  }; });
 }
 /** Si combatte: chi sono i nemici, poi in campo. */
 function allarme(righe = []) {
@@ -122,7 +146,7 @@ function allarme(righe = []) {
 }
 /** L'evento in sospeso, se c'e': si sceglie una risposta, poi si vede com'e' andata. */
 function evento(righe = []) {
-  const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
+  if (!camp.citta) cartaDietro(); const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
   const f = foglio(`<h2>Un incontro</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p>${html(e.testo)}</p><div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const r = C.scegliEvento(camp, +x.dataset.s); if (!r) return; salvaCamp();
@@ -130,14 +154,6 @@ function evento(righe = []) {
     const g = foglio(`<h2>Un incontro</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
-}
-/** Dove andare: le citta' con i giorni di cammino. Un tocco e si parte (il primo giorno di strada e' oggi). */
-function partenza() {
-  const W = RG.DATI.mondo, k = camp.contratto, lista = Object.keys(W.citta).filter((x) => x !== camp.citta && x !== camp.meta).sort((a, b) => C.giorniPer(camp, a) - C.giorniPer(camp, b));
-  const f = foglio(`<div class="testata"><div><h2>Partire</h2><p class="spento">${html(C.dove(camp))}. Viveri per ${Math.floor(camp.viveri / camp.uomini.length)} giorni.</p></div><button data-ok>Indietro</button></div>
-    <div class="scelte oggi">${lista.map((x) => `<button data-c="${x}" class="${k?.meta === x ? 'meta' : ''}"><b>${html(W.citta[x].nome)}</b><span class="spento">${C.giorniPer(camp, x) === 1 ? '1 giorno' : C.giorniPer(camp, x) + ' giorni'}${k?.meta === x ? ' · il contratto' : ''}</span></button>`).join('')}</div>`);
-  f.querySelector('[data-ok]').onclick = () => accampamento();
-  f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => giornata('parti', x.dataset.c); });
 }
 function mercato(avviso = '') {
   const P = RG.DATI.mondo.prezzo_viveri, n = camp.uomini.length, pacchi = [n * 3, n * 7, n * 14], bt = C.bottega(camp), pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;

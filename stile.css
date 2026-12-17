@@ -293,3 +293,22 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .nome-comp input { min-height: 44px; padding: 6px 12px; font: 700 17px Testo, sans-serif; color: var(--testo); background: #1d2326; border: 2px solid var(--bordo); border-radius: 4px; min-width: 0 }
 .nome-comp input:focus { outline: none; border-color: var(--oro) }
 .insegna { margin: 0 0 1px; font-size: 12px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--oro) }
+
+/* la mappa della regione: la compagnia fuori dalle mura, a turni */
+#carta { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #2b2519 }
+#viaggio { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 8px; padding: var(--a) var(--d) var(--b) var(--s); pointer-events: none }
+#viaggio > * { pointer-events: auto }
+#viaggio .v-alto, #viaggio .v-basso { pointer-events: none } .v-alto > *, .v-basso > * { pointer-events: auto }
+.v-alto { grid-row: 1; display: flex; justify-content: space-between; align-items: start; gap: 8px }
+.v-chi { display: grid; gap: 2px; padding: 6px 12px 7px } .v-chi b { font: 600 19px/1.05 Titoli, Georgia, serif } .v-chi > span { display: flex; align-items: center; gap: 5px; color: var(--spento); font-size: 13px } .v-chi .ico { width: 16px; height: 16px }
+.v-tasti-alto { display: flex; gap: 6px } .v-tasti-alto button { min-height: 44px; min-width: 58px; padding: 0 12px; font-weight: 700 }
+.v-avviso { grid-row: 2; justify-self: center; max-width: min(560px, 100%); padding: 8px 14px; font-size: 14px; line-height: 19px; text-align: center }
+.v-anteprima { grid-row: 4; justify-self: center; max-width: min(560px, 100%); padding: 8px 14px; font-size: 14px; line-height: 19px; text-align: center } .v-anteprima span { color: var(--oro) } .v-anteprima .male { color: #ff9c7c }
+.v-basso { grid-row: 5; display: flex; justify-content: space-between; align-items: end; gap: 8px }
+.v-conto { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; padding: 7px 12px; font-weight: 700 } .v-conto > span { display: flex; align-items: center; gap: 4px } .v-conto .ico { width: 18px; height: 18px }
+.v-conto small { font-weight: 400; color: var(--spento) } .v-conto .male, .v-conto .male small { color: #ff9c7c } .v-contratto { flex-basis: 100% }
+.v-tasti { display: flex; gap: 8px; margin-left: auto } .v-tasti button { min-height: 52px; padding: 0 16px; font: 600 19px Titoli, Georgia, serif; white-space: nowrap }
+@media (max-width: 640px) { .v-basso { flex-direction: column; align-items: stretch } .v-tasti { margin: 0 } .v-tasti button { flex: 1; padding: 0 8px } }
+.tasti-testata { display: flex; gap: 6px } .tasti-testata button { min-width: 78px }
+.chi-incontro { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center } .chi-incontro i canvas { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--bordo); background: #2b2a25; display: block } .chi-incontro b { font: 600 20px Titoli, Georgia, serif; color: var(--oro) }
+.foglio .risposte small { display: block; font-weight: 400; color: var(--spento) }

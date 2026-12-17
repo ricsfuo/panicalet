@@ -2,5 +2,7 @@
   "predoni":   {"nome": "Predoni di strada", "pericolo": "Pochi e male armati",  "uomini": ["masnadiero", "razziatore", "masnadiero", "balestriere"], "forza": -2},
   "briganti":  {"nome": "La banda del Corvo", "pericolo": "Una banda vera",      "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 0},
   "disertori": {"nome": "Disertori",         "pericolo": "Soldati senza padrone", "uomini": ["picchiere", "picchiere", "masnadiero", "balestriere"], "forza": 3},
-  "masnada":   {"nome": "Masnada armata",    "pericolo": "Gente pericolosa",     "uomini": ["razziatore", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 6}
+  "masnada":   {"nome": "Masnada armata",    "pericolo": "Gente pericolosa",     "uomini": ["razziatore", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 6},
+  "carovana":  {"nome": "Carovana di mercanti", "pericolo": "Guardie a pagamento", "uomini": ["guardia", "guardia", "guardia_balestra", "guardia"], "forza": 0},
+  "villici":   {"nome": "Villici",           "pericolo": "Contadini con le roncole", "uomini": ["villano", "villano", "boscaiolo", "villano"], "forza": -2}
 }
