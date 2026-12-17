@@ -1,6 +1,8 @@
 // Regole della battaglia. Nessuna grafica qui dentro: ogni cosa che succede finisce in "eventi".
 export let DATI = {};
 export function imposta(d) { DATI = d; }
+/** Il disegno di un pezzo: i gradi migliori e i leggendari usano quello del pezzo da cui vengono (base). */
+export function figura(tipo, id) { const v = tipo === 'arma' ? DATI.armi : DATI.protezioni?.[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]; return v?.[id]?.base || id; }
 
 // ---------------------------------------------------------------- esagoni (colonne dispari abbassate)
 const PARI = [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [0, 1]];
@@ -337,7 +339,7 @@ export const IA = {
   },
   posto(b, u, c, nemici) {
     let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0);
-    for (const n of nemici) if (distanza(c, n.cella) === 1) v -= u.daTiro ? 14 : u.armaId === 'ronca' ? 5 : 0;
+    for (const n of nemici) if (distanza(c, n.cella) === 1) v -= u.daTiro ? 14 : figura('arma', u.armaId) === 'ronca' ? 5 : 0;
     return v;
   },
   rischio(b, u, passi) { let v = 0, p = u.cella; for (const c of passi) { v += b.minacce(p, u).length * 16 + b.minacce(c, u).filter((m) => m.muro).length * 9; p = c; } return v; },
