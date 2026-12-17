@@ -190,7 +190,9 @@ function zoomCarta(k, sx, sy) { const [x, y] = allaCarta(sx, sy); ct.z = Math.ma
 function centraCarta() { const p = ct.pos.get('c'); if (p) { ct.x = p.x; ct.y = p.y + 30 / ct.z; } frenaCarta(); }
 function legaTocchi() {
   const t = ct.tela;
-  t.addEventListener('pointerdown', (e) => { t.setPointerCapture(e.pointerId); ct.dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (ct.dita.size === 1) ct.mosso = false; if (ct.dita.size === 2) { const [a, b] = ct.dita.values(); ct.pizzico = Math.hypot(a.x - b.x, a.y - b.y); ct.mosso = true; } });
+  // il telefono non deve prendersi il gesto per scorrere la pagina: anche dove touch-action non basta, le dita restano alla mappa
+  for (const k of ['touchstart', 'touchmove']) t.addEventListener(k, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  t.addEventListener('pointerdown', (e) => { try { t.setPointerCapture(e.pointerId); } catch { /* il dito resta nostro lo stesso */ } if (e.isPrimary) ct.dita.clear(); ct.dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (ct.dita.size === 1) ct.mosso = false; if (ct.dita.size === 2) { const [a, b] = ct.dita.values(); ct.pizzico = Math.hypot(a.x - b.x, a.y - b.y); ct.mosso = true; } });
   t.addEventListener('pointermove', (e) => {
     const d = ct.dita.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
     if (ct.dita.size === 2) { const [a, b] = ct.dita.values(), l = Math.hypot(a.x - b.x, a.y - b.y); ct.x -= dx / 2 / ct.z; ct.y -= dy / 2 / ct.z; zoomCarta(l / (ct.pizzico || l), (a.x + b.x) / 2, (a.y + b.y) / 2); ct.pizzico = l; return; }
@@ -199,7 +201,7 @@ function legaTocchi() {
     ct.x -= dx / ct.z; ct.y -= dy / ct.z; frenaCarta();
   });
   const su = (e) => { const d = ct.dita.get(e.pointerId); ct.dita.delete(e.pointerId); if (d && !ct.mosso && !ct.dita.size) toccaCarta(e.clientX, e.clientY); };
-  t.addEventListener('pointerup', su); t.addEventListener('pointercancel', (e) => { ct.dita.delete(e.pointerId); });
+  t.addEventListener('pointerup', su); t.addEventListener('pointercancel', (e) => { ct.dita.delete(e.pointerId); ct.mosso = true; });
   t.addEventListener('wheel', (e) => { e.preventDefault(); zoomCarta(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   addEventListener('resize', () => { if (ct.attiva) misuraCarta(); });
 }
