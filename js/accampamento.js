@@ -98,19 +98,44 @@ export function accampamento(avviso = '') {
 /** Il foglio della compagnia, con la mappa dietro: in citta' mercato, lavoro, reclute, locanda e l'uscita; fuori caccia, riposo, addestramento. */
 export function bivacco(avviso = '') {
   fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
-  const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), basta = Math.floor(camp.viveri / n);
-  const fm = C.fama(camp), conto = `${segno('giorno')}${camp.giorno} · ${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · ${segno('paga')}${C.pagaTotale(camp)} · ${segno('fama')}${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
+  const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp);
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${segno('fiorini')}${k.premio} · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
   const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli` };
   const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
-  const f = foglio(`<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Accampamento')}</h2><p class="spento">${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa>Mappa</button>'}<button data-menu>Menu</button></div></div>
+  const f = foglio(`${testataCompagnia('oggi')}
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${camp.uomini.map((sc) => `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe' : ''}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(sc.riserva && !sc.letto ? 'In riserva' : C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`).join('')}</div>
     <h3>${camp.citta ? 'Che si fa oggi?' : 'Il resto della giornata'}</h3>
     <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'esci' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => uomo(sc); });
   f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; x.onclick = () => (a === 'lavoro' ? lavori() : a === 'mercato' ? mercato() : a === 'reclute' ? reclute() : a === 'inventario' ? inventario() : a === 'esci' ? esci() : giornata(a)); });
+  legaTestata(f);
+}
+/** La testata del foglio Compagnia (in citta' col nome della citta'), con le sue due schede: oggi e migliorie. */
+function testataCompagnia(scheda) {
+  const basta = Math.floor(camp.viveri / C.consumo(camp));
+  const fm = C.fama(camp), conto = `${segno('giorno')}${camp.giorno} · ${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · ${segno('paga')}${C.pagaTotale(camp)} · ${segno('fama')}${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
+  return `<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Compagnia')}</h2><p class="spento">${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa>Mappa</button>'}<button data-menu>Menu</button></div></div>
+    <div class="schede" role="tablist">${[['oggi', 'Oggi'], ['migliorie', 'Migliorie']].map(([k, t]) => `<button role="tab" data-scheda="${k}" aria-selected="${k === scheda}">${t}</button>`).join('')}</div>`;
+}
+function legaTestata(f) {
   f.querySelector('[data-menu]').onclick = () => compagnia(); f.querySelector('[data-mappa]')?.addEventListener('click', () => carta());
+  f.querySelector('[data-scheda=oggi]').onclick = () => bivacco(); f.querySelector('[data-scheda=migliorie]').onclick = () => migliorie();
+}
+/** Le migliorie della compagnia: una riga ciascuna, coi gradi presi e il prossimo da comprare (in citta', con due tocchi). */
+function migliorie(avviso = '') {
+  fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
+  const v = C.migliorie(camp);
+  const f = foglio(`${testataCompagnia('migliorie')}${avviso ? `<p>${html(avviso)}</p>` : `<p class="spento">${camp.citta ? 'Si pagano coi fiorini; i gradi più alti chiedono anche fama.' : 'Si comprano in città. I gradi più alti chiedono anche fama.'}</p>`}
+    <div class="migliorie">${v.map((x) => `<div class="miglioria"><div><b>${html(x.nome)}</b> <span class="gradi" aria-label="Grado ${x.grado} di ${x.max}">${'<i class="preso"></i>'.repeat(x.grado)}${'<i></i>'.repeat(x.max - x.grado)}</span><p class="spento">${html(x.ora ? `${x.romano}: ${x.ora}` : x.descr)}</p></div>${x.prossimo
+      ? `<button data-m="${x.id}" class="${x.no ? 'no' : ''}"><b>${x.prossimo.romano} · ${segno('fiorini')}${x.prossimo.prezzo}</b><small>${html(x.prossimo.effetto)}</small></button>`
+      : '<span class="spento al-massimo">Al massimo</span>'}</div>`).join('')}</div>`);
+  legaTestata(f);
+  f.querySelectorAll('[data-m]').forEach((b) => { const x = v.find((y) => y.id === b.dataset.m); b.onclick = () => {
+    if (b.classList.contains('scelta')) { if (!x.no && C.migliora(camp, x.id)) { salvaCamp(); migliorie(`${x.nome} ${x.prossimo.romano}: ${x.prossimo.effetto}.`); } return; }
+    f.querySelectorAll('[data-m]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    b.classList.add('scelta'); b.insertAdjacentHTML('beforeend', x.no ? `<em class="male">${html(x.no)}</em>` : '<em>Tocca ancora per comprare</em>');
+  }; });
 }
 /** Il resto della giornata a fare una cosa, poi quello che capita (un evento, un incontro, una battaglia o solo il resoconto). */
 function giornata(azione) {
@@ -156,7 +181,7 @@ function evento(righe = []) {
   }; });
 }
 function mercato(avviso = '') {
-  const P = RG.DATI.mondo.prezzo_viveri, n = camp.uomini.length, pacchi = [n * 3, n * 7, n * 14], bt = C.bottega(camp), pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;
+  const P = RG.DATI.mondo.prezzo_viveri, n = C.consumo(camp), pacchi = [n * 3, n * 7, n * 14], bt = C.bottega(camp), pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;
   const voce = (p, k, i) => { const x = C.pezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id); return `<button data-${k}="${i}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${p.tipo === 'pozione' ? html(x.descr) : `${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}`}</small><span class="spento">${segno('fiorini')}${p.prezzo}${!chi.length ? '' : chi.length === camp.uomini.length ? (p.tipo === 'pozione' ? ' · nessuno ne porta una' : ' · meglio per tutti') : ` · ${p.tipo === 'pozione' ? 'senza pozione' : 'meglio per'} ${html(chi.map(primo).join(', '))}`}</span></button>`; };
   const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri}, ogni giorno se ne mangiano ${n} · ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max}</p></div><button data-ok>Indietro</button></div>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}

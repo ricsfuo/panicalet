@@ -312,3 +312,17 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .tasti-testata { display: flex; gap: 6px } .tasti-testata button { min-width: 78px }
 .chi-incontro { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center } .chi-incontro i canvas { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--bordo); background: #2b2a25; display: block } .chi-incontro b { font: 600 20px Titoli, Georgia, serif; color: var(--oro) }
 .foglio .risposte small { display: block; font-weight: 400; color: var(--spento) }
+
+/* il foglio Compagnia: le schede Oggi e Migliorie; una riga per miglioria, i gradi come tacche */
+.testata + .schede { margin: 8px 0 2px }
+.migliorie { display: grid; gap: 6px }
+.miglioria { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 7px 9px; border: 1px solid var(--bordo); border-radius: 5px; background: rgba(0, 0, 0, .12) }
+.miglioria p { margin: 2px 0 0; font-size: 13px }
+.miglioria button { min-height: 44px; width: 150px; display: grid; gap: 1px; padding: 4px 9px; text-align: center }
+.miglioria button small { font-size: 11px; color: var(--spento) }
+.miglioria button em { font-size: 11px; font-style: normal; color: var(--oro) }
+.miglioria button.no { opacity: .65 }
+.gradi { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: 1px }
+.gradi i { width: 8px; height: 8px; transform: rotate(45deg); border: 1.5px solid var(--oro) }
+.gradi i.preso { background: var(--oro) }
+.al-massimo { font-size: 13px; padding-right: 6px }
