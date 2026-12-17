@@ -345,11 +345,14 @@ console.log(`${n} controlli, ${no} falliti`);
   const T = C.TIPI, tutti = (t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]);
   ok(T.every((t) => tutti(t).every((id) => typeof C.pezzo(t, id).descr === 'string' && C.pezzo(t, id).descr.length > 10)), 'ogni pezzo ha la sua descrizione');
 }
-{ // Phil il Satori: l'aura e niente elmi
+{ // Phil il Satori: l'aura ad area e niente elmi
   const P = DATI.unita.phil, b = new R.Battaglia('guado', 5, 'normale', null, ['phil', 'razziatore'].map((id) => ({ ...DATI.unita[id], id })));
-  const ph = b.uomini.find((u) => u.id === 'phil'), n = b.uomini.find((u) => u.squadra === 0), id = n.colpoBase || n.arma.abilita[0];
-  const con = b.probabilita(n, id, ph), senza = (ph.aura = 0, b.probabilita(n, id, ph)); ph.aura = P.aura;
-  ok(P.aura === 15 && con.motivi.some((x) => x.includes('abbagliato')) && (senza.p - con.p === 15 || con.p === 5 || senza.p === 95), 'l’aura di Phil: chi lo attacca ha 15 punti in meno');
+  const ph = b.uomini.find((u) => u.id === 'phil'), n = b.uomini.find((u) => u.squadra === 0), id = n.colpoBase || n.arma.abilita[0], amico = b.uomini.find((u) => u.squadra === 1 && u !== ph);
+  const libera = (c) => b.cas(c) && !b.chi(c) && b.cas(c).tipo !== 'acqua', vicina = (c) => R.vicini(c).filter(libera);
+  const cA = vicina(n.cella)[0]; if (cA) ph.cella = cA; const vicinoP = b.probabilita(n, id, amico, n.cella), m1 = vicinoP.motivi.some((x) => x.includes('abbagliato'));
+  const lontano = b.vivi(1).length && (ph.cella = [99, 99], b.probabilita(n, id, amico, n.cella)); const m2 = lontano.motivi.some((x) => x.includes('abbagliato'));
+  ok(P.aura === 15 && P.aura_raggio === 1 && cA && m1 && !m2 && (lontano.p - vicinoP.p === 15 || vicinoP.p === 5 || lontano.p === 95), 'l’aura di Phil: chi gli sta accanto ha 15 punti in meno per colpire chiunque, chi è lontano no');
+  ph.cella = cA; ph.vita = 0; ok(!b.probabilita(n, id, amico, n.cella).motivi.some((x) => x.includes('abbagliato')), 'Phil caduto non abbaglia più');
   ok(!P.elmo && P.senza_elmo && P.dote, 'Phil non porta elmi, e la sua dote si legge');
   const s = C.nuova('normale', {}, 70); s.uomini.push({ ...C.eroe(s), ...P, id: 'phil' }); s.bagagli.push({ tipo: 'elmo', id: 'celata' });
   ok(C.noEquipaggia(s, 'phil', 0) && !C.equipaggia(s, 'phil', 0) && !C.aChiServe(s, 'elmo', 'celata').includes(P.nome), 'a Phil un elmo non si mette');

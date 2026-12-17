@@ -25,7 +25,7 @@ export class Uomo {
   constructor(id, squadra, cella, d = DATI.unita[id]) {
     const p = (g, k) => (k ? DATI.protezioni[g][k] : {});
     const c = p('corpi', d.corpo), e = p('elmi', d.elmo), s = p('scudi', d.scudo);
-    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: Math.max(1, d.vita - (d.ferita || 0)), vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo, aura: d.aura || 0 });
+    Object.assign(this, { id, squadra, cella, d, nome: d.nome, livello: d.livello, vita: Math.max(1, d.vita - (d.ferita || 0)), vitaMax: d.vita, iniziativa: d.iniziativa - (c.peso || 0) - (e.peso || 0), mischia: d.mischia, tiro: d.tiro, difesa: d.difesa, coraggio: d.coraggio, capo: !!d.capo, aura: d.aura || 0, auraRaggio: d.aura_raggio || 1 });
     this.corpo = this.corpoMax = c.armatura || 0; this.testa = this.testaMax = e.armatura || 0;
     this.scudo = this.scudoMax = s.tenuta ? s.tenuta + (d.tenutaScudo || 0) : 0; this.difesaScudo = s.difesa ? s.difesa + (d.difesaScudo || 0) : 0;
     this.bonusDanno = d.danno || 0; // in percentuale, dai talenti
@@ -138,8 +138,9 @@ export class Battaglia {
       const n = vicini(b.cella).map((c) => this.chi(c)).filter((x) => x && x !== u && x.squadra === u.squadra && !x.daTiro && !x.inFuga).length;
       if (n) { v += n * 6; motivi.push(`accerchiato +${n * 6}`); }
     }
-    // l'aura: chi lo attacca resta abbagliato
-    if (b.aura) { v -= b.aura; motivi.push(`abbagliato −${b.aura}`); }
+    // l'aura: chi attacca vicino a un nemico che la porta resta abbagliato, chiunque colpisca
+    const ab = Math.max(0, ...this.uomini.filter((x) => x.aura && x.inCampo && x.squadra !== u.squadra && distanza(x.cella, da) <= x.auraRaggio).map((x) => x.aura));
+    if (ab) { v -= ab; motivi.push(`abbagliato −${ab}`); }
     const dm = (a.tipo === 'tiro' ? u.tiroOra - u.tiro : u.mischiaOra - u.mischia) - (b.difesaOra - b.difesa);
     if (dm) motivi.push(`morale ${dm > 0 ? '+' : '−'}${Math.abs(dm)}`);
     if (b.scudo > 0) motivi.push(`scudo −${b.difesaScudo * (b.scudoAlto ? 2 : 1)}`);
