@@ -4,7 +4,7 @@ import * as C from '../js/compagnia.js';
 import * as T from '../js/testi.js';
 import * as M from '../js/mondo.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}${f.includes('.') ? '' : '.webp'}`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -379,6 +379,35 @@ console.log(`${n} controlli, ${no} falliti`);
   const rot = JSON.parse(C.salva(s)); rot.gruppi.push({ id: 7, tipo: 'draghi', cella: 1 }); rot.incontro = { gruppo: 12345, loro: true }; rot.turno = 9; const lr = C.carica(JSON.stringify(rot));
   ok(!lr.gruppi.some((g) => g.tipo === 'draghi') && !lr.incontro && lr.turno === 0, 'gruppi e incontri rovinati si lasciano cadere');
   ok(JSON.stringify(C.carica(C.salva(z))) === JSON.stringify(z), 'il salvataggio con la mappa si rilegge uguale');
+}
+{ // le migliorie della compagnia: si comprano in citta', i gradi alti chiedono fama, ognuna fa quel che dice
+  const MG = DATI.migliorie, W = DATI.mondo, m = M.regione(), s = C.nuova('normale', 'lapo', 41), tutte = Object.keys(MG.elenco);
+  ok(Object.values(MG.elenco).every((x) => x.valori.length === MG.gradi.length && (!x.valori2 || x.valori2.length === x.valori.length) && x.nome && x.descr && x.effetto.includes('{v}') && (!x.valori2 || x.effetto.includes('{w}'))), 'migliorie: tre gradi ciascuna, coi testi');
+  ok(C.migliorie(s).length === tutte.length && C.migliorie(s).every((x) => x.grado === 0 && x.prossimo && x.prossimo.prezzo > 0), 'all’inizio nessuna miglioria');
+  s.fiorini = 0; ok(C.noMiglioria(s, 'marcia') === 'Non bastano i fiorini' && !C.migliora(s, 'marcia'), 'senza fiorini non si compra');
+  s.fiorini = 5000; const f0 = s.fiorini, pr = C.migliorie(s).find((x) => x.id === 'marcia').prossimo.prezzo, mv = C.movimento(s);
+  ok(C.migliora(s, 'marcia') && s.fiorini === f0 - pr && C.grado(s, 'marcia') === 1 && C.movimento(s) === mv + MG.elenco.marcia.valori[0] && s.registro[0].includes('guide e cavalli I'), 'guide e cavalli: più movimento, e resta scritto');
+  ok(C.noMiglioria(s, 'marcia').startsWith('Serve più fama') && !C.migliora(s, 'marcia'), 'il secondo grado chiede fama');
+  s.fama = 100; ok(C.migliora(s, 'marcia') && C.migliora(s, 'marcia') && C.noMiglioria(s, 'marcia') === 'Al massimo' && !C.migliora(s, 'marcia') && C.grado(s, 'marcia') === 3 && !C.migliorie(s).find((x) => x.id === 'marcia').prossimo, 'tre gradi, non di più');
+  C.esci(s); ok(C.noMiglioria(s, 'esploratori') === 'Si comprano in città' && !C.migliora(s, 'esploratori'), 'fuori dalle mura non si comprano');
+  // gli effetti: la stessa compagnia con e senza tutte le migliorie al massimo
+  const tre = Object.fromEntries(tutte.map((k) => [k, 3])), coppia = (seme) => { const a = C.nuova('normale', 'lapo', seme), b = C.nuova('normale', 'lapo', seme); b.migliorie = { ...tre }; return [a, b]; };
+  let [a, b] = coppia(43); C.esci(a); C.esci(b); a.gruppi = []; b.gruppi = [];
+  const lontana = (() => { for (let i = 0; i < m.n; i++) if (M.distanza(m, i, a.cella) === W.vista + 5 && m.passo[i] < Infinity) return i; return -1; })();
+  const br = { ...C.nuova('normale', 'lapo', 44).gruppi.find((g) => g.tipo === 'briganti'), cella: lontana, svelato: 0 }; a.gruppi = [br]; b.gruppi = [{ ...br }];
+  ok(!C.visibili(a).length && C.visibili(b).length === 1, 'esploratori: i gruppi si vedono da più lontano');
+  ok(C.consumo(a) === a.uomini.length && C.consumo(b) < C.consumo(a), 'salmerie: si mangia meno');
+  ok(C.fuga(b, br) > C.fuga(a, br) && C.pedaggio(br, b) < C.pedaggio(br, a), 'sentinelle e trattativa: fughe più facili, pedaggi più bassi');
+  for (const x of [a, b]) { x.uomini[1].ferita = 40; x.viveri = 100; C.passaGiorno(x); }
+  ok(b.uomini[1].ferita < a.uomini[1].ferita, 'cerusico: le ferite guariscono prima');
+  ok(C.schieramento(b, 'guado')[0].coraggio === C.schieramento(a, 'guado')[0].coraggio + MG.elenco.stendardo.valori[2], 'stendardo: più coraggio in battaglia');
+  ok(C.azioni(b).find((x) => x.id === 'addestra').descr.includes(`+${W.addestramento + MG.elenco.addestratore.valori[2]}`), 'maestro d’armi: l’addestramento rende di più');
+  [a, b] = coppia(45); b.offerte = null; b = C.carica(C.salva(b)); ok(C.offerte(a).length && C.offerte(a).every((k, i) => C.offerte(b)[i].premio > k.premio), 'trattativa: contratti pagati meglio');
+  // i salvataggi: quelli della versione 8 non hanno migliorie, quelli rovinati tengono solo quel che ha senso
+  const v8 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 46))); v8.versione = 8; delete v8.migliorie; const n8 = C.carica(JSON.stringify(v8));
+  ok(n8.versione === C.VERSIONE && JSON.stringify(n8.migliorie) === '{}', 'salvataggio della versione 8: nessuna miglioria');
+  const rv = JSON.parse(C.salva(s)); rv.migliorie = { marcia: 7, magia: 2, esploratori: 'x', cerusico: -1 }; ok(JSON.stringify(C.carica(JSON.stringify(rv)).migliorie) === '{"marcia":3}', 'migliorie rovinate si lasciano cadere');
+  ok(JSON.stringify(C.carica(C.salva(s))) === JSON.stringify(s), 'il salvataggio con le migliorie si rilegge uguale');
 }
 console.log(`${n} controlli, ${no} falliti`);
 { // campagne simulate: quaranta giorni giocati dal computer. In citta' compra viveri e prende il primo contratto; poi va dove dice il contratto.

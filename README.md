@@ -22,16 +22,17 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/reclute.json` | Gli uomini da ingaggiare in città: limite della compagnia, mestieri con valori, armi e protezioni, costo e paga, nomi e volti |
 | `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
 | `dati/mondo.json` | Le città con la loro posizione, turni al giorno e movimento, viveri, locanda, caccia, i tipi di contratto, i gruppi in giro per la mappa (briganti, mercanti, villici), fuga, pedaggio |
+| `dati/migliorie.json` | Le migliorie della compagnia: tre gradi ciascuna, prezzo e fama che chiedono, quanto danno |
 | `dati/regione.json` | La mappa della regione: celle per unità, costo dei terreni, laghi, monti, colli, fiumi coi guadi, strade tra le città |
 | `dati/bande.json` | Le bande nemiche (e le guardie delle carovane, i villici): chi ne fa parte e quanto sono forti |
 | `dati/eventi.json` | Gli incontri a scelta multipla, per strada e a caccia, con i loro esiti |
 | `dati/difficolta.json` | Forza dei nemici e cosa succede a chi cade (morte, ferite permanenti, fine se muore l'eroe) |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
-| `js/compagnia.js` | La compagnia tra le battaglie: giornate, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
+| `js/compagnia.js` | La compagnia tra le battaglie: giornate, migliorie, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco |
 | `js/mondo.js` | La mappa della regione costruita dai dati: celle esagonali, terreno, fiumi, strade, covi, percorsi. Senza pagina |
-| `js/accampamento.js` | La compagnia tra le battaglie: città, accampamento, incontri, mercato, inventario, reclute, scheda dell'uomo |
+| `js/accampamento.js` | La compagnia tra le battaglie: città, foglio Compagnia (oggi e migliorie), incontri, mercato, inventario, reclute, scheda dell'uomo |
 | `js/carta.js` | La mappa della regione sullo schermo: disegno, anteprima del cammino, turni, gruppi che si muovono |
 | `js/testi.js` | La tipografia dei testi: apostrofi curvi e trattini lunghi tra i numeri |
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti |

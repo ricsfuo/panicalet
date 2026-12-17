@@ -249,7 +249,7 @@ async function passaIlTurno() {
 
 // ---------------------------------------------------------------- i pannelli sopra la mappa
 function hudCarta() {
-  const v = $('#viaggio'), n = camp.uomini.length, basta = Math.floor(camp.viveri / n), k = camp.contratto, fm = C.fama(camp);
+  const v = $('#viaggio'), basta = Math.floor(camp.viveri / C.consumo(camp)), k = camp.contratto, fm = C.fama(camp);
   v.querySelector('[data-turno]').textContent = C.senzaPassi(camp) ? 'Fine turno' : 'Passa il turno';
   v.querySelector('.v-chi').innerHTML = `<p class="insegna">${html(camp.nome)}</p><b>Giorno ${camp.giorno} · ${html(C.momento(camp))}</b><span>${segno('azioni', 'Movimento')} ${camp.pm}/${C.movimento(camp)}</span>`;
   v.querySelector('.v-conto').innerHTML = `<span>${segno('fiorini')}${camp.fiorini}</span><span class="${basta < 3 ? 'male' : ''}">${segno('viveri')}${camp.viveri} <small>(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small></span><span>${segno('fama')}${fm.punti}</span>${k ? `<small class="v-contratto">${html(C.testoContratto(k).titolo)} · ${k.scadenza - camp.giorno >= 0 ? `${k.scadenza - camp.giorno === 0 ? 'scade oggi' : `${k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}`}` : 'scaduto'}</small>` : ''}`;
