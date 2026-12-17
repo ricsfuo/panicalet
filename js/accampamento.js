@@ -253,15 +253,16 @@ function figura(sc) {
 }
 /** Mette i disegni nei segnaposto: i pezzi (data-pz="tipo:id") e il ritratto dell'uomo. */
 function disegniIn(f, sc = null) {
-  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); if (id) x.replaceChildren(D.pezzo(t, id, 120)); });
+  // il bordo dell'icona dice la rarita': grigio, verde, blu, oro
+  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); if (id) { x.replaceChildren(D.pezzo(t, id, 120)); if (t !== 'pozione') x.dataset.grado = C.gradoPezzo(t, id); } });
   const r = f.querySelector('[data-ritr]'); if (r && sc) r.replaceChildren(ritrattoDi(sc, 240));
 }
 /** Il pezzo ingrandito, con la descrizione; si chiude con la X o toccando fuori. extra: tasti in fondo, che dopo(l) collega. */
 function lente(t, id, extra = '', dopo = null) {
   const p = C.pezzo(t, id); if (!p) return; $('#velo .lente')?.remove();
   const l = document.createElement('div'); l.className = 'lente';
-  l.innerHTML = `<div class="riquadro"><button class="chiudi" aria-label="Chiudi">✕</button><i></i><div><h3>${html(p.nome)}</h3><p class="spento">${C.NOMI_TIPI[t]}${t === 'pozione' ? '' : ` · ${cifre(t, id)}`}${p.prezzo ? ` · vale ${p.prezzo} fiorini` : ''}</p><p>${html(p.descr || '')}</p>${t === 'arma' ? `<p class="spento">Colpi: ${p.abilita.map((a) => RG.DATI.abilita[a].nome).join(', ')}.</p>` : ''}${t === 'pozione' ? '<p class="spento">Si beve in battaglia, una volta sola: costa 3 punti azione.</p>' : ''}${extra}</div></div>`;
-  l.querySelector('i').append(D.pezzo(t, id, 240)); const chiudi = () => l.remove();
+  l.innerHTML = `<div class="riquadro"><button class="chiudi" aria-label="Chiudi">✕</button><i></i><div><h3>${html(p.nome)}</h3><p class="spento">${C.NOMI_TIPI[t]}${t === 'pozione' ? '' : ` · <b class="rarita-${C.gradoPezzo(t, id)}">${C.rarita(t, id).toLowerCase()}</b> · ${cifre(t, id)}`}${p.prezzo ? ` · vale ${p.prezzo} fiorini` : ''}</p><p>${html(p.descr || '')}</p>${t === 'arma' ? `<p class="spento">Colpi: ${p.abilita.map((a) => RG.DATI.abilita[a].nome).join(', ')}.</p>` : ''}${t === 'pozione' ? '<p class="spento">Si beve in battaglia, una volta sola: costa 3 punti azione.</p>' : ''}${extra}</div></div>`;
+  l.querySelector('i').append(D.pezzo(t, id, 240)); if (t !== 'pozione') l.querySelector('i').dataset.grado = C.gradoPezzo(t, id); const chiudi = () => l.remove();
   l.querySelector('.chiudi').onclick = chiudi; l.onclick = (e) => { if (e.target === l) chiudi(); };
   $('#velo').append(l); dopo?.(l); return l;
 }

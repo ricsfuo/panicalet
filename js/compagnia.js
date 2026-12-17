@@ -355,6 +355,9 @@ function raccogli(s, b, morti) {
 export function probLeggendario(s) { const L = EQ().leggendario; return Math.min(L.massimo, L.base + (s.fama || 0) * L.per_fama) * (1 + dono(s, 'astuzia', 2) / 100); }
 /** Il grado di un pezzo: 1-3, 4 se leggendario. */
 export const gradoPezzo = (tipo, id) => pezzo(tipo, id)?.grado || 1;
+/** Come si chiama la rarita' di un grado. Le pozioni non ne hanno. */
+export const RARITA = ['', 'Comune', 'Non comune', 'Raro', 'Leggendario'];
+export const rarita = (tipo, id) => (tipo === 'pozione' ? '' : RARITA[gradoPezzo(tipo, id)]);
 /** Tutti i pezzi leggendari. */
 const leggendari = () => [...Object.keys(DATI.armi).map((id) => ({ tipo: 'arma', id })), ...['corpo', 'elmo', 'scudo'].flatMap((t) => Object.keys(DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).map((id) => ({ tipo: t, id })))].filter((p) => gradoPezzo(p.tipo, p.id) >= 4);
 /** Lo stesso pezzo, di grado g: della stessa famiglia d'armi o della stessa classe di protezione. Se non c'e', il pezzo com'era. */

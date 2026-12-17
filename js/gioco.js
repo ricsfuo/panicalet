@@ -339,7 +339,7 @@ function infoUomo(u) {
     ${talenti.length ? `<p class="spento">Talenti: ${talenti.map((x) => `<b>${html(x.nome)}</b> (${html(C.descrivi(x.effetto))})`).join(', ')}.</p>` : ''}
     <p class="spento">In questa battaglia: colpi a segno ${F.colpi}, mancati ${F.mancati}, nemici abbattuti ${F.uccisi}, colpi parati ${F.parate}.</p>`);
   f.querySelector('.ritr').append(D.ritratto(u, v, 200));
-  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); x.append(D.pezzo(t, id, 120)); });
+  f.querySelectorAll('[data-pz]').forEach((x) => { const [t, id] = x.dataset.pz.split(':'); x.append(D.pezzo(t, id, 120)); if (t !== 'pozione') x.dataset.grado = C.gradoPezzo(t, id); });
   // l'anteprima di prima (mossa o colpo) si e' persa con la nota: si ricomincia la scelta
   f.querySelector('[data-ok]').onclick = () => { chiudi(); togli(); pannelli(); };
 }
