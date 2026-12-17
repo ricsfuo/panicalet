@@ -3,7 +3,7 @@ import * as R from '../js/regole.js';
 import * as C from '../js/compagnia.js';
 import * as T from '../js/testi.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'antico'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}${f.includes('.') ? '' : '.webp'}`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -264,26 +264,8 @@ console.log(`${n} controlli, ${no} falliti`);
   const vec = JSON.parse(C.salva(s)); vec.versione = 5; for (const x of vec.uomini) delete x.pozione; const nv = C.carica(JSON.stringify(vec)); ok(nv.versione === C.VERSIONE && nv.uomini.every((x) => x.pozione === ''), 'salvataggio della versione 5 portato alla 6');
   const rot = JSON.parse(C.salva(s)); rot.uomini[1].pozione = 'non_esiste'; ok(C.carica(JSON.stringify(rot)).uomini[1].pozione === '', 'una pozione sparita dai dati si lascia cadere');
 }
-{ // italiano antico: il dizionario e il modo di tradurre
-  const A = DATI.antico, voci = []; const giro = (o) => { for (const [k, v] of Object.entries(o)) if (typeof v === 'string') voci.push([k, v]); else giro(v); }; giro(A);
-  const conta = (s) => (s.match(/\{\}/g) || []).length, indici = (s) => [...s.matchAll(/\{(\d+)\}/g)].map((m) => +m[1]);
-  ok(voci.every(([k, v]) => k === '_nota' || (indici(v).length ? indici(v).every((i) => i >= 1 && i <= conta(k)) && conta(v) === 0 : conta(v) === conta(k))), 'ogni frase antica usa tanti pezzi quanti la sua frase di oggi');
-  ok(voci.every(([k]) => /[A-Za-zÀ-ÿ]/.test(k.replace(/\{\}/g, ''))), 'nessuna voce fatta solo di pezzi che cambiano (prenderebbe ogni testo)');
-  ok(T.traduci('Mercato') === 'Mercato' && !T.antico(), 'senza dizionario resta l’italiano di oggi');
+{ // la tipografia dei testi sullo schermo
   ok(T.tipografia("Fiasca d'acquavite, un po' di danni 32-42") === 'Fiasca d’acquavite, un po’ di danni 32–42' && T.tipografia('-5 e «sì»') === '-5 e «sì»', 'la tipografia: apostrofi curvi e trattini tra i numeri');
-  T.lingua(A);
-  ok(T.antico() && T.traduci('Mercato') === A.accampamento.Mercato && T.traduci('  Mercato ') === `  ${A.accampamento.Mercato} `, 'una frase esatta, con gli spazi attorno');
-  ok(T.traduci('Giorno 7 · 63 fiorini · viveri 20') === 'Dì 7 · 63 fiorini · vittuaglia 20', 'un modello con i pezzi che cambiano');
-  ok(T.traduci('Il cervo sparisce. Duccio si storce una caviglia tra le radici.').startsWith(A.eventi['Il cervo sparisce. {} si storce una caviglia tra le radici.'].split('{}')[0]), 'un modello di piu’ frasi');
-  ok(T.traduci('Un giorno di riposo. Gli uomini mugugnano.') === `${A.diario['Un giorno di riposo.']} Gli uomini mormorano.`, 'frase per frase, anche prese da una voce di piu’ frasi');
-  ok(T.traduci('(sconosciuti)') === `(${A['bande e fama'].Sconosciuti.toLowerCase()})`, 'tra parentesi e in minuscolo');
-  ok(T.traduci('Gambesone a Lapo') === `${A.protezioni.Gambesone} a Lapo` && T.traduci('Lapo il Guercio') === 'Lapo il Guercio', 'i nomi restano, le cose dentro si traducono');
-  T.mancanti.clear(); T.traduci('Una frase che nel dizionario non c’è'); ok(T.mancanti.has('Una frase che nel dizionario non c’è'), 'le frasi che mancano si annotano');
-  ok(Object.values(DATI.abilita).every((a) => T.traduci(a.nome) !== a.nome || a.nome === T.traduci(a.nome)) && Object.values(DATI.eventi).length, 'i nomi delle abilita’ passano dal dizionario');
-  const ev = []; const g2 = (o) => { for (const v of Object.values(o)) if (typeof v === 'string') { if (/\s/.test(v) && /[a-zà-ù]/.test(v)) ev.push(v); } else if (v && typeof v === 'object') g2(v); }; g2(DATI.eventi);
-  T.mancanti.clear(); ev.forEach((x) => T.traduci(x.replace(/\{\w+\}/g, 'Duccio'))); ok(!T.mancanti.size, 'ogni testo degli incontri ha la sua frase antica' + (T.mancanti.size ? ': ' + [...T.mancanti][0] : ''));
-  ok(T.traduci('livello 3') === 'grado 3' && T.traduci('5 uomini su 8 · ') === '5 uomini sopra 8 · ', 'in minuscolo anche coi modelli, e col punto in mezzo in fondo');
-  T.lingua(null); ok(T.traduci('Mercato') === 'Mercato', 'si torna all’italiano di oggi');
 }
 { // il nome della compagnia
   const s = C.nuova('normale', '', 7, '  Compagnia   del   Picchio  ');
@@ -294,11 +276,9 @@ console.log(`${n} controlli, ${no} falliti`);
   const letto = C.carica(JSON.stringify(vecchio)); ok(letto.versione === C.VERSIONE && DATI.compagnia.nomi.includes(letto.nome), 'un salvataggio senza nome ne riceve uno');
   ok(C.carica(C.salva(s)).nome === s.nome, 'il nome resta dopo salvataggio e caricamento');
 }
-{ // i segni al posto delle parole: ogni icona ha il suo disegno, e il suo nome anche in antico
+{ // i segni al posto delle parole: ogni icona ha il suo disegno
   const sch = fs.readFileSync(qui + '/js/schermi.js', 'utf8'), segni = [...sch.match(/export const SEGNI = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]);
   ok(segni.length >= 18 && segni.every(([k]) => fs.existsSync(`${qui}/grafica/icone/${k}.svg`)), 'ogni segno ha la sua icona disegnata');
-  T.lingua(DATI.antico); T.mancanti.clear(); segni.forEach(([, n]) => T.traduci(n)); T.traduci('Armatura'); T.traduci('Scheda di Lapo');
-  ok(!T.mancanti.size, 'ogni segno ha il nome in antico' + (T.mancanti.size ? ': ' + [...T.mancanti][0] : '')); T.lingua(null);
 }
 { // descrizioni dei pezzi, per vederli ingranditi
   const T = C.TIPI, tutti = (t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]);

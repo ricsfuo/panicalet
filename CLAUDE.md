@@ -11,7 +11,6 @@ Web app statica: HTML, CSS e JavaScript a moduli, **senza librerie e senza compi
 - `js/regole.js`: tutte le regole e l'IA. **Non deve mai toccare pagina, tela o tempo.** Ogni cosa che succede diventa un evento (`this.ev(...)`).
 - `js/gioco.js`: legge gli eventi (`racconta`) e li anima, gestisce tocchi e pannelli. Non decide esiti.
 - `js/accampamento.js`: le schermate della compagnia tra una battaglia e l'altra. `js/schermi.js`: le parti in comune (fogli, `ricordo`, ritratti).
-- **Due lingue:** si scrive in italiano di oggi; l'italiano antico (Trecento marcato) sta in `dati/antico.json`, da frase di oggi a frase antica, e `schermi.js` traduce ogni testo che compare (`testi.js` fa la traduzione). Una frase nuova ha la sua voce antica: con l'antico scelto, `__cdv.T.mancanti` dice quali mancano.
 - `js/disegno.js`: terreno e pedine. Una pedina è composta a strati: corpo, testa, elmo o capelli, ferite, arma, mano, scudo.
 - `dati/*.json`: i numeri del gioco. Una modifica di equilibrio si fa qui, non nel codice.
 - `vista` (in `gioco.js`) tiene i valori **mostrati**, che restano indietro rispetto alle regole finché l'animazione non li raggiunge.

@@ -18,7 +18,6 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
 | `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega, bottino di pezzi) |
-| `dati/antico.json` | L'italiano antico (Trecento): per ogni frase di oggi la sua versione antica, con `{}` per i pezzi che cambiano (nomi, numeri) |
 | `dati/pozioni.json` | Le pozioni del mercato: nome, colore della fiaschetta, prezzo, effetto (vita, fatica, morale). Una a testa, si beve in battaglia |
 | `dati/reclute.json` | Gli uomini da ingaggiare in città: limite della compagnia, mestieri con valori, armi e protezioni, costo e paga, nomi e volti |
 | `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
@@ -31,7 +30,7 @@ npx serve .            # oppure: python -m http.server 8000
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco |
 | `js/accampamento.js` | La compagnia tra le battaglie: accampamento, mercato, inventario, reclute, scheda dell'uomo |
-| `js/testi.js` | Le lingue: traduce una frase dell'italiano di oggi in italiano antico, col dizionario |
+| `js/testi.js` | La tipografia dei testi: apostrofi curvi e trattini lunghi tra i numeri |
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
 | `test/regole.mjs` | Controlli automatici e simulazioni |
@@ -40,7 +39,6 @@ npx serve .            # oppure: python -m http.server 8000
 
 - **Un segno nuovo** (le icone al posto delle parole: vita, fiorini, viveri...): disegnalo in `grafica/icone/<nome>.svg`, bianco su trasparente in un quadrato di 128, e aggiungi il nome a `SEGNI` in `js/schermi.js`. Nelle schermate si scrive `segno('nome')`. Poi `node strumenti/elenco.mjs`.
 - **Apostrofi e trattini:** scrivili come vengono (`d'acqua`, `32-42`): ogni testo che va sullo schermo passa da `tipografia` in `js/testi.js`, che li fa curvi e lunghi.
-- **Una frase nuova:** scrivila nel codice o nei dati in italiano di oggi, poi aggiungi in `dati/antico.json` la versione antica. Con l'italiano antico scelto, `__cdv.T.mancanti` nella console elenca le frasi che non trova.
 - **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
 - **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
