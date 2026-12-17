@@ -454,8 +454,12 @@ export function muovi(s, cella) {
   const r = nuovoEsito();
   if (cella === s.cella) { entra(s, r); return r; }
   if (p.gruppo) { s.bersaglio = p.gruppo.id; s.via = null; } else { s.via = cella; s.bersaglio = null; }
+  // senza punti per il primo passo il turno finisce da solo: il secondo tocco basta per partire
+  if (p.turni[0] > 0) { turno(s, r); if (fermo(s) || s.citta) return r; }
   cammina(s, r); return r;
 }
+/** Fuori dalle mura e senza punti per nessuna cella vicina: resta solo da finire il turno. */
+export function senzaPassi(s) { const m = M.regione(); return !s.citta && !M.vicini(m, s.cella).some((c) => m.passo[c] <= s.pm); }
 /** Passa il turno: gli altri si muovono, poi la compagnia riprende il cammino che aveva in corso. */
 export function passaTurno(s) {
   if (fermo(s)) return null;

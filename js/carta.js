@@ -217,8 +217,9 @@ function sotto(sx, sy) {
 function toccaCarta(sx, sy) {
   if (ct.occupato || !camp || camp.citta || camp.incontro || camp.evento || camp.inBattaglia) return;
   const q = sotto(sx, sy); if (!q) return;
+  // il secondo tocco conferma anche se cade un poco accanto: col dito le celle sono piccole
+  if (ct.scelta != null && ct.via) { const [x, y] = alloSchermo(...pxCella(M.regione(), ct.scelta)); if (q.cella === ct.scelta || (!q.compagnia && Math.hypot(sx - x, sy - y) < 26)) { vai(ct.scelta); return; } }
   if (q.compagnia && !M.regione().citta.has(camp.cella)) { ct.scelta = null; ct.via = null; mostraAnteprima(); bivacco(); return; }
-  if (q.cella === ct.scelta && ct.via) { vai(q.cella); return; }
   const p = C.strada(camp, q.cella); ct.scelta = p ? q.cella : null; ct.via = p; mostraAnteprima(q.cella, p); ct.sporco = true;
 }
 /** Quel che dice l'anteprima: dove, quanti turni, cosa fa il secondo tocco. */
@@ -231,8 +232,8 @@ function mostraAnteprima(cella = null, p = null) {
   n.innerHTML = `<b>${html(chi)}</b> · ${p.celle.length ? quando : 'qui'} · <span>${p.gruppo ? 'tocca ancora per raggiungerli' : p.entra ? 'tocca ancora per entrare' : 'tocca ancora per andare'}</span>`;
 }
 async function vai(cella) {
-  const r = C.muovi(camp, cella); ct.scelta = null; ct.via = null; mostraAnteprima(); if (!r) return; salvaCamp();
-  await animaCarta(r); accampamento(r.righe.join(' '));
+  const g0 = camp.giorno, r = C.muovi(camp, cella); ct.scelta = null; ct.via = null; mostraAnteprima(); if (!r) return; salvaCamp(); hudCarta();
+  await animaCarta(r); accampamento([camp.giorno !== g0 ? `Giorno ${camp.giorno}.` : '', ...r.righe].filter(Boolean).join(' '));
 }
 async function animaCarta(r) {
   ct.occupato = true; ct.sporco = true; const vis = new Set(C.visibili(camp).map((g) => g.id));
@@ -249,6 +250,7 @@ async function passaIlTurno() {
 // ---------------------------------------------------------------- i pannelli sopra la mappa
 function hudCarta() {
   const v = $('#viaggio'), n = camp.uomini.length, basta = Math.floor(camp.viveri / n), k = camp.contratto, fm = C.fama(camp);
+  v.querySelector('[data-turno]').textContent = C.senzaPassi(camp) ? 'Fine turno' : 'Passa il turno';
   v.querySelector('.v-chi').innerHTML = `<p class="insegna">${html(camp.nome)}</p><b>Giorno ${camp.giorno} · ${html(C.momento(camp))}</b><span>${segno('azioni', 'Movimento')} ${camp.pm}/${C.movimento(camp)}</span>`;
   v.querySelector('.v-conto').innerHTML = `<span>${segno('fiorini')}${camp.fiorini}</span><span class="${basta < 3 ? 'male' : ''}">${segno('viveri')}${camp.viveri} <small>(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small></span><span>${segno('fama')}${fm.punti}</span>${k ? `<small class="v-contratto">${html(C.testoContratto(k).titolo)} · ${k.scadenza - camp.giorno >= 0 ? `${k.scadenza - camp.giorno === 0 ? 'scade oggi' : `${k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}`}` : 'scaduto'}</small>` : ''}`;
 }
