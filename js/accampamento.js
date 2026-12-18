@@ -274,7 +274,7 @@ function incontro(righe = [], esito = '') {
 /** Si combatte: chi sono i nemici, poi in campo. */
 function allarme(righe = []) {
   daCapo(); const p = camp.inBattaglia, bd = RG.DATI.bande[p.banda], pronti = C.pronti(camp).length;
-  const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${bd.uomini.length === 1 ? 'un uomo' : bd.uomini.length + ' uomini'}${p.forza > bd.forza ? ', più temprati del solito: la vostra fama attira gente dura' : ''}. Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, RG.DATI.mappe[p.mappa].noi.length)} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
+  const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${bd.uomini.length === 1 ? 'un uomo' : bd.uomini.length + ' uomini'}${p.forza > bd.forza ? ', più temprati del solito: la vostra fama attira gente dura' : ''}. Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, C.postiIn(p.mappa))} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
   f.querySelector('[data-ok]').onclick = () => { allaBattaglia(); };
 }
 /** L'evento in sospeso, se c'e': si sceglie una risposta, poi si vede com'e' andata. */

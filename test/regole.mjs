@@ -250,6 +250,10 @@ console.log(`${n} controlli, ${no} falliti`);
     const mh = R.IA.avanza(b, capo, b.raggiungibili(capo), b.vivi(1)), fine = mh && mh.passi[mh.passi.length - 1];
     ok(fine && b.cas(fine).alt === 1, 'IA: avanzando si ferma volentieri sull’altura');
   }
+  { // le schermate non cercano il campo tra quelli fissi (che nel gioco non ci sono piu'): passano da postiIn e campoValido. «Alle armi!» si bloccava cosi'
+    const fuori = ['accampamento', 'schermi', 'carta', 'gioco'].filter((f) => /DATI\.mappe\[/.test(fs.readFileSync(`${qui}/js/${f}.js`, 'utf8')));
+    ok(!fuori.length, `schermate: nessuna legge DATI.mappe[...] direttamente (${fuori.join(', ') || 'nessuna'})`);
+  }
   { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
     const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;
     for (let g = 1; g < 300; g += W.offerte_ogni) { z.giorno = g; z.offerte = null; z.contratto = g % 2 ? { tipo: 'briganti', da: 'panicale', meta: 'perugia', banda: 'predoni', forza: 0, premio: 10, scadenza: 999 } : null; C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; z.incontro = null; z.seguiti = [];
