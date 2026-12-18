@@ -4,17 +4,15 @@ import * as D from './disegno.js';
 import * as C from './compagnia.js';
 const { K, uguali, IA, Battaglia } = RG;
 import * as T from './testi.js';
-import { $, html, ico, segno, SEGNI, ricordo, foglio, mappe, tipografiaPagina, segnaQui, daCapo } from './schermi.js';
+import { $, html, ico, segno, SEGNI, ricordo, foglio, tipografiaPagina, daCapo } from './schermi.js';
 import { camp, salvaCamp, caricaSalvato, compagnia, resoconto } from './accampamento.js';
 import { lasciaCarta } from './carta.js';
-/** Se la battaglia in corso e' quella della compagnia (se no e' una battaglia veloce). */
-let campagna = false;
 
 const campo = $('#campo'), g = campo.getContext('2d');
 let b = null, suolo = null, vista = new Map(), cam = { x: 0, y: 0, z: 1 }, W = 0, H = 0, dpr = 1, sporco = true;
 let occupato = true, scelta = '', ante = null, guardato = null, passi = new Map(), partita = 0, inMenu = false;
-export let mappa = ricordo.leggi('mappa', 'guado'), difficolta = ricordo.leggi('difficolta', 'normale'), veloce = ricordo.leggi('veloce', '0') === '1';
-export let solo = ricordo.leggi('comando', 'tutti') === 'eroe', eroe = ricordo.leggi('eroe', 'lapo');
+export let veloce = ricordo.leggi('veloce', '0') === '1';
+export let solo = ricordo.leggi('comando', 'tutti') === 'eroe', eroe = '';
 /** Vero se l'uomo lo muovi tu; falso se ci pensa il computer. */
 const mio = (u) => !!u && !u.squadra && !u.inFuga && (!solo || u.id === eroe);
 const eEroe = (u) => solo && !u.squadra && u.id === eroe;
@@ -363,46 +361,24 @@ function azioni() {
 }
 function pannelli() { $('#basso').hidden = false; schedaAggiorna(); azioni(); sporco = true; }
 
-// ---------------------------------------------------------------- fogli: inizio, menu, regole, fine
+// ---------------------------------------------------------------- fogli: impostazioni, regole, pausa, fine
 function chiudi() { $('#velo').replaceChildren(); inMenu = false; }
-export const schede = (ora) => `<div class="schede" role="tablist">${[['comp', 'Compagnia'], ['campo', 'Battaglia'], ['imp', 'Impostazioni']].map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === ora}">${n}</button>`).join('')}</div>`;
-export const legaSchede = (f) => { f.querySelector('[data-t=comp]').onclick = () => compagnia(); f.querySelector('[data-t=campo]').onclick = inizio; f.querySelector('[data-t=imp]').onclick = () => impostazioni(); };
-const battagliaVeloce = () => { campagna = false; nuova(); };
-function inizio() {
-  ricordo.scrivi('scheda', 'campo'); segnaQui(inizio, () => false);
-  const f = foglio(`<div class="testata"><h2>Compagnia di ventura</h2>${schede('campo')}</div><div class="scelte mappe">${mappe().map((k) => `<button data-m="${k}"><canvas></canvas><span>${html(RG.DATI.mappe[k].nome)}</span></button>`).join('')}</div><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via>Alle armi</button><button data-regole>Come si gioca</button></div>`);
-  const segna = () => { f.querySelectorAll('[data-m]').forEach((x) => { x.className = x.dataset.m === mappa ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.m === mappa); }); f.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === difficolta ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === difficolta); }); };
-  f.querySelectorAll('[data-m]').forEach((x) => { D.miniatura(new Battaglia(x.dataset.m, 1), x.firstChild); x.onclick = () => { mappa = x.dataset.m; ricordo.scrivi('mappa', mappa); segna(); }; });
-  f.querySelectorAll('[data-d]').forEach((x) => { x.onclick = () => { difficolta = x.dataset.d; ricordo.scrivi('difficolta', difficolta); segna(); }; });
-  legaSchede(f);
-  f.querySelector('[data-via]').onclick = battagliaVeloce;
-  f.querySelector('[data-regole]').onclick = () => regole(inizio);
-  segna();
-}
-/** Chi comanda e quanto corrono le animazioni. Con "poi" si apre dalla pausa, senza si apre dall'inizio. */
-function impostazioni(poi) {
-  const ids = RG.DATI.mappe[mappa].noi.map((x) => x[0]); if (!ids.includes(eroe)) eroe = ids[0];
-  if (!poi) segnaQui(() => impostazioni(), () => false);
-  const f = foglio(`${poi ? '<h2>Impostazioni</h2>' : `<div class="testata"><h2>Compagnia di ventura</h2>${schede('imp')}</div>`}
-    <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div>
-    <div data-eroi><h3>Il tuo eroe</h3><p class="spento" data-detto></p><div class="scelte eroi">${ids.map((id) => `<button data-e="${id}"><i></i><span>${html(RG.DATI.unita[id].nome.split(' ')[0])}</span><small>${html(RG.DATI.armi[RG.DATI.unita[id].arma].nome.split(' ')[0])}</small></button>`).join('')}</div></div>
-    <div class="coda"><h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
-    <button class="oro grande" data-ok ${poi ? 'data-indietro' : ''}>${poi ? 'Fatto' : 'Alle armi'}</button></div>`);
+/** Chi comanda e quanto corrono le animazioni. "poi" e' il tasto Fatto: torna alla pausa o al menu principale. */
+export function impostazioni(poi) {
+  const f = foglio(`<h2>Impostazioni</h2>
+    <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div><p class="spento" data-detto></p>
+    <h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
+    <button class="oro grande" data-ok data-indietro>Fatto</button>`);
   const segna = () => {
     const s = (q, si) => f.querySelectorAll(q).forEach((x) => { x.className = si(x) ? 'scelta' : ''; x.setAttribute('aria-pressed', si(x)); });
     s('[data-c]', (x) => (x.dataset.c === 'eroe') === solo);
-    s('[data-e]', (x) => x.dataset.e === eroe);
     s('[data-v]', (x) => (x.dataset.v === '1') === veloce);
-    f.querySelector('[data-eroi]').hidden = !solo;
-    const d = RG.DATI.unita[eroe];
-    f.querySelector('[data-detto]').textContent = `Muovi ${d.nome}. Gli altri quattro li guida il computer.`;
-    if (fisso) { f.querySelector('.eroi').hidden = true; f.querySelector('[data-detto]').textContent = `Muovi ${C.eroe(camp)?.nome || 'l’eroe'}, l’eroe della compagnia. Gli altri li guida il computer.`; }
+    const n = camp && C.eroe(camp)?.nome;
+    f.querySelector('[data-detto]').textContent = solo ? `In battaglia muovi solo ${n || 'il tuo eroe'}: gli altri li guida il computer.` : 'In battaglia muovi tutti gli uomini della compagnia.';
   };
-  const fisso = poi && campagna && camp; // in battaglia con la compagnia l'eroe e' quello scelto alla fondazione
-  f.querySelectorAll('[data-e]').forEach((x) => { const u = new RG.Uomo(x.dataset.e, 0, [0, 0]); x.firstChild.append(D.ritratto(u, u, 120)); x.onclick = () => { eroe = x.dataset.e; ricordo.scrivi('eroe', eroe); segna(); }; });
   f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => { solo = x.dataset.c === 'eroe'; ricordo.scrivi('comando', x.dataset.c); segna(); }; });
   f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => { veloce = x.dataset.v === '1'; ricordo.scrivi('veloce', x.dataset.v); segna(); }; });
-  if (!poi) legaSchede(f); f.querySelector('[data-ok]').onclick = poi || battagliaVeloce; segna();
+  f.querySelector('[data-ok]').onclick = poi; segna();
 }
 /** Chiude la pausa e, se nel frattempo e' cambiato chi comanda, rimette in moto il turno. */
 function riprendi() { chiudi(); titolo(); pannelli(); if (!occupato && b.vincitore < 0 && !mio(b.attivo)) dopo(); }
@@ -412,19 +388,19 @@ function cadutoEroe(u) {
   const n = u.nome.split(' ')[0], f = foglio(`<h2>${html(n)} ${u.vivo ? 'è scappato' : 'è caduto'}</h2><p>La compagnia combatte ancora, con ${b.vivi(0).length === 1 ? 'un uomo' : b.vivi(0).length + ' uomini'}.</p><button class="oro grande" data-p>Prendi il comando</button><button data-g data-indietro>Guarda come va a finire</button>`, true);
   f.querySelector('[data-p]').onclick = () => { solo = false; chiudi(); }; f.querySelector('[data-g]').onclick = chiudi;
 }
-function regole(poi) {
+export function regole(poi) {
   foglio(`<h2>Come si gioca</h2><ul><li><b>Un tocco mostra, il secondo conferma.</b> Vale per muoversi, colpire e usare le azioni senza bersaglio.</li><li>Ogni uomo ha <b>9 punti azione</b> per turno. Prato 2, fango e bosco 3, salire costa 1 in più.</li><li>Ogni gesto affatica e se ne recupera solo una parte. Chi è stanco agisce dopo.</li><li><b>Chi lascia il fianco di un nemico rischia un colpo libero.</b> Se va a segno, il movimento si ferma.</li><li>L’armatura assorbe i colpi finché regge. La mazza la sfonda, la scure spacca gli scudi.</li><li><b>Il morale conta.</b> Ferite gravi e compagni morti lo abbassano, i nemici uccisi lo alzano. Chi lo perde del tutto scappa: il capo può fermarlo con Incita.</li><li>Dall’alto si colpisce meglio. Più compagni attorno a un nemico, più è facile prenderlo.</li><li>Trascina per spostare la vista, due dita per ingrandire. Da PC: rotella, tasti 1-9, A per attendere, spazio per finire il turno.</li></ul><button class="oro grande" data-ok data-indietro>Ho capito</button>`).querySelector('[data-ok]').onclick = poi;
 }
 function menu() {
   if (!b || b.vincitore >= 0) return;
   inMenu = true;
-  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok data-indietro>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>${campagna ? 'Ritirati dal campo' : 'Abbandona e ricomincia'}</button>`, true);
+  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok data-indietro>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>Ritirati dal campo</button>`, true);
   const s = f.querySelector('[data-s]');
   f.querySelector('[data-i]').onclick = () => impostazioni(menu);
   if (document.fullscreenEnabled) { s.hidden = false; s.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch { /* il browser puo' rifiutare */ } riprendi(); }; }
   f.querySelector('[data-ok]').onclick = riprendi;
   f.querySelector('[data-r]').onclick = () => regole(menu);
-  f.querySelector('[data-n]').onclick = () => { partita++; inMenu = false; $('#alto').hidden = $('#basso').hidden = true; nota(); if (campagna) ritirata(); else inizio(); };
+  f.querySelector('[data-n]').onclick = () => { partita++; inMenu = false; $('#alto').hidden = $('#basso').hidden = true; nota(); ritirata(); };
 }
 /** Con la compagnia non si ricomincia: chi e' ancora in campo scappa e la battaglia e' persa. */
 function ritirata() {
@@ -434,12 +410,10 @@ function ritirata() {
   salvaCamp();
   resoconto(r);
 }
-function fine(v) {
-  if (campagna) { const r = C.dopoBattaglia(camp, b); salvaCamp(); resoconto(r); return; }
-  const f = foglio(`<h2>${v ? 'La compagnia è caduta' : 'Vittoria'}</h2><p>${v ? 'Il Corvo si tiene la strada e i vostri stivali.' : b.uomini.filter((u) => !u.squadra && u.inCampo).length === 5 ? 'Tutti in piedi. Una giornata da raccontare.' : `Il campo è vostro, dopo ${b.round} round.`}</p><div class="bollettino">${b.uomini.filter((u) => !u.squadra).map((u) => `<div><span>${html(u.nome)}</span><b style="color:${!u.vivo ? '#ff9c7c' : u.fuori ? 'var(--oro)' : 'var(--testo)'}">${u.fuori ? 'Scappato' : u.vivo ? (u.vita === u.vitaMax ? 'Illeso' : `Ferito, ${u.vita}/${u.vitaMax}`) : 'Caduto'}</b></div>`).join('')}</div><div class="scelte"><button class="oro" data-r>Rivincita</button><button data-c>Cambia campo</button></div>`, true);
-  f.querySelector('[data-r]').onclick = battagliaVeloce; f.querySelector('[data-c]').onclick = inizio;
+function fine() {
+  const r = C.dopoBattaglia(camp, b); salvaCamp(); resoconto(r);
 }
-/** Con campagna vera, la battaglia preparata nella compagnia (camp.inBattaglia); se no quella scelta nella scheda Battaglia. */
+
 /** Il gesto Indietro in battaglia, senza fogli aperti: toglie l'anteprima, se no apre la pausa. */
 function indietroBattaglia() {
   if (!b || b.vincitore >= 0) return true;
@@ -460,7 +434,7 @@ async function nuova() {
   occupato = true;
   passi = new Map();
   lasciaCarta();
-  if (campagna) { const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp)); } else { eroe = ricordo.leggi('eroe', 'lapo'); b = new Battaglia(mappa, undefined, difficolta); }
+  const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp));
   if (!b.uomini.some((u) => !u.squadra && u.id === eroe)) solo = false; // l'eroe e' a letto: comanda tutti
   suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
   vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale }]; }));
@@ -478,9 +452,7 @@ async function nuova() {
 }
 
 /** Dall'accampamento in campo, con la battaglia preparata nella compagnia (camp.inBattaglia). */
-export function allaBattaglia() { campagna = true; nuova(); }
-/** Fuori dalla battaglia della compagnia: all'accampamento o nelle schede iniziali. */
-export function fuoriCampagna() { campagna = false; }
+export function allaBattaglia() { nuova(); }
 
 // ---------------------------------------------------------------- avvio
 $('#apri-menu').innerHTML = ico('menu');
@@ -492,11 +464,10 @@ addEventListener('contextmenu', (e) => e.preventDefault());
     misura(); foglio('<h2>Compagnia di ventura</h2><p data-c>Si sellano i cavalli…</p>', true);
     const nomi = ['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie'];
     RG.imposta(Object.fromEntries(await Promise.all(nomi.map(async (n) => { const p = globalThis.PACCO?.[`dati/${n}.json`]; if (p) return [n, p]; const r = await fetch(`dati/${n}.json`); if (!r.ok) throw new Error(`Manca dati/${n}.json`); return [n, await r.json()]; }))));
-    if (!mappe().includes(mappa)) mappa = mappe()[0]; if (!RG.DATI.difficolta[difficolta]) difficolta = 'normale';
     await Promise.all([D.carica((q) => { const p = $('[data-c]'); if (p) p.textContent = `Si sellano i cavalli… ${Math.round(q * 100)}%`; }), document.fonts.load('600 20px Titoli').catch(() => 0), document.fonts.load('400 14px Testo').catch(() => 0)]);
-    tipografiaPagina(); ricordo.togli('lingua'); // la scelta della lingua non c'e' piu'
+    tipografiaPagina(); for (const k of ['lingua', 'scheda', 'mappa', 'difficolta', 'eroe']) ricordo.togli(k); // scelte che non ci sono piu': la lingua, la battaglia veloce
     const rotto = caricaSalvato();
-    requestAnimationFrame(giro); if (rotto || ricordo.leggi('scheda', 'comp') !== 'campo') compagnia(rotto); else inizio();
+    requestAnimationFrame(giro); compagnia(rotto);
   } catch (e) { foglio(`<h2>Non parte</h2><p>${html(e.message)}</p><p class="spento">Ricarica la pagina. Se il gioco è sul tuo computer, va aperto da un server locale: vedi il README.</p>`, true);
   }
 })();
