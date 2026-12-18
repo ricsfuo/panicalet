@@ -235,6 +235,17 @@ console.log(`${n} controlli, ${no} falliti`);
     ok(!('come' in C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...pa, come: 'boh' } }).inBattaglia), 'schieramento sconosciuto scartato');
     let fermi = 0; for (let i = 1; i <= 4; i++) for (const cm of ['agguato', 'marcia']) if (gioca(new R.Battaglia(R.generaCampo(i, 'aperto', cm), i)).vincitore < 0) fermi++; ok(!fermi, 'agguato e marcia: si combatte fino in fondo');
   }
+  { // l'IA avanza insieme: chi e' molto piu' avanti dei compagni li aspetta, chi e' indietro si fa sotto; fermandosi preferisce l'altura
+    const piano = () => { const b = new R.Battaglia(R.generaCampo(9, 'aperto'), 9); for (const q of b.caselle.values()) { q.tipo = 'erba'; q.alt = 0; } b.inizia(); return b; };
+    const metti = (b, celle) => { const noi = b.uomini.filter((u) => !u.squadra).sort((x, y) => x.daTiro - y.daTiro); noi.forEach((u, i) => { u.cella = celle[i]; u.pa = R.PA_MAX; }); b.uomini.filter((u) => u.squadra).forEach((u, i) => { u.cella = [13, 2 + i]; }); return noi; };
+    let b = piano(); let [capo, ...altri] = metti(b, [[8, 4], [1, 2], [1, 4], [1, 6], [0, 4]]);
+    const d0 = R.IA.strada(b, b.vivi(1)), passi = (u, m) => (m ? d0.get(R.K(m.passi[m.passi.length - 1])) : d0.get(R.K(u.cella)));
+    const mc = R.IA.avanza(b, capo, b.raggiungibili(capo), b.vivi(1)), ma = R.IA.avanza(b, altri[0], b.raggiungibili(altri[0]), b.vivi(1));
+    ok(passi(capo, mc) >= passi(capo, null) - 1 && ma && passi(altri[0], ma) < passi(altri[0], null), 'IA: chi è avanti aspetta i compagni, chi è indietro si fa sotto');
+    b = piano(); [capo] = metti(b, [[3, 4], [4, 3], [4, 5], [3, 3], [3, 5]]); for (const v of [[5, 3], [5, 4], [5, 5], [6, 3], [6, 4], [6, 5]]) b.cas(v).alt = 1;
+    const mh = R.IA.avanza(b, capo, b.raggiungibili(capo), b.vivi(1)), fine = mh && mh.passi[mh.passi.length - 1];
+    ok(fine && b.cas(fine).alt === 1, 'IA: avanzando si ferma volentieri sull’altura');
+  }
   { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
     const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;
     for (let g = 1; g < 300; g += W.offerte_ogni) { z.giorno = g; z.offerte = null; z.contratto = g % 2 ? { tipo: 'briganti', da: 'panicale', meta: 'perugia', banda: 'predoni', forza: 0, premio: 10, scadenza: 999 } : null; C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; z.incontro = null; z.seguiti = [];

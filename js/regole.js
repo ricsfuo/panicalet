@@ -421,12 +421,30 @@ export const IA = {
     return v;
   },
   rischio(b, u, passi) { let v = 0, p = u.cella; for (const c of passi) { v += b.minacce(p, u).length * 16 + b.minacce(c, u).filter((m) => m.muro).length * 9; p = c; } return v; },
+  /** Quanti passi mancano da ogni casella al fianco di un nemico, girando attorno a massi e acqua (non ai compagni, che si spostano). */
+  strada(b, nemici) {
+    const d = new Map(), coda = [], occupate = new Set(nemici.map((n) => K(n.cella)));
+    for (const n of nemici) for (const v of vicini(n.cella)) { const k = K(v); if (!d.has(k) && !occupate.has(k) && passabile(b.cas(v))) { d.set(k, 0); coda.push(v); } }
+    for (let i = 0; i < coda.length; i++) for (const v of vicini(coda[i])) { const k = K(v); if (!d.has(k) && !occupate.has(k) && passabile(b.cas(v))) { d.set(k, d.get(K(coda[i])) + 1); coda.push(v); } }
+    return d;
+  },
+  /** Senza nessuno da colpire: si avanza, ma insieme. Chi e' piu' avanti della meta' dei compagni si ferma ad aspettarli (finche' nessuno e' in mischia);
+   *  e dove ci si ferma conta: l'altura, il bosco, un compagno accanto, non troppi nemici a due passi. Null se conviene restare. */
   avanza(b, u, e, nemici) {
-    const tutto = b.raggiungibili(u, true); let meta = null;
-    for (const n of nemici) for (const v of vicini(n.cella)) { const q = tutto.get(K(v)); if (q && (!meta || q.pa < meta.pa)) meta = q; }
-    if (!meta || !meta.da) return null;
-    let fin = null; for (const c of b.percorso(tutto, meta.c)) { if (!e.has(K(c)) || this.rischio(b, u, b.percorso(e, c)) > 10) break; fin = c; }
-    return fin && { fa: 'muovi', passi: b.percorso(e, fin) };
+    const d = this.strada(b, nemici), amici = b.vivi(u.squadra).filter((x) => x !== u && !x.daTiro);
+    const mischia = amici.some((x) => nemici.some((n) => distanza(x.cella, n.cella) === 1));
+    const lontani = amici.map((x) => d.get(K(x.cella)) ?? 99).sort((x, y) => x - y), fronte = mischia || !lontani.length ? 0 : lontani[lontani.length >> 1];
+    let fin = null, voto = -Infinity;
+    for (const q of e.values()) {
+      const dn = d.get(K(q.c)); if (dn == null) continue;
+      let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) - q.pa * 0.2 - q.fatica * 0.05;
+      if (dn < fronte - 2) v -= (fronte - 2 - dn) * 10;
+      v += Math.min(2, amici.filter((x) => distanza(x.cella, q.c) === 1).length) * 2;
+      const presso = nemici.filter((n) => distanza(n.cella, q.c) <= 2).length; if (presso > 1) v -= (presso - 1) * 4;
+      if (v <= voto) continue; if (q.da) v -= this.rischio(b, u, b.percorso(e, q.c)); // il rischio si conta solo se serve: toglie e basta
+      if (v > voto) { voto = v; fin = q; }
+    }
+    return fin && fin.da ? { fa: 'muovi', passi: b.percorso(e, fin.c) } : null;
   },
   arretra(b, u, e, nemici) {
     const q = (c) => -Math.abs(Math.min(...nemici.map((n) => distanza(c, n.cella))) - 4.5) * 3 + 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' ? 2 : 0);
