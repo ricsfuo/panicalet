@@ -121,9 +121,13 @@ export const pronti = (s) => s.uomini.filter((u) => !u.letto);
 export const eroe = (s) => s.uomini.find((u) => u.id === s.eroe) || null;
 /** Chi scende in campo, nei posti della mappa: l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
 export function schieramento(s, mappa) {
-  const n = DATI.mappe[mappa].noi.length, p = pronti(s), primi = new Set([...new Set([...p.filter((u) => u.id === s.eroe), ...p.filter((u) => !u.riserva), ...p])].slice(0, n));
-  const sb = dono(s, 'stendardo'); return p.filter((u) => primi.has(u)).map((u) => { const d = perBattaglia(u); d.coraggio += sb; return d; });
+  const p = pronti(s), primi = schierati(s, DATI.mappe[mappa].noi.length);
+  const sb = dono(s, 'stendardo'); return p.filter((u) => primi.has(u.id)).map((u) => { const d = perBattaglia(u); d.coraggio += sb; return d; });
 }
+/** Chi scenderebbe in campo con n posti (gli id): l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
+export function schierati(s, n) { const p = pronti(s); return new Set([...new Set([...p.filter((u) => u.id === s.eroe), ...p.filter((u) => !u.riserva), ...p])].slice(0, n).map((u) => u.id)); }
+/** Gli uomini in fila per le schermate: l'eroe sempre per primo, gli altri come sono. */
+export const inFila = (s) => [...s.uomini.filter((u) => u.id === s.eroe), ...s.uomini.filter((u) => u.id !== s.eroe)];
 
 // ---------------------------------------------------------------- le migliorie della compagnia
 const MG = () => DATI.migliorie;
@@ -214,9 +218,10 @@ export function metaContratto(s) {
  *  ricaricare la pagina o lasciarle perdere non cambia il resto della campagna. */
 function dadoAParte(s, chiave = '') { let h = 0; for (const c of s.citta + chiave) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return { dado: s.dado ^ h ^ Math.imul(s.giorno, 0x9e3779b1) }; }
 function nuoveOfferte(s) {
-  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && giorniPer(s, k, qui) <= 3), lista = [], r = dadoAParte(s, 'lavoro');
-  for (let i = caso(r, 2, 3); i > 0 && vicine.length; i--) {
-    const tipo = scegli(r, Object.keys(C)), t = C[tipo], meta = vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
+  // ogni offerta di un tipo diverso, e nessuna verso la meta del contratto che si ha gia'
+  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && k !== s.contratto?.meta && giorniPer(s, k, qui) <= 3), tipi = Object.keys(C), lista = [], r = dadoAParte(s, 'lavoro');
+  for (let i = caso(r, 2, 3); i > 0 && vicine.length && tipi.length; i--) {
+    const tipo = tipi.splice(caso(r, 0, tipi.length - 1), 1)[0], t = C[tipo], meta = vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
     const premio = Math.round(Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg) * (1 + dono(s, 'trattativa', 2) / 100));
     lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}) });
   }

@@ -75,10 +75,11 @@ button:disabled { opacity: .45; cursor: default }
 .foglio { width: min(720px, 100%); padding: 18px 20px 20px; display: grid; gap: 13px }
 .foglio.stretto { width: min(380px, 100%) }
 .foglio h2 { font-size: 34px; line-height: 1; color: var(--oro) }
-/* il capolettera, come nei codici miniati: la prima lettera d'oro su un riquadro rosso (blu nei fogli stretti), con un tralcio e un filo d'oro */
-.foglio h2::first-letter { font-size: 1.16em; padding: 0 .13em; margin-right: .08em; color: #f7d987; text-shadow: 0 1px 0 #3a1a08, 0 0 6px rgba(240, 194, 90, .35);
+/* il capolettera, come nei codici miniati: la prima lettera d'oro su un riquadro rosso (blu nei fogli stretti), con un tralcio e un filo d'oro.
+   E' un inline-block: la riga lo contiene tutto, e non tocca i testi vicini */
+.capolettera { display: inline-block; font-size: 1.1em; line-height: 1.12; padding: .06em .13em 0; margin-right: .08em; vertical-align: -.08em; color: #f7d987; text-shadow: 0 1px 0 #3a1a08, 0 0 6px rgba(240, 194, 90, .35);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23f0c25a' stroke-width='1.3' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M3 45 C9 33 6 22 14 17 C20 13 25 18 21 22 C18 25 14 22 16 19'/%3E%3Cpath d='M45 3 C39 15 42 26 34 31 C28 35 23 30 27 26 C30 23 34 26 32 29'/%3E%3Cpath d='M8 30 q-4 -3 -2 -7 M40 18 q4 3 2 7'/%3E%3C/g%3E%3Cg fill='%23f0c25a' opacity='.6'%3E%3Ccircle cx='6' cy='6' r='1.3'/%3E%3Ccircle cx='42' cy='42' r='1.3'/%3E%3Ccircle cx='42' cy='8' r='.9'/%3E%3Ccircle cx='6' cy='40' r='.9'/%3E%3Ccircle cx='24' cy='5' r='.8'/%3E%3Ccircle cx='24' cy='43' r='.8'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%, radial-gradient(circle at 35% 30%, #a23a2c, #6d1d17 70%); border: 1.5px solid #d9a441; border-radius: 3px; box-shadow: inset 0 0 0 2px #4a120e, 0 1px 0 #000 }
-.foglio.stretto h2::first-letter { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23f0c25a' stroke-width='1.3' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M3 45 C9 33 6 22 14 17 C20 13 25 18 21 22 C18 25 14 22 16 19'/%3E%3Cpath d='M45 3 C39 15 42 26 34 31 C28 35 23 30 27 26 C30 23 34 26 32 29'/%3E%3Cpath d='M8 30 q-4 -3 -2 -7 M40 18 q4 3 2 7'/%3E%3C/g%3E%3Cg fill='%23f0c25a' opacity='.6'%3E%3Ccircle cx='6' cy='6' r='1.3'/%3E%3Ccircle cx='42' cy='42' r='1.3'/%3E%3Ccircle cx='42' cy='8' r='.9'/%3E%3Ccircle cx='6' cy='40' r='.9'/%3E%3Ccircle cx='24' cy='5' r='.8'/%3E%3Ccircle cx='24' cy='43' r='.8'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%, radial-gradient(circle at 35% 30%, #3f6a9c, #1d3a63 70%); box-shadow: inset 0 0 0 2px #10233f, 0 1px 0 #000 }
+.stretto .capolettera { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23f0c25a' stroke-width='1.3' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M3 45 C9 33 6 22 14 17 C20 13 25 18 21 22 C18 25 14 22 16 19'/%3E%3Cpath d='M45 3 C39 15 42 26 34 31 C28 35 23 30 27 26 C30 23 34 26 32 29'/%3E%3Cpath d='M8 30 q-4 -3 -2 -7 M40 18 q4 3 2 7'/%3E%3C/g%3E%3Cg fill='%23f0c25a' opacity='.6'%3E%3Ccircle cx='6' cy='6' r='1.3'/%3E%3Ccircle cx='42' cy='42' r='1.3'/%3E%3Ccircle cx='42' cy='8' r='.9'/%3E%3Ccircle cx='6' cy='40' r='.9'/%3E%3Ccircle cx='24' cy='5' r='.8'/%3E%3Ccircle cx='24' cy='43' r='.8'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%, radial-gradient(circle at 35% 30%, #3f6a9c, #1d3a63 70%); box-shadow: inset 0 0 0 2px #10233f, 0 1px 0 #000 }
 .foglio h3 { font-size: 20px; line-height: 1 }
 .foglio p, .foglio li { font-size: 15px; line-height: 20px }
 .foglio ul { margin: 0; padding-left: 18px; display: grid; gap: 5px }
@@ -138,6 +139,14 @@ button:disabled { opacity: .45; cursor: default }
 .gente { margin-top: 0 }
 .foglio .gente button { align-content: start }
 .gente button.eroe { border-color: var(--oro) }
+/* chi scende in campo (verde; l'eroe resta d'oro), chi resta in riserva (tratteggiato), chi e' a letto (rossiccio) */
+.foglio .gente button.in-campo { border-color: #6fae5a; box-shadow: inset 0 0 0 1px #6fae5a }
+.foglio .gente button.eroe.in-campo { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro) }
+.foglio .gente button.riserva { border-style: dashed; border-color: var(--filo2) } .gente button.riserva i { opacity: .62; filter: grayscale(.5) }
+.foglio .gente button.a-letto { border-style: dashed; border-color: #a5503a } .gente button.a-letto i { opacity: .62 }
+.leggenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -4px; font-size: 13px !important }
+.leggenda span { display: inline-flex; align-items: center; gap: 5px } .leggenda i { width: 14px; height: 14px; border: 2px solid #6fae5a; border-radius: 3px }
+.leggenda i.riserva { border: 2px dashed var(--filo2) } .leggenda i.a-letto { border: 2px dashed #a5503a }
 .gente small { font-size: 11px; line-height: 13px; text-align: center }
 .oggi { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
 .oggi button { display: grid; align-content: center; justify-items: center; gap: 3px; text-align: center; font-weight: 400; padding: 7px 8px }
