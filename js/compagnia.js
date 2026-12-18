@@ -1,6 +1,6 @@
 // La compagnia tra una battaglia e l'altra: chi c'e', ferite, giorni, fiorini, salvataggi.
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
-import { DATI, figura } from './regole.js';
+import { DATI, figura, datiPezzo } from './regole.js';
 import * as M from './mondo.js';
 
 export const VERSIONE = 9;
@@ -278,7 +278,7 @@ const DA_BOTTEGA = ['arma', 'corpo', 'elmo', 'scudo'];
 export const siToglie = (tipo) => tipo === 'elmo' || tipo === 'scudo' || tipo === 'pozione';
 const EQ = () => DATI.compagnia.equipaggiamento;
 /** I dati di un pezzo (nome, prezzo, armatura, peso...), o null. */
-export function pezzo(tipo, id) { if (!id) return null; const v = tipo === 'arma' ? DATI.armi : tipo === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]; return v?.[id] || null; }
+export const pezzo = datiPezzo;
 export const prezzoVendita = (p) => Math.round((pezzo(p.tipo, p.id)?.prezzo || 0) * EQ().vendita);
 /** I bagagli in ordine: per posto, poi dal pezzo che vale di piu'. */
 function ordina(s) { s.bagagli.sort((a, b) => TIPI.indexOf(a.tipo) - TIPI.indexOf(b.tipo) || pezzo(b.tipo, b.id).prezzo - pezzo(a.tipo, a.id).prezzo || (a.id < b.id ? -1 : 1)); }

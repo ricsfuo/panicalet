@@ -40,9 +40,11 @@ export function vicini(m, i) {
   for (const [dc, dr] of r & 1 ? DISPARI : PARI) { const x = c + dc, y = r + dr; if (x >= 0 && y >= 0 && x < m.cols && y < m.rows) v.push(y * m.cols + x); }
   return v;
 }
-const cubo = (m, i) => { const c = i % m.cols, r = (i / m.cols) | 0, x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
-/** Quante celle ci sono tra a e b, in linea d'aria. */
-export function distanza(m, a, b) { const [x, y, z] = cubo(m, a), [p, q, s] = cubo(m, b); return Math.max(Math.abs(x - p), Math.abs(y - q), Math.abs(z - s)); }
+/** Quante celle ci sono tra a e b, in linea d'aria (coordinate cubiche, senza creare array: si chiama spesso). */
+export function distanza(m, a, b) {
+  const ra = (a / m.cols) | 0, rb = (b / m.cols) | 0, xa = (a % m.cols) - (ra - (ra & 1)) / 2, xb = (b % m.cols) - (rb - (rb & 1)) / 2, dx = xa - xb, dy = ra - rb;
+  return Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dx + dy));
+}
 
 // ---------------------------------------------------------------- terreno
 function hash(x, y, s) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 0x27d4eb2d); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
