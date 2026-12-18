@@ -253,6 +253,12 @@ export class Battaglia {
     for (const x of this.vivi(b.squadra)) this.prova(x, -1, M.morte_compagno + Math.min(6, distanza(x.cella, b.cella)) * 4 + (b.capo ? M.morte_capo : 0));
     for (const x of this.vivi(1 - b.squadra)) if (!x.inFuga) this.prova(x, 1, x === chi ? M.uccisore : M.nemico_ucciso - distanza(x.cella, b.cella) * 3);
   }
+  /** Il trucco della vittoria immediata: i nemici ancora in campo cadono tutti, e vince la squadra s. */
+  vinci(s = 0) {
+    if (this.vincitore >= 0) return false;
+    for (const u of this.vivi(1 - s)) { u.vita = 0; this.ev('morte', { u }); this._lascia(u); }
+    return true;
+  }
   _lascia(b) {
     this.ordine = this.ordine.filter((x) => x !== b);
     for (const s of [0, 1]) if (!this.vivi(s).length && this.vincitore < 0) { this.vincitore = 1 - s; this.ev('fine', { vincitore: 1 - s }); }

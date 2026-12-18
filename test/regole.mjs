@@ -199,6 +199,8 @@ console.log(`${n} controlli, ${no} falliti`);
     const x = new R.Battaglia('guado', 84, 'prova', C.schieramento(C.nuova('prova', 'lapo', 84), 'guado')), E = DATI.compagnia.esperienza;
     ok(y.uomini.length === n && !y.finita && r.uomini.every((v) => v.esito === 'caduto') && r.uomini[0].esperienza === 3 * Math.round(E.battaglia), 'trucco: nessuno muore, esperienza tripla');
     delete DATI.difficolta.prova;
+    const v = new R.Battaglia('guado', 86, 'normale'); v.inizia(); v.eventi.length = 0; const nemici = v.vivi(1).length;
+    ok(v.vinci(0) && v.vincitore === 0 && !v.vivi(1).length && v.vivi(0).length === 5 && v.eventi.filter((e) => e.t === 'morte').length === nemici && v.eventi.filter((e) => e.t === 'fine').length === 1 && !v.vinci(0), 'trucco: vittoria immediata');
   }
   { // le missioni nuove: difesa, taglia, lettera, reliquia
     const m = M.regione(), P0 = { ...W.probabilita }; Object.assign(W.probabilita, { cammino: 0, agguato_scorta: 0, riposo: 0, locanda: 0 });

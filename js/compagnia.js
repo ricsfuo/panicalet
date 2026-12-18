@@ -698,6 +698,7 @@ export const TRUCCHI = {
   guarigione: { nome: 'Guarigione immediata', descr: 'Le ferite si chiudono subito, nessuno resta a letto.' },
   immortali: { nome: 'Nessuno muore', descr: 'Chi cade si rialza, senza ferite permanenti.' },
   esperienza: { nome: 'Esperienza tripla', descr: 'Si cresce di livello tre volte più in fretta.' },
+  vittoria: { nome: 'Vittoria immediata', descr: 'Nella pausa della battaglia, un tasto la vince.' },
 };
 export const PIENO = { fiorini: 9999, viveri: 999 };
 export const trucco = (s, k) => !!s.trucchi?.[k];

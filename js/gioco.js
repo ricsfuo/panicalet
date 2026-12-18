@@ -397,12 +397,13 @@ export function regole(poi) {
 function menu() {
   if (!b || b.vincitore >= 0) return;
   inMenu = true;
-  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok data-indietro>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>Ritirati dal campo</button>`, true);
+  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok data-indietro>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button>${C.trucco(camp, 'vittoria') ? `<button data-vinci ${occupato ? 'disabled' : ''}>${occupato ? 'Vinci subito (al tuo turno)' : 'Vinci subito'}</button>` : ''}<button data-n>Ritirati dal campo</button>`, true);
   const s = f.querySelector('[data-s]');
   f.querySelector('[data-i]').onclick = () => impostazioni(menu);
   if (document.fullscreenEnabled) { s.hidden = false; s.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch { /* il browser puo' rifiutare */ } riprendi(); }; }
   f.querySelector('[data-ok]').onclick = riprendi;
   f.querySelector('[data-r]').onclick = () => regole(menu);
+  f.querySelector('[data-vinci]')?.addEventListener('click', () => { riprendi(); esegui(() => b.vinci(0)); });
   f.querySelector('[data-n]').onclick = () => { partita++; inMenu = false; $('#alto').hidden = $('#basso').hidden = true; nota(); ritirata(); };
 }
 /** Con la compagnia non si ricomincia: chi e' ancora in campo scappa e la battaglia e' persa. */
