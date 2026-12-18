@@ -194,12 +194,16 @@ console.log(`${n} controlli, ${no} falliti`);
         if (g.join('').replace(/[.^]/g, '').length > (W * H * F.difficile_max) / 100 + F.macchia[1]) troppi++;
       } }
     ok(!cattivi, 'campo: righe giuste, solo terreni della leggenda'); ok(!posti, 'campo: posti liberi, nelle loro fasce, i primi davanti'); ok(!chiusi, 'campo: massi e acqua non chiudono nessuna casella');
-    // il fiume: da cima a fondo, senza buchi (dall'una all'altra riva si passa solo ai guadi), con uno o due guadi
-    let rotti = 0; for (let i = 1; i <= 150; i++) { const c = R.generaCampo(i, 'fiume'), g = c.righe, at = ([x, y]) => g[y][x], nG = g.join('').split('g').length - 1;
+    // il fiume: da cima a fondo, senza buchi (dall'una all'altra riva si passa solo ai guadi), con uno o due guadi larghi qualche riga
+    let rotti = 0, stretti = 0; for (let i = 1; i <= 150; i++) { const c = R.generaCampo(i, 'fiume'), g = c.righe, at = ([x, y]) => g[y][x];
+      const gg = new Set(); g.forEach((r, y) => [...r].forEach((t, x) => t === 'g' && gg.add(x + ',' + y))); let nG = 0;
+      while (gg.size) { nG++; const k0 = gg.values().next().value, cc = [k0.split(',').map(Number)], righe = new Set(); gg.delete(k0);
+        while (cc.length) { const p = cc.pop(); righe.add(p[1]); for (const q of R.vicini(p)) if (gg.delete(q.join())) cc.push(q); }
+        if (righe.size < F.fiume.righe_per_guado[0] && !(righe.size === 1 && righe.has(H >> 1))) stretti++; } // una riga sola: il fiume largo dappertutto, si guada tutta la riga di mezzo
       const vis = new Set(), coda = [[c.noi[0][1], c.noi[0][2]]]; vis.add(coda[0].join());
       while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q.join(); if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && !'rag'.includes(at(q)) && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
       if (g.some((r) => !/[ag]/.test(r)) || nG < F.fiume.guadi[0] || nG > F.fiume.guadi[1] || c.loro.some((u) => vis.has(u[1] + ',' + u[2]))) rotti++; }
-    ok(!rotti, 'campo: il fiume taglia il campo da cima a fondo, si passa solo ai guadi');
+    ok(!rotti, 'campo: il fiume taglia il campo da cima a fondo, si passa solo ai guadi'); ok(!stretti, 'campo: ogni guado prende qualche riga di fiume');
     const bf = new R.Battaglia(R.generaCampo(5, 'fiume'), 5), ca = [...bf.caselle].find(([, q]) => q.tipo === 'acqua'), cg = [...bf.caselle].find(([, q]) => q.tipo === 'guado');
     const [gx, gy] = cg[0].split(',').map(Number), da = R.vicini([gx, gy]).find((v) => bf.cas(v) && R.passabile(bf.cas(v)) && bf.cas(v).alt === 0);
     ok(!bf.libera(ca[0].split(',').map(Number)) && !R.passabile(ca[1]) && bf.libera([gx, gy]) && (!da || bf.costo(da, [gx, gy]) === 4), 'campo: nell’acqua non si entra, il guado costa 4');

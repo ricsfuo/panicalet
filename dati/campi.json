@@ -5,7 +5,7 @@
   "altura": [6, 12],
   "difficile_max": 40,
   "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "fiume" },
-  "fiume": { "colonne": [6, 8], "margine": [5, 9], "guadi": [1, 2], "fango_sulle_rive": 50 },
+  "fiume": { "colonne": [6, 8], "margine": [5, 9], "guadi": [1, 2], "righe_per_guado": [2, 3], "fango_sulle_rive": 30 },
   "schieramento": { "noi": [1, 4], "loro": [10, 13], "posti": 5 },
   "schieramenti": {
     "fronte": { "nome": "Scontro", "noi": [{ "x": [1, 4], "y": [1, 7], "n": 5 }], "loro": [{ "x": [10, 13], "y": [1, 7], "n": 5 }] },

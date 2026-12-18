@@ -101,10 +101,16 @@ export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
     const F = D.fiume; let p = [caso(...F.colonne), 0]; const acqua = [p];
     for (let y = 1; y < H; y++) { const q = [Math.max(F.margine[0], Math.min(F.margine[1], p[0] + caso(-1, 1))), y]; if (!vicini(p).some((v) => uguali(v, q))) acqua.push([q[0], y - 1]); acqua.push(q); p = q; }
     for (const q of acqua) metti(q, 'a');
-    // un guado solo dove in quella riga il fiume e' largo una casella: cosi' tocca tutte e due le rive
+    // un guado parte da una riga dove il fiume e' largo una casella (cosi' tocca tutte e due le rive) e prende tutta l'acqua di qualche riga di seguito
     const sola = (q) => acqua.filter((v) => v[1] === q[1]).length === 1, posti = acqua.filter((q) => q[1] > 0 && q[1] < H - 1 && sola(q));
     if (!posti.length) posti.push(...acqua.filter(sola));
-    for (let i = caso(...F.guadi); i > 0 && posti.length; i--) { const q = posti.splice(caso(0, posti.length - 1), 1)[0]; metti(q, 'g'); for (const v of vicini(q)) if (dentro(v) && at(v) === '.' && r() * 100 < F.fango_sulle_rive) metti(v, 'f'); }
+    for (let i = caso(...F.guadi); i > 0 && posti.length; i--) {
+      const q = posti.splice(caso(0, posti.length - 1), 1)[0], n = caso(...(F.righe_per_guado || [1, 1])), y0 = Math.max(0, Math.min(H - n, q[1] - caso(0, n - 1)));
+      const guado = acqua.filter((v) => v[1] >= y0 && v[1] < y0 + n);
+      for (const v of guado) metti(v, 'g');
+      for (const g of guado) for (const v of vicini(g)) if (dentro(v) && at(v) === '.' && r() * 100 < F.fango_sulle_rive) metti(v, 'f');
+      for (let j = posti.length - 1; j >= 0; j--) if (Math.abs(posti[j][1] - y0 - n / 2) <= n + 1) posti.splice(j, 1); // il prossimo guado non si attacca a questo
+    }
     if (!acqua.some((q) => at(q) === 'g')) for (const q of acqua) if (q[1] === H >> 1) metti(q, 'g'); // largo dappertutto: si guada tutta una riga
   }
   const difficili = () => g.flat().filter((t) => t !== '.' && t !== '^').length, tetto = (W * H * D.difficile_max) / 100;
