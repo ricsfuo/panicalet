@@ -4,7 +4,9 @@ import * as C from '../js/compagnia.js';
 import * as T from '../js/testi.js';
 import * as M from '../js/mondo.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie', 'campi'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie', 'campi'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))]));
+// nel gioco i campi sono tutti generati; i controlli usano anche due campi fissi, disegnati a mano, con le caselle sempre uguali
+Object.assign(DATI.mappe, JSON.parse(fs.readFileSync(`${qui}/test/campi-prova.json`))); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}${f.includes('.') ? '' : '.webp'}`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -202,7 +204,7 @@ console.log(`${n} controlli, ${no} falliti`);
     for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
     const fi = m.terreno.findIndex((x, j) => vicinoFiume(j) && M.TERRENI[x] !== 'lago'); z.cella = fi; campi.fiume = new Set(); for (let n = 0; n < 60; n++) campi.fiume.add(C.campoPer(z));
     z.cella = c0; z.citta = ci0;
-    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && campi.colle.has('colli') && campi.colle.has('poggio') && campi.fiume.has('palude') && campi.fiume.has('guado'), 'campo: dal posto della regione, e ogni tanto il guado o il poggio');
+    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && [...campi.colle].join() === 'colli' && [...campi.fiume].join() === 'palude', 'campo: dal posto della regione');
     const p = C.preparaBattaglia(z, 'selva', 'predoni'), b1 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z)), b2 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z));
     ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
     ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');

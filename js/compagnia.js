@@ -608,11 +608,9 @@ export function esci(s) {
 export function campoPer(s) {
   const m = M.regione(), F = DATI.campi; if (s.cella == null) return null;
   const dove = [s.cella, ...M.vicini(m, s.cella)].some((i) => m.fiume[i]) ? 'fiume' : M.TERRENI[m.terreno[s.cella]];
-  // ogni tanto, dove c'e' il fiume o il colle, tornano i campi disegnati a mano
-  const fatto = F.disegnati[dove]; if (fatto && DATI.mappe[fatto] && caso(s, 1, 100) <= F.disegnati.volte) return fatto;
   return F.per_terreno[dove] || null;
 }
-/** Il campo esiste: una mappa di mappe.json o un tipo di campo procedurale. */
+/** Il campo esiste: un tipo di campo procedurale (o un campo fisso, che nel gioco non ci sono piu' ma i controlli usano). */
 export const campoValido = (k) => typeof k === 'string' && k !== 'leggenda' && !!(DATI.mappe[k] || DATI.campi.tipi[k]);
 /** Quanti posti ha lo schieramento della compagnia in quel campo. */
 export const postiIn = (k) => DATI.mappe[k]?.noi?.length ?? DATI.campi.schieramento.posti;

@@ -15,7 +15,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 
 | Percorso | Contenuto |
 |---|---|
-| `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
+| `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, campi di battaglia, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
 | `dati/campi.json` | I campi di battaglia procedurali (`generaCampo` in `regole.js`): quale tipo per ogni terreno della regione (`per_terreno`), quanto spesso tornano il guado e il poggio (`disegnati`), misure, fasce degli schieramenti, tetto del terreno difficile, e per ogni tipo (aperto, selva, colli, palude) quante macchie di bosco e fango, quante alture e quanti massi |
 | `dati/compagnia.json` | La compagnia tra le battaglie: fondatori (con il posto dell'eroe), l'eroe da creare (volti, nomi, mestieri con valori e pezzi), fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega e gradi per fama, bottino di pezzi, razioni e leggendari, pezzi migliori dei nemici forti) |
@@ -41,6 +41,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti, e dove si torna con Indietro (anche col gesto del telefono o con Esc): una schermata aperta con `avanti()` va in pila, quelle da cui si riparte (mappa, città, battaglia) la svuotano con `daCapo()`, e il tasto che chiude si segna con `data-indietro` |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
 | `test/regole.mjs` | Controlli automatici e simulazioni |
+| `test/campi-prova.json` | Due campi fissi disegnati a mano (il guado e il poggio), solo per i controlli e le simulazioni: nel gioco i campi sono tutti generati |
 
 ## Cambiare il gioco
 
@@ -50,12 +51,12 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 - **Gradi e leggendari:** ogni famiglia d'armi e ogni classe di protezione (leggera, media, pesante; scudi piccolo, medio, grande) ha tre gradi (`grado` 1-3) e un pezzo leggendario (`grado` 4). I pezzi nuovi usano il disegno del pezzo indicato in `base`. In bottega i gradi arrivano con la fama (`gradi_fama` in `dati/compagnia.json`), i leggendari solo dal bottino (`leggendario`); i nemici forti portano pezzi migliori (`gradi_nemici`).
 - **Un mestiere per l'eroe:** aggiungilo in `eroe.tipi` di `dati/compagnia.json`, con valori e pezzi. Un volto in più va in `eroe.volti` (deve esserci un uomo con quel volto).
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
-- **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. I campi procedurali usano le stesse lettere: per cambiarne il terreno si tocca `dati/campi.json`.
+- **I campi di battaglia** sono generati (`generaCampo` in `regole.js`), con le lettere della leggenda in `dati/mappe.json`: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Un tipo di campo nuovo, o più bosco nella selva, si fa in `dati/campi.json`.
 
 Dopo ogni modifica:
 
 ```sh
-node test/regole.mjs 300     # controlla le regole e simula 300 battaglie per mappa e difficoltà
+node test/regole.mjs 300     # controlla le regole e simula 300 battaglie per campo di prova e difficoltà
 node strumenti/elenco.mjs    # solo se hai aggiunto file: aggiorna la copia fuori linea
 node strumenti/unico.mjs     # impacchetta tutto in un solo file, che si apre anche con un doppio clic
 ```
