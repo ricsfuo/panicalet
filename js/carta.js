@@ -141,7 +141,10 @@ function disegnaCarta() {
   g.restore();
   // citta', gruppi, compagnia: sempre della stessa misura sullo schermo, piu' o meno
   const s = Math.max(0.75, Math.min(1.35, ct.z / 1.5));
-  for (const [id, c] of Object.entries(RG.DATI.mondo.citta)) { const [x, y] = alloSchermo(...pxCella(m, m.dove[id])); if (x > -80 && y > -60 && x < W + 80 && y < H + 60) cittaDisegnata(g, x, y, s, c.nome, camp.citta === id); }
+  const metaK = camp.contratto && camp.contratto.gruppo == null ? C.metaContratto(camp) : null; // la citta' dove porta il contratto: un cerchio d'oro, come la banda
+  for (const [id, c] of Object.entries(RG.DATI.mondo.citta)) { const [x, y] = alloSchermo(...pxCella(m, m.dove[id])); if (x > -80 && y > -60 && x < W + 80 && y < H + 60) {
+    if (m.dove[id] === metaK) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.beginPath(); g.ellipse(x, y + 1 * s, 22 * s, 16 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+    cittaDisegnata(g, x, y, s, c.nome, camp.citta === id); } }
   const vis = new Set(C.visibili(camp).map((x) => x.id));
   for (const gr of camp.gruppi) {
     const p = ct.pos.get(gr.id); if (!p || (!vis.has(gr.id) && !ct.moti.some((x) => x.k === gr.id))) continue;

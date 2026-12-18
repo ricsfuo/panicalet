@@ -185,7 +185,7 @@ function bottino(avviso = '') {
 /** Fuori dalle battaglie: quel che c'e' in sospeso (un evento, un incontro, una battaglia), se no la citta' o la mappa. */
 export function accampamento(avviso = '') {
   fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota();
-  if (camp.finita) { lasciaCarta(); sciolta(); return; } if (C.bottinoOra(camp)) { bottino(); return; } if (camp.evento) { evento(); return; } if (camp.inBattaglia) { allarme(); return; } if (camp.incontro) { incontro(); return; }
+  if (camp.finita) { lasciaCarta(); sciolta(); return; } if (C.bottinoOra(camp)) { bottino(); return; } if (camp.evento) { evento(avviso ? [avviso] : []); return; } if (camp.inBattaglia) { allarme(avviso ? [avviso] : []); return; } if (camp.incontro) { incontro(avviso ? [avviso] : []); return; }
   if (!camp.citta) { carta(avviso); return; }
   bivacco(avviso);
 }

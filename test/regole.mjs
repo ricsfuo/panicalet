@@ -21,7 +21,7 @@ const mappe = Object.keys(DATI.mappe).filter((k) => k !== 'leggenda');
 /** Viaggio tranquillo fino alla citta' id: nessun gruppo in giro, nessun evento. Restituisce quanti turni ci sono voluti. */
 function viaggia(s, id) {
   const W = DATI.mondo, q = Object.values(W.gruppi).map((g) => g.quanti), P = { ...W.probabilita }; for (const g of Object.values(W.gruppi)) g.quanti = 0; W.probabilita.cammino = 0; W.probabilita.agguato_scorta = 0;
-  s.gruppi = []; if (s.citta) C.esci(s); let n = 0; C.muovi(s, M.regione().dove[id]); while (!s.citta && n++ < 60) { C.passaTurno(s); s.evento = null; s.inBattaglia = null; s.incontro = null; }
+  s.gruppi = []; if (s.citta) C.esci(s); let n = 0; C.muovi(s, M.regione().dove[id]); while (!s.citta && n++ < 60) { C.passaTurno(s); s.evento = null; s.inBattaglia = null; s.incontro = null; if (!s.citta && s.via == null) C.muovi(s, M.regione().dove[id]); } // un evento per strada ferma il cammino: si riparte
   Object.values(W.gruppi).forEach((g, i) => { g.quanti = q[i]; }); Object.assign(W.probabilita, P); return n;
 }
 /** Un passo del computer fuori dalle battaglie: agli incontri combatte (o fugge, se ha pochi uomini in piedi) e saluta i viaggiatori;
@@ -37,7 +37,7 @@ function pilota(s) {
     return s.via === m.dove[vicina] ? C.passaTurno(s) : C.muovi(s, m.dove[vicina]) || C.passaTurno(s);
   }
   if (s.via != null || s.bersaglio != null) return C.passaTurno(s);
-  let dest = k?.tipo === 'briganti' ? C.gruppo(s, k.gruppo)?.cella : k ? m.dove[k.meta] : null;
+  let dest = C.metaContratto(s);
   if (!k) { const v = Object.keys(DATI.mondo.citta).filter((x) => m.dove[x] !== s.cella).sort((a, b) => C.giorniPer(s, a) - C.giorniPer(s, b)); dest = m.dove[v[s.giorno % 3]]; }
   return (dest != null && C.muovi(s, dest)) || C.passaTurno(s);
 }
@@ -126,11 +126,12 @@ for (const [k, f] of Object.entries(DATI.compagnia.ferite_permanenti)) ok(Object
 }
 console.log(`${n} controlli, ${no} falliti`);
 { // il mondo: citta', bande, eventi, viaggi, viveri, paga, contratti
-  const W = DATI.mondo, posti = Math.min(...mappe.map((m) => DATI.mappe[m].loro.length)), EFF = ['testo', 'peso', 'evento', 'recluta', 'fiorini', 'viveri', 'ferita', 'ferita_tutti', 'esperienza', 'battaglia', 'premio'];
+  const W = DATI.mondo, posti = Math.min(...mappe.map((m) => DATI.mappe[m].loro.length)), EFF = ['testo', 'peso', 'evento', 'recluta', 'fiorini', 'viveri', 'ferita', 'ferita_tutti', 'esperienza', 'battaglia', 'premio', 'fama', 'esperienza_uomo', 'pezzo', 'poi'];
+  const seguito = (k) => Object.values(DATI.eventi).some((y) => y.scelte.some((c) => c.esiti.some((x) => x.evento === k || x.poi?.[0] === k)));
   ok(W.citta[W.partenza] && Object.values(W.citta).every((c) => c.nome && Number.isFinite(c.x) && Number.isFinite(c.y)), 'citta’');
   for (const [k, b] of Object.entries(DATI.bande)) ok(b.nome && b.pericolo && b.uomini.length >= 1 && b.uomini.length <= posti && b.uomini.every((u) => DATI.unita[u]), 'banda ' + k);
-  for (const [k, t] of Object.entries(W.contratti)) ok(t.titolo && t.descr && t.bande.every((b) => DATI.bande[b]) && t.premio[0] <= t.premio[1], 'contratto ' + k);
-  for (const [k, e] of Object.entries(DATI.eventi)) ok(e.testo && (e.peso > 0 ? e.dove.length : e.peso === 0 && !e.dove.length && (e.vicino ? DATI.mondo.citta[e.vicino.citta] && e.vicino.celle > 0 : Object.values(DATI.eventi).some((y) => y.scelte.some((c) => c.esiti.some((x) => x.evento === k))))) && e.dove.every((d) => ['cammino', 'caccia'].includes(d)) && (!e.figura || ['losco', 'phil'].includes(e.figura)) && e.scelte.length >= 2 && e.scelte.every((c) => c.testo && Object.keys(c.serve || {}).every((x) => ['fiorini', 'viveri'].includes(x)) && c.esiti.length && c.esiti.every((x) => x.testo && x.peso > 0 && Object.keys(x).every((y) => EFF.includes(y)) && (!x.battaglia || DATI.bande[x.battaglia]) && (!x.evento || DATI.eventi[x.evento]) && (!x.recluta || DATI.unita[x.recluta]))), 'evento ' + k);
+  for (const [k, t] of Object.entries(W.contratti)) ok(t.titolo && t.descr && t.bande.every((b) => DATI.bande[b]) && t.premio[0] <= t.premio[1] && (!t.sul_posto || ['covo', 'vaga'].includes(t.sul_posto)) && (!t.titolo.includes('{capo}') || t.capi?.length), 'contratto ' + k);
+  for (const [k, e] of Object.entries(DATI.eventi)) ok(e.testo && (e.peso > 0 ? e.dove.length : e.peso === 0 && !e.dove.length && (e.vicino ? DATI.mondo.citta[e.vicino.citta] && e.vicino.celle > 0 : seguito(k))) && e.dove.every((d) => ['cammino', 'caccia', 'riposo', 'locanda'].includes(d)) && (!e.figura || ['losco', 'phil'].includes(e.figura)) && e.scelte.length >= 2 && e.scelte.every((c) => c.testo && Object.keys(c.serve || {}).every((x) => ['fiorini', 'viveri'].includes(x)) && c.esiti.length && c.esiti.every((x) => x.testo && x.peso > 0 && Object.keys(x).every((y) => EFF.includes(y)) && (!x.battaglia || DATI.bande[x.battaglia]) && (!x.evento || DATI.eventi[x.evento]) && (!x.recluta || DATI.unita[x.recluta]) && (!x.pezzo || C.pezzo(x.pezzo.tipo, x.pezzo.id)) && (!x.poi || (DATI.eventi[x.poi[0]] && x.poi[1] >= 1)))), 'evento ' + k);
   { const z = new R.Battaglia('guado', 1, 'normale', null, ['razziatore', 'balestriere', 'masnadiero'].map((id, i) => ({ ...DATI.unita[id], id: id + i }))), L = DATI.mappe.guado.loro, bal = z.uomini.find((u) => u.id === 'balestriere1');
     ok(z.vivi(1).length === 3 && R.uguali(bal.cella, [L.at(-1)[1], L.at(-1)[2]]) && R.uguali(z.vivi(1)[0].cella, [L[0][1], L[0][2]]), 'bande diverse, il tiratore dietro'); }
   const s = C.nuova('normale', 'lapo', 21), calma = (x) => { x.evento = null; x.inBattaglia = null; };
@@ -171,6 +172,60 @@ console.log(`${n} controlli, ${no} falliti`);
   W.probabilita.agguato_scorta = 100; s.contratto = { ...o, tipo: 'scorta', meta: 'foligno', scadenza: s.giorno + 10, premio: 150 }; s.gruppi = []; C.esci(s); C.muovi(s, M.regione().dove.foligno); let ra = null; for (let i = 0; i < 3 && !s.inBattaglia; i++) ra = C.passaTurno(s);
   ok(ra.battaglia && s.inBattaglia.motivo.tipo === 'scorta' && C.movimento(s) === W.movimento - W.scorta_lenta, 'agguato alla scorta, che va piu’ piano'); const bs = new R.Battaglia('guado', 1, 'normale', C.schieramento(s, 'guado'), C.nemici(s)); bs.vincitore = 1; C.dopoBattaglia(s, bs); ok(!s.contratto, 'scorta perduta'); W.probabilita.agguato_scorta = ag; W.probabilita.cammino = cm;
   s.contratto = { ...o, scadenza: s.giorno }; calma(s); C.giornata(s, 'riposa'); calma(s); ok(!s.contratto, 'il contratto scade');
+  { // le missioni nuove: difesa, taglia, lettera, reliquia
+    const m = M.regione(), P0 = { ...W.probabilita }; Object.assign(W.probabilita, { cammino: 0, agguato_scorta: 0, riposo: 0, locanda: 0 });
+    const nuovaZ = (seme) => { const z = C.nuova('normale', 'lapo', seme); z.fiorini = 500; z.gruppi = []; return z; };
+    const offerta = (z, tipo, meta, extra = {}) => { const t = W.contratti[tipo]; z.offerte = { citta: z.citta, giorno: z.giorno, lista: [{ tipo, da: z.citta, meta, banda: t.bande[0], forza: 1, premio: 100, scadenza: z.giorno + 20, ...(t.capi ? { capo: t.capi[0] } : {}), ...extra }] }; return C.accetta(z, 0); };
+    const accanto = (z, id) => { C.esci(z); z.gruppi = []; z.cella = M.vicini(m, m.dove[id]).find((c) => m.passo[c] < Infinity && !m.citta.has(c)); };
+    const batti = (z, vinta) => { const p = z.inBattaglia, b = new R.Battaglia(p.mappa, 1, 'normale', C.schieramento(z, p.mappa), C.nemici(z)); b.vincitore = vinta ? 0 : 1; return C.dopoBattaglia(z, b); };
+    // difesa: entrando nella citta' si combatte; vincendo si e' pagati, perdendo la citta' vi tiene il muso
+    let z = nuovaZ(61); ok(offerta(z, 'difesa', 'perugia') && z.contratto.gruppo == null && C.metaContratto(z) === m.dove.perugia, 'difesa: la meta è la città');
+    accanto(z, 'perugia'); let r = C.muovi(z, m.dove.perugia);
+    ok(r.battaglia && z.citta === 'perugia' && z.inBattaglia.motivo.tipo === 'contratto' && z.inBattaglia.banda === W.contratti.difesa.bande[0] && r.righe.some((x) => x.includes('sotto le mura')), 'difesa: appena entrati, la battaglia sotto le mura');
+    let f0 = z.fiorini; r = batti(z, true); ok(r.premio === 100 && !z.contratto && z.fiorini === f0 + r.fiorini + 100, 'difesa vinta e pagata');
+    z = nuovaZ(62); offerta(z, 'difesa', 'perugia'); accanto(z, 'perugia'); C.muovi(z, m.dove.perugia); r = batti(z, false);
+    ok(!z.contratto && C.malvisti(z, 'perugia') && r.righe.some((x) => x.includes('saccheggiata')), 'difesa persa: la città vi tiene il muso');
+    z = nuovaZ(63); offerta(z, 'difesa', 'perugia'); z.contratto.scadenza = z.giorno; z.citta = 'panicale'; C.giornata(z, 'riposa'); ok(!z.contratto && C.malvisti(z, 'perugia'), 'difesa scaduta: la città vi tiene il muso');
+    // taglia: un bandito col suo nome, piu' forte, che non sta mai fermo; addosso, a volte, un pezzo raro
+    z = nuovaZ(64); ok(offerta(z, 'taglia', 'perugia'), 'taglia presa'); const tg = C.gruppo(z, z.contratto.gruppo), capo = W.contratti.taglia.capi[0];
+    ok(tg && tg.vaga && tg.capo === capo && C.nomeGruppo(tg).includes(capo) && C.visibili(z).includes(tg) && C.testoContratto(z.contratto).titolo === `Taglia su ${capo}`, 'taglia: il bandito ha un nome e si vede sulla mappa');
+    C.esci(z); z.cella = m.dove.orvieto; const tane = new Set([tg.tana]); for (let i = 0; i < 60; i++) { C.passaTurno(z); z.evento = null; z.incontro = null; z.inBattaglia = null; tane.add(tg.tana); }
+    ok(tane.size >= 2 && C.gruppo(z, tg.id), 'taglia: il bandito cambia covo');
+    { const tc = C.offerte; const zo = nuovaZ(65); zo.offerte = null; zo.giorno = 2; let trovata = null; for (let g = 2; g < 200 && !trovata; g += W.offerte_ogni) { zo.giorno = g; zo.offerte = null; C.giornata(zo, 'riposa'); zo.evento = null; zo.inBattaglia = null; zo.incontro = null; trovata = C.offerte(zo).find((k) => k.tipo === 'taglia'); }
+      ok(trovata && trovata.capo && trovata.forza === C.forzaNemici(zo, 'taglia') + W.contratti.taglia.forza_extra, 'taglia: nelle offerte, con un nome e più forte del solito'); }
+    z = nuovaZ(66); offerta(z, 'taglia', 'perugia'); const tg2 = C.gruppo(z, z.contratto.gruppo); C.esci(z); z.cella = M.vicini(m, tg2.cella).find((c) => m.passo[c] < Infinity && !C.gruppo(z, c) && !m.citta.has(c)); C.muovi(z, tg2.cella);
+    const it = C.incontroOra(z); ok(it && it.testo.includes(capo) && C.rispondi(z, 'combatti').battaglia && C.nemici(z)[0].nome === capo, 'taglia: in battaglia il capo ha il suo nome');
+    const pr = W.contratti.taglia.pezzo_raro; W.contratti.taglia.pezzo_raro = 100; f0 = z.fiorini; r = batti(z, true); W.contratti.taglia.pezzo_raro = pr;
+    ok(r.premio === 100 && !z.contratto && r.bottino.some((p) => p.tipo === 'arma' && C.gradoPezzo('arma', p.id) === 3) && C.bottinoOra(z), 'taglia riscossa, con il pezzo raro del bandito');
+    // la lettera: si consegna entrando; un agguato vinto non basta a perderla, uno perso si'
+    z = nuovaZ(67); offerta(z, 'messaggio', 'perugia'); f0 = z.fiorini; viaggia(z, 'perugia'); ok(z.citta === 'perugia' && !z.contratto && z.fiorini > f0 + 100 - 10 * C.pagaTotale(z), 'lettera consegnata e pagata');
+    const ag = W.contratti.messaggio.agguato; W.contratti.messaggio.agguato = 100; z = nuovaZ(68); offerta(z, 'messaggio', 'foligno'); C.esci(z); C.muovi(z, m.dove.foligno); for (let i = 0; i < 3 && !z.inBattaglia; i++) C.passaTurno(z);
+    ok(z.inBattaglia?.motivo.tipo === 'scorta' && C.movimento(z) === W.movimento, 'lettera: agguato per strada, senza rallentare'); r = batti(z, false); W.contratti.messaggio.agguato = ag; ok(!z.contratto && r.righe.some((x) => x.includes('lettera')), 'lettera strappata: contratto perso');
+    // la reliquia: si riprende ai ladri, poi si riporta a casa
+    z = nuovaZ(69); offerta(z, 'reliquia', 'perugia'); const rl = C.gruppo(z, z.contratto.gruppo); ok(rl && M.distanza(m, rl.cella, m.dove.perugia) <= 10 && C.metaContratto(z) === rl.cella, 'reliquia: i ladri si nascondono vicino alla meta');
+    C.esci(z); z.cella = M.vicini(m, rl.cella).find((c) => m.passo[c] < Infinity && !C.gruppo(z, c) && !m.citta.has(c)); C.muovi(z, rl.cella); C.rispondi(z, 'combatti'); f0 = z.fiorini; r = batti(z, true);
+    ok(z.contratto?.reliquia && r.premio === 0 && C.metaContratto(z) === m.dove.panicale && C.testoContratto(z.contratto).titolo.startsWith('Riportare') && z.fiorini === f0 + r.fiorini, 'reliquia ripresa: ora va riportata');
+    f0 = z.fiorini; viaggia(z, 'panicale'); ok(!z.contratto && z.fiorini > f0 + 100 - 10 * C.pagaTotale(z), 'reliquia riportata e pagata');
+    z = nuovaZ(70); offerta(z, 'reliquia', 'perugia'); const id0 = z.contratto.gruppo; z.gruppi = []; z = C.carica(C.salva(z)); ok(z.contratto.gruppo !== id0 && C.gruppo(z, z.contratto.gruppo), 'reliquia: i ladri si riaccampano nei salvataggi');
+    z.contratto.reliquia = true; z.contratto.gruppo = null; z = C.carica(C.salva(z)); ok(z.contratto.reliquia && z.contratto.gruppo == null, 'reliquia ripresa: resta nel salvataggio');
+    // le serate: alla locanda e attorno al fuoco
+    W.probabilita.riposo = 100; W.probabilita.locanda = 100; z = nuovaZ(71); C.giornata(z, 'riposa'); ok(z.evento && DATI.eventi[z.evento.id].dove.includes('riposo'), 'evento attorno al fuoco');
+    z = nuovaZ(72); C.giornata(z, 'locanda'); ok(z.evento && DATI.eventi[z.evento.id].dove.includes('locanda'), 'evento alla locanda'); W.probabilita.riposo = 0; W.probabilita.locanda = 0;
+    // gli effetti nuovi, con un evento di prova: fama, esperienza a uno, un pezzo, ferite curate, un seguito qualche giorno dopo
+    DATI.eventi.prova = { dove: [], peso: 0, testo: 'x', scelte: [{ testo: 'a', esiti: [{ peso: 1, testo: '{uomo}', fama: 2, esperienza_uomo: 5, pezzo: { tipo: 'arma', id: 'spada_cavaliere' }, ferita_tutti: -500, poi: ['usuraio_torna', 2] }] }, { testo: 'b', esiti: [{ peso: 1, testo: 'y', fama: -50 }] }] };
+    z = nuovaZ(73); z.citta = 'panicale'; z.uomini[1].ferita = 10; z.bagagli = []; z.fama = 5; z.evento = { id: 'prova' }; r = C.scegliEvento(z, 0);
+    ok(z.fama === 7 && z.bagagli.some((p) => p.id === 'spada_cavaliere') && z.uomini.every((u) => u.ferita === 0) && z.seguiti.length === 1 && z.seguiti[0].giorno === z.giorno + 2 && r.righe.some((x) => x.includes('Fama +2')), 'eventi: fama, pezzo, cure e seguito');
+    z.evento = { id: 'prova' }; C.scegliEvento(z, 1); ok(z.fama === 0, 'eventi: la fama non scende sotto zero');
+    const vz = C.carica(C.salva(z)); ok(vz.seguiti.length === 1, 'il seguito resta nel salvataggio');
+    C.giornata(z, 'riposa'); ok(!z.evento, 'il seguito aspetta il suo giorno'); C.giornata(z, 'riposa'); ok(z.evento?.id === 'usuraio_torna' && !z.seguiti.length, 'il seguito arriva nel suo giorno');
+    z.evento = null; z.seguiti = [{ id: 'non_esiste', giorno: 1 }, { id: 'usuraio_torna', giorno: 'x' }]; ok(C.carica(C.salva(z)).seguiti.length === 0, 'seguiti rovinati: si lasciano cadere');
+    const vec = JSON.parse(C.salva(z)); delete vec.seguiti; ok(Array.isArray(C.carica(JSON.stringify(vec)).seguiti), 'salvataggi vecchi: nessun seguito');
+    delete DATI.eventi.prova;
+    // la catena dell'usuraio: preso il prestito, sei giorni dopo tornano
+    z = nuovaZ(74); z.citta = 'panicale'; z.evento = { id: 'usuraio' }; f0 = z.fiorini; C.scegliEvento(z, 0); ok(z.fiorini === f0 + 60 && z.seguiti[0].id === 'usuraio_torna' && z.seguiti[0].giorno === z.giorno + 6, 'usuraio: il prestito, e il giorno in cui torna');
+    for (let i = 0; i < 6 && !z.evento; i++) { C.giornata(z, 'riposa'); z.inBattaglia = null; z.incontro = null; } ok(z.evento?.id === 'usuraio_torna', 'usuraio: tornano a riscuotere');
+    Object.assign(W.probabilita, P0);
+  }
   // fame e paga
   const t = C.nuova('normale', 'lapo', 5); t.viveri = 0; t.fiorini = 0; const n0 = t.uomini.length; for (let i = 0; i < DATI.compagnia.diserzione; i++) { C.giornata(t, 'riposa'); calma(t); }
   ok(t.uomini.length === n0 - 1 && t.uomini.some((u) => u.id === 'eroe') && t.disertori.length === 1, 'senza cibo e senza paga qualcuno se ne va, non l’eroe');
