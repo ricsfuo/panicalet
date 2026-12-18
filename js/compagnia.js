@@ -122,7 +122,7 @@ export const pronti = (s) => s.uomini.filter((u) => !u.letto);
 export const eroe = (s) => s.uomini.find((u) => u.id === s.eroe) || null;
 /** Chi scende in campo, nei posti della mappa: l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
 export function schieramento(s, mappa) {
-  const p = pronti(s), primi = schierati(s, DATI.mappe[mappa].noi.length);
+  const p = pronti(s), primi = schierati(s, postiIn(mappa));
   const sb = dono(s, 'stendardo'); return p.filter((u) => primi.has(u.id)).map((u) => { const d = perBattaglia(u); d.coraggio += sb; return d; });
 }
 /** Chi scenderebbe in campo con n posti (gli id): l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
@@ -170,7 +170,6 @@ export function salute(sc) { const m = vitaMax(sc); return sc.letto ? `A letto, 
 
 // ---------------------------------------------------------------- il mondo: citta', viaggi, contratti
 export const citta = (id) => DATI.mondo.citta[id];
-const mappe = () => Object.keys(DATI.mappe).filter((k) => k !== 'leggenda');
 const costi = new WeakMap();
 /** Giorni di cammino da dove si e' (o dalla citta' da) fino alla citta' id, per la strada piu' comoda. */
 export function giorniPer(s, id, da = null) {
@@ -606,11 +605,17 @@ export function esci(s) {
   const r = nuovoEsito(); r.righe.push(`Fuori dalle mura di ${citta(s.citta).nome}.`); s.citta = ''; return r;
 }
 /** Il campo di battaglia che somiglia al posto: un fiume vicino, un colle. Altrimenti a caso. */
-function campoPer(s) {
-  const m = M.regione(); if (s.cella == null) return null;
-  if (DATI.mappe.guado && [s.cella, ...M.vicini(m, s.cella)].some((i) => m.fiume[i])) return 'guado';
-  return DATI.mappe.poggio && M.TERRENI[m.terreno[s.cella]] === 'colle' ? 'poggio' : null;
+export function campoPer(s) {
+  const m = M.regione(), F = DATI.campi; if (s.cella == null) return null;
+  const dove = [s.cella, ...M.vicini(m, s.cella)].some((i) => m.fiume[i]) ? 'fiume' : M.TERRENI[m.terreno[s.cella]];
+  // ogni tanto, dove c'e' il fiume o il colle, tornano i campi disegnati a mano
+  const fatto = F.disegnati[dove]; if (fatto && DATI.mappe[fatto] && caso(s, 1, 100) <= F.disegnati.volte) return fatto;
+  return F.per_terreno[dove] || null;
 }
+/** Il campo esiste: una mappa di mappe.json o un tipo di campo procedurale. */
+export const campoValido = (k) => typeof k === 'string' && k !== 'leggenda' && !!(DATI.mappe[k] || DATI.campi.tipi[k]);
+/** Quanti posti ha lo schieramento della compagnia in quel campo. */
+export const postiIn = (k) => DATI.mappe[k]?.noi?.length ?? DATI.campi.schieramento.posti;
 
 // ---------------------------------------------------------------- incontri
 /** Quante probabilita' ci sono di sganciarsi: si scappa meglio se si e' piu' veloci, peggio con dei feriti da portare. */
@@ -793,8 +798,8 @@ export function giornata(s, azione) {
 }
 /** Fissa la prossima battaglia (campo, seme, banda nemica e perche' si combatte), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
 export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
-  if (s.finita || !pronti(s).length || (mappa && !DATI.mappe[mappa]) || !DATI.bande[banda]) return null;
-  s.inBattaglia = { mappa: mappa || scegli(s, mappe()), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo }; return s.inBattaglia;
+  if (s.finita || !pronti(s).length || (mappa && !campoValido(mappa)) || !DATI.bande[banda]) return null;
+  s.inBattaglia = { mappa: mappa || scegli(s, Object.keys(DATI.campi.tipi)), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo }; return s.inBattaglia;
 }
 /** Dopo la battaglia b: ferite, caduti, bottino, contratti, fine della compagnia. Il giorno e' gia' passato. Restituisce il resoconto. */
 export function dopoBattaglia(s, b) {
@@ -927,7 +932,7 @@ export function carica(testo) {
   for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
   for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
   const tr = Object.keys(TRUCCHI).filter((k) => s.trucchi?.[k] === true); delete s.trucchi; if (tr.length) { s.trucchi = Object.fromEntries(tr.map((k) => [k, true])); trucca(s); }
-  if (s.inBattaglia && (!DATI.mappe[s.inBattaglia.mappa] || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
+  if (s.inBattaglia && (!campoValido(s.inBattaglia.mappa) || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
   return s;
 }

@@ -197,6 +197,16 @@ console.log(`${n} controlli, ${no} falliti`);
     let ferme = 0; for (let i = 1; i <= 6; i++) { const b = gioca(new R.Battaglia(R.generaCampo(i, Object.keys(F.tipi)[i % 4]), i)); if (b.vincitore < 0) ferme++; }
     const b = new R.Battaglia(R.generaCampo(3, 'colli'), 3, 'normale', C.schieramento(C.nuova('normale', 'lapo', 3), 'guado'));
     ok(!ferme && b.mappa === 'campo' && b.uomini.length === 10 && b.uomini.every((u) => b.cas(u.cella)), 'campo: ci si combatte fino in fondo, con la compagnia');
+    // nella compagnia: il campo viene dal posto della regione, nel salvataggio va solo il suo tipo (col seme della battaglia)
+    const z = C.nuova('normale', 'lapo', 87), [c0, ci0] = [z.cella, z.citta], m = M.regione(), vicinoFiume = (i) => [i, ...M.vicini(m, i)].some((j) => m.fiume[j]), campi = {};
+    for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
+    const fi = m.terreno.findIndex((x, j) => vicinoFiume(j) && M.TERRENI[x] !== 'lago'); z.cella = fi; campi.fiume = new Set(); for (let n = 0; n < 60; n++) campi.fiume.add(C.campoPer(z));
+    z.cella = c0; z.citta = ci0;
+    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && campi.colle.has('colli') && campi.colle.has('poggio') && campi.fiume.has('palude') && campi.fiume.has('guado'), 'campo: dal posto della regione, e ogni tanto il guado o il poggio');
+    const p = C.preparaBattaglia(z, 'selva', 'predoni'), b1 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z)), b2 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z));
+    ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
+    ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');
+    z.inBattaglia = null; ok(Object.keys(DATI.campi.tipi).includes(C.preparaBattaglia(z, null, 'predoni').mappa), 'campo: senza posto, un tipo a caso');
   }
   { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
     const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;

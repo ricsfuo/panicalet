@@ -114,7 +114,8 @@ export class Battaglia {
   /** mappa: il nome di una di mappe.json, oppure un campo fatto da generaCampo.
    *  noi e loro: schede (con id) messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
   constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null, loro = null) {
-    const m = typeof mappa === 'string' ? DATI.mappe[mappa] : mappa;
+    // un tipo di campo procedurale (selva, colli...) si fa dal seme: un altro numero, cosi' il campo non dipende dai dadi della battaglia
+    const m = typeof mappa !== 'string' ? mappa : DATI.mappe[mappa] || generaCampo((seme ^ 0x2545f491) >>> 0, mappa);
     this.mappa = typeof mappa === 'string' ? mappa : 'campo'; this.righe = m.righe; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
     // le stesse caselle in una griglia per colonne: cas() le trova senza comporre la chiave "x,y"
     this.griglia = [];

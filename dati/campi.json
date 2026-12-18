@@ -4,6 +4,8 @@
   "macchia": [3, 7],
   "altura": [6, 12],
   "difficile_max": 40,
+  "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "palude" },
+  "disegnati": { "fiume": "guado", "colle": "poggio", "volte": 20 },
   "schieramento": { "noi": [1, 4], "loro": [10, 13], "posti": 5 },
   "uomini": {
     "noi": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
