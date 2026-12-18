@@ -2,7 +2,11 @@
 export let DATI = {};
 export function imposta(d) { DATI = d; }
 /** Il disegno di un pezzo: i gradi migliori e i leggendari usano quello del pezzo da cui vengono (base). */
-export function figura(tipo, id) { const v = tipo === 'arma' ? DATI.armi : DATI.protezioni?.[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]; return v?.[id]?.base || id; }
+const GRUPPI = { corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' };
+/** I dati di un pezzo (arma, pozione, corpo, elmo, scudo), o null. */
+export function datiPezzo(tipo, id) { if (!id) return null; const v = tipo === 'arma' ? DATI.armi : tipo === 'pozione' ? DATI.pozioni : DATI.protezioni?.[GRUPPI[tipo]]; return v?.[id] || null; }
+/** Il disegno (e la famiglia, per le armi) di un pezzo: quello da cui viene, se ha una base. */
+export function figura(tipo, id) { return datiPezzo(tipo, id)?.base || id; }
 
 // ---------------------------------------------------------------- esagoni (colonne dispari abbassate)
 const PARI = [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [0, 1]];
@@ -79,7 +83,9 @@ export class Battaglia {
   constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null, loro = null) {
     const m = DATI.mappe[mappa];
     this.mappa = mappa; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
-    m.righe.forEach((r, y) => [...r].forEach((t, x) => this.caselle.set(K([x, y]), { tipo: TIPO[t] || 'erba', alt: t === '^' || t === 'B' ? 1 : 0 })));
+    // le stesse caselle in una griglia per colonne: cas() le trova senza comporre la chiave "x,y"
+    this.griglia = [];
+    m.righe.forEach((r, y) => [...r].forEach((t, x) => { const q = { tipo: TIPO[t] || 'erba', alt: t === '^' || t === 'B' ? 1 : 0 }; this.caselle.set(K([x, y]), q); (this.griglia[x] ??= [])[y] = q; }));
     // chi combatte da vicino prende i primi posti, i tiratori gli ultimi (nelle mappe sono quelli dietro)
     const schiera = (lista, posti, s) => { const v = lista.slice(0, posti.length), tiro = (d) => !!DATI.armi[d.arma].distanza, a = v.filter((d) => !tiro(d)), z = v.filter(tiro);
       return [...a.map((d, i) => [d, posti[i]]), ...z.map((d, i) => [d, posti[posti.length - z.length + i]])].map(([d, p]) => new Uomo(d.id, s, [p[1], p[2]], d)); };
@@ -94,26 +100,32 @@ export class Battaglia {
   ev(t, d) { this.eventi.push({ t, ...d }); return this.eventi[this.eventi.length - 1]; }
   prendi() { const e = this.eventi; this.eventi = []; return e; }
 
-  cas(c) { return this.caselle.get(K(c)); }
+  cas(c) { return this.griglia[c[0]]?.[c[1]]; }
   chi(c) { return this.uomini.find((u) => u.inCampo && uguali(u.cella, c)); }
   libera(c) { const k = this.cas(c); return !!k && k.tipo !== 'masso' && !this.chi(c); }
   vivi(s) { return this.uomini.filter((u) => u.inCampo && u.squadra === s); }
   /** Nemici che dal loro posto minacciano la casella c. */
-  minacce(c, u) { return vicini(c).map((v) => this.chi(v)).filter((n) => n && n.squadra !== u.squadra && !n.stordito && !n.inFuga && n.colpoBase); }
+  minacce(c, u) {
+    const calcola = () => vicini(c).map((v) => this.chi(v)).filter((n) => n && n.squadra !== u.squadra && !n.stordito && !n.inFuga && n.colpoBase);
+    if (!this.memo) return calcola();
+    // mentre l'IA sceglie il campo non cambia: ogni casella si conta una volta
+    const k = K(c) + '|' + u.squadra; let r = this.memo.get(k); if (!r) this.memo.set(k, (r = calcola())); return r;
+  }
   costo(da, a) { return COSTO[this.cas(a).tipo] + (this.cas(a).alt > this.cas(da).alt ? 1 : 0); }
   stanca(da, a) { return STANCA[this.cas(a).tipo] + (this.cas(a).alt > this.cas(da).alt ? 2 : 0); }
 
   /** Map "x,y" -> {pa, fatica, da, c}. Con senzaLimiti ignora punti azione e fatica. */
   raggiungibili(u, senzaLimiti = false) {
-    const e = new Map([[K(u.cella), { pa: 0, fatica: 0, da: null, c: u.cella }]]), coda = [u.cella];
+    // la coda tiene le chiavi, e accanto il loro costo: si prende la prima casella col costo piu' basso
+    const e = new Map([[K(u.cella), { pa: 0, fatica: 0, da: null, c: u.cella }]]), coda = [K(u.cella)], costi = [0];
     while (coda.length) {
-      let i = 0; coda.forEach((c, j) => { if (e.get(K(c)).pa < e.get(K(coda[i])).pa) i = j; });
-      const c = coda.splice(i, 1)[0], q = e.get(K(c));
+      let i = 0; for (let j = 1; j < costi.length; j++) if (costi[j] < costi[i]) i = j;
+      const q = e.get(coda[i]), c = q.c; coda.splice(i, 1); costi.splice(i, 1);
       for (const n of vicini(c)) {
         if (!this.libera(n)) continue;
         const pa = q.pa + this.costo(c, n), fatica = q.fatica + this.stanca(c, n);
         if (!senzaLimiti && (pa > u.pa || u.fatica + fatica > u.faticaMax)) continue;
-        const v = e.get(K(n)); if (!v || pa < v.pa) { e.set(K(n), { pa, fatica, da: c, c: n }); if (!coda.some((x) => uguali(x, n))) coda.push(n); }
+        const kn = K(n), v = e.get(kn); if (!v || pa < v.pa) { e.set(kn, { pa, fatica, da: c, c: n }); const j = coda.indexOf(kn); if (j < 0) { coda.push(kn); costi.push(pa); } else costi[j] = pa; }
       }
     }
     return e;
@@ -308,7 +320,8 @@ export class Battaglia {
 export const IA = {
   /** Esegue una sola azione per l'uomo attivo. Falso quando il turno e' finito. */
   agisci(b) { const u = b.attivo, m = this.scegli(b, u); return m.fa === 'usa' ? b.usa(u, m.id, m.b) : m.fa === 'muovi' ? b.muovi(u, m.passi) : false; },
-  scegli(b, u) {
+  scegli(b, u) { b.memo = new Map(); try { return this.decidi(b, u); } finally { b.memo = null; } },
+  decidi(b, u) {
     const e = b.raggiungibili(u); let nemici = b.vivi(1 - u.squadra), m = { fa: '', v: 0 };
     const puo = (id) => u.abilita().includes(id) && !u.impedimento(id);
     if (puo('bevi')) { const e = DATI.pozioni[u.pozione].effetto; if ((e.vita && u.vita <= u.vitaMax * 0.45) || (e.fatica && u.fatica >= u.faticaMax * 0.7) || (e.morale && u.morale <= 1)) return { fa: 'usa', id: 'bevi' }; }

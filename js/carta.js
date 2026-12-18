@@ -4,7 +4,7 @@ import * as RG from './regole.js';
 import * as D from './disegno.js';
 import * as C from './compagnia.js';
 import * as M from './mondo.js';
-import { $, html, segno, ritrattoDi } from './schermi.js';
+import { $, html, segno, ritrattoDi, segnaQui, avanti, daCapo } from './schermi.js';
 import { camp, salvaCamp, accampamento, bivacco, compagnia } from './accampamento.js';
 
 /** Raggio di una cella, in punti della mappa; dove sta la cella 0. */
@@ -233,7 +233,7 @@ function toccaCarta(sx, sy) {
   const q = sotto(sx, sy); if (!q) return;
   // il secondo tocco conferma anche se cade un poco accanto: col dito le celle sono piccole
   if (ct.scelta != null && ct.via) { const [x, y] = alloSchermo(...pxCella(M.regione(), ct.scelta)); if (q.cella === ct.scelta || (!q.compagnia && Math.hypot(sx - x, sy - y) < 26)) { vai(ct.scelta); return; } }
-  if (q.compagnia && !M.regione().citta.has(camp.cella)) { ct.scelta = null; ct.via = null; mostraAnteprima(); bivacco(); return; }
+  if (q.compagnia && !M.regione().citta.has(camp.cella)) { ct.scelta = null; ct.via = null; mostraAnteprima(); avanti(() => bivacco()); return; }
   const p = C.strada(camp, q.cella); ct.scelta = p ? q.cella : null; ct.via = p; mostraAnteprima(q.cella, p); ct.sporco = true;
 }
 /** Quel che dice l'anteprima: dove, quanti turni, cosa fa il secondo tocco. */
@@ -275,13 +275,19 @@ function avvisa(t) { const a = $('#viaggio .v-avviso'); if (!a || !t) return; a.
 function preparaCarta() {
   if (!ct.tela) {
     ct.tela = $('#carta'); ct.g = ct.tela.getContext('2d'); legaTocchi(); const v = $('#viaggio');
-    v.querySelector('[data-turno]').onclick = passaIlTurno; v.querySelector('[data-menu]').onclick = () => compagnia(); v.querySelector('[data-qui]').onclick = () => centraCarta();
-    v.querySelector('[data-campo]').onclick = () => { if (ct.occupato) return; ct.scelta = null; ct.via = null; mostraAnteprima(); bivacco(); };
+    v.querySelector('[data-turno]').onclick = passaIlTurno; v.querySelector('[data-menu]').onclick = () => avanti(() => compagnia()); v.querySelector('[data-qui]').onclick = () => centraCarta();
+    v.querySelector('[data-campo]').onclick = () => { if (ct.occupato) return; ct.scelta = null; ct.via = null; mostraAnteprima(); avanti(() => bivacco()); };
   }
   if (!ct.fondo) fondoCarta();
 }
+/** Il gesto Indietro sulla mappa: toglie la strada scelta; senza, avvisa che il gesto dopo esce dal gioco. */
+function indietroCarta() {
+  if (ct.scelta != null) { ct.scelta = null; ct.via = null; mostraAnteprima(); ct.sporco = true; return true; }
+  avvisa('Ancora Indietro per uscire dal gioco.'); return false;
+}
 export function carta(avviso = '') {
   if (!camp) { compagnia(); return; }
+  daCapo(indietroCarta); segnaQui(() => carta(), indietroCarta);
   preparaCarta();
   const prima = ct.attiva; ct.attiva = true; ct.tela.hidden = false; $('#viaggio').hidden = false; $('#velo').innerHTML = ''; $('#alto').hidden = $('#basso').hidden = true;
   misuraCarta(); if (!ct.occupato) allinea(); if (!prima) centraCarta();

@@ -342,7 +342,31 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .incontro { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start }
 .figura-evento { aspect-ratio: 1; border: 2px solid var(--bordo); border-radius: 6px; overflow: hidden; background: radial-gradient(#4a5a4e, #232a2e) }
 .figura-evento canvas { width: 100%; height: 100%; display: block }
-/* crea il tuo eroe: sei volti in fila, i mestieri tre per riga (sei in orizzontale) */
-.eroi.volti { grid-template-columns: repeat(6, minmax(0, 1fr)) } .eroi.volti button { min-height: 44px }
-.eroi.tipi { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-@media (orientation: landscape) { .eroi.tipi { grid-template-columns: repeat(6, minmax(0, 1fr)) } }
+/* crea il tuo eroe, a passi: le tappe in alto, poi un passo alla volta, che entra scorrendo dal lato giusto */
+.tappe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+.foglio .tappe button { min-height: 44px; padding: 4px 2px; font-size: 13px; background: transparent; box-shadow: none; border: 0; border-top: 4px solid var(--bordo); border-radius: 0; color: var(--spento) }
+.foglio .tappe button.fatta { border-top-color: var(--filo2); color: var(--testo) }
+.foglio .tappe button.ora { border-top-color: var(--oro); color: var(--oro) }
+.fondazione { display: grid; gap: 12px }
+.passo { display: grid; gap: 12px; align-items: center }
+.giostra { display: grid; grid-template-columns: 52px auto 52px; justify-content: center; align-items: center; gap: 6px }
+.foglio .giostra > button { min-height: 64px; padding: 0; font: 600 34px/1 Titoli, Georgia, serif }
+.vetrina { display: grid; justify-items: center; gap: 3px; touch-action: pan-y; user-select: none }
+.vetrina i { width: 176px; aspect-ratio: 1; border: 2px solid var(--bordo); border-radius: 6px; overflow: hidden; background: radial-gradient(#3d6f8a, #22485c) }
+.vetrina.sola i { width: 132px }
+.vetrina canvas { width: 100%; height: 100%; display: block }
+.vetrina b { font: 600 24px/1.1 Titoli, Georgia, serif; color: var(--oro) }
+.vetrina small { color: var(--spento) }
+.barre { display: grid; gap: 4px; margin: 6px 0 } .barre .riga { font-size: 14px }
+.scelte.naviga { margin-top: 2px; grid-template-columns: 2fr 3fr } .foglio .naviga button.grande { font-size: 21px }
+.da-destra { animation: entra .22s ease-out } .da-sinistra { animation: entra .22s ease-out; --dx: -32px }
+@keyframes entra { from { opacity: 0; transform: translateX(var(--dx, 32px)) } }
+@media (orientation: landscape) {
+  .passo { grid-template-columns: auto minmax(0, 1fr); gap: 20px }
+  .passo:has(> .giostra:last-child) { grid-template-columns: minmax(0, 1fr) auto }
+  .passo.pari { grid-template-columns: 1fr 1fr; align-items: start }
+  .barre { grid-template-columns: 1fr 1fr; column-gap: 16px }
+}
+@media (max-height: 460px) { .vetrina i { width: 124px } .vetrina.sola i { width: 104px } .foglio .giostra > button { min-height: 52px } .vetrina b { font-size: 21px } }
+/* Indietro in testata, e la ✕ che torna subito alla mappa o alla citta' */
+.tasti-indietro { display: flex; gap: 6px } .foglio [data-radice] { width: 46px; padding: 0; font-size: 18px }

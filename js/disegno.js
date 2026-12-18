@@ -1,5 +1,5 @@
 // Tutto quello che finisce sulla tela: terreno, pedine, effetti. Le misure sono in "unita' mondo".
-import { DATI, vicino, figura } from './regole.js';
+import { DATI, vicino, figura, datiPezzo } from './regole.js';
 
 export const R = 38, SCH = 0.64, COL = 57, RIGA = 42.1, ALT = 11, INCH = '#17130f';
 const X0 = -160, Y0 = -300, UW = 330, UH = 340, SP = 1.6; // riquadro delle pedine e sua risoluzione
@@ -64,7 +64,7 @@ function fiasca(g, colore, lato) {
   g.fillStyle = '#8a5a32'; g.beginPath(); g.rect(46, 12, 28, 18); g.fill(); g.stroke(); g.restore();
 }
 /** Il pezzo da solo, centrato in un quadrato di lato punti: ritagliato dal suo strato, o la fiaschetta per le pozioni. Ogni volta una tela nuova, che si puo' mettere dove si vuole. */
-const gradoDi = (tipo, id) => (tipo === 'arma' ? DATI.armi[id] : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]]?.[id])?.grado || 1;
+const gradoDi = (tipo, id) => datiPezzo(tipo, id)?.grado || 1;
 export function pezzo(tipo, id, lato) {
   const k = [tipo, id, lato].join(), copia = (o) => { const c = tela(lato, lato); c.getContext('2d').drawImage(o, 0, 0); return c; };
   if (ritagli.has(k)) return copia(ritagli.get(k));

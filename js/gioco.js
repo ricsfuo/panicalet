@@ -4,7 +4,7 @@ import * as D from './disegno.js';
 import * as C from './compagnia.js';
 const { K, uguali, IA, Battaglia } = RG;
 import * as T from './testi.js';
-import { $, html, ico, segno, SEGNI, ricordo, foglio, mappe, tipografiaPagina } from './schermi.js';
+import { $, html, ico, segno, SEGNI, ricordo, foglio, mappe, tipografiaPagina, segnaQui, daCapo } from './schermi.js';
 import { camp, salvaCamp, caricaSalvato, compagnia, resoconto } from './accampamento.js';
 import { lasciaCarta } from './carta.js';
 /** Se la battaglia in corso e' quella della compagnia (se no e' una battaglia veloce). */
@@ -330,7 +330,7 @@ function infoUomo(u) {
   const stati = [u.stordito && 'Stordito', u.scudoAlto && 'Scudo alto', u.muro && 'Muro di lance', u.daTiro && (u.carica ? 'Balestra carica' : 'Balestra scarica'), u.atteso && 'Attende', u.scudoMax && u.scudo <= 0 && 'Scudo rotto'].filter(Boolean);
   const abil = u.abilita().map((id) => (id === 'bevi' ? { ...RG.DATI.abilita[id], nome: RG.DATI.pozioni[u.pozione].breve } : RG.DATI.abilita[id]));
   const talenti = (d.talenti || []).map(C.talento).filter(Boolean), F = u.fatti;
-  const f = foglio(`<div class="testata uomo"><i class="ritr ${u.squadra ? 'loro' : ''}"></i><div><h2>${html(u.nome)}</h2><p class="spento">${u.squadra ? 'Nemico' : eEroe(u) ? 'Il tuo eroe' : 'Della compagnia'} · livello ${u.livello || 1}</p><p>${segno('morale')} <b style="color:${D.COL_MORALE[v.morale]}">${html(M.nome)}</b></p></div><button data-ok>Indietro</button></div>
+  const f = foglio(`<div class="testata uomo"><i class="ritr ${u.squadra ? 'loro' : ''}"></i><div><h2>${html(u.nome)}</h2><p class="spento">${u.squadra ? 'Nemico' : eEroe(u) ? 'Il tuo eroe' : 'Della compagnia'} · livello ${u.livello || 1}</p><p>${segno('morale')} <b style="color:${D.COL_MORALE[v.morale]}">${html(M.nome)}</b></p></div><button data-ok data-indietro>Indietro</button></div>
     <div class="colonne"><div class="bollettino">${riga('vita', `${Math.max(0, v.vita)}/${u.vitaMax}`)}${riga('corpo', `${Math.max(0, v.corpo)}/${u.corpoMax}`)}${riga('testa', `${Math.max(0, v.testa)}/${u.testaMax}`)}${riga('fatica', `${u.fatica}/${u.faticaMax}`)}</div>
     <div class="bollettino">${riga('mischia', base(u.mischiaOra, u.mischia))}${riga('tiro', base(u.tiroOra, u.tiro))}${riga('difesa', base(u.difesaTotale, u.difesa))}${riga('iniziativa', base(Math.round(u.prontezza), u.iniziativa))}${riga('coraggio', base(Math.round(u.coraggio * u.effetto), u.coraggio))}</div></div>
     ${u.d.dote ? `<p class="bene">${html(u.d.dote)}</p>` : ''}
@@ -369,7 +369,7 @@ export const schede = (ora) => `<div class="schede" role="tablist">${[['comp', '
 export const legaSchede = (f) => { f.querySelector('[data-t=comp]').onclick = () => compagnia(); f.querySelector('[data-t=campo]').onclick = inizio; f.querySelector('[data-t=imp]').onclick = () => impostazioni(); };
 const battagliaVeloce = () => { campagna = false; nuova(); };
 function inizio() {
-  ricordo.scrivi('scheda', 'campo');
+  ricordo.scrivi('scheda', 'campo'); segnaQui(inizio, () => false);
   const f = foglio(`<div class="testata"><h2>Compagnia di ventura</h2>${schede('campo')}</div><div class="scelte mappe">${mappe().map((k) => `<button data-m="${k}"><canvas></canvas><span>${html(RG.DATI.mappe[k].nome)}</span></button>`).join('')}</div><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via>Alle armi</button><button data-regole>Come si gioca</button></div>`);
   const segna = () => { f.querySelectorAll('[data-m]').forEach((x) => { x.className = x.dataset.m === mappa ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.m === mappa); }); f.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === difficolta ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === difficolta); }); };
   f.querySelectorAll('[data-m]').forEach((x) => { D.miniatura(new Battaglia(x.dataset.m, 1), x.firstChild); x.onclick = () => { mappa = x.dataset.m; ricordo.scrivi('mappa', mappa); segna(); }; });
@@ -382,11 +382,12 @@ function inizio() {
 /** Chi comanda e quanto corrono le animazioni. Con "poi" si apre dalla pausa, senza si apre dall'inizio. */
 function impostazioni(poi) {
   const ids = RG.DATI.mappe[mappa].noi.map((x) => x[0]); if (!ids.includes(eroe)) eroe = ids[0];
+  if (!poi) segnaQui(() => impostazioni(), () => false);
   const f = foglio(`${poi ? '<h2>Impostazioni</h2>' : `<div class="testata"><h2>Compagnia di ventura</h2>${schede('imp')}</div>`}
     <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div>
     <div data-eroi><h3>Il tuo eroe</h3><p class="spento" data-detto></p><div class="scelte eroi">${ids.map((id) => `<button data-e="${id}"><i></i><span>${html(RG.DATI.unita[id].nome.split(' ')[0])}</span><small>${html(RG.DATI.armi[RG.DATI.unita[id].arma].nome.split(' ')[0])}</small></button>`).join('')}</div></div>
     <div class="coda"><h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
-    <button class="oro grande" data-ok>${poi ? 'Fatto' : 'Alle armi'}</button></div>`);
+    <button class="oro grande" data-ok ${poi ? 'data-indietro' : ''}>${poi ? 'Fatto' : 'Alle armi'}</button></div>`);
   const segna = () => {
     const s = (q, si) => f.querySelectorAll(q).forEach((x) => { x.className = si(x) ? 'scelta' : ''; x.setAttribute('aria-pressed', si(x)); });
     s('[data-c]', (x) => (x.dataset.c === 'eroe') === solo);
@@ -408,16 +409,16 @@ function riprendi() { chiudi(); titolo(); pannelli(); if (!occupato && b.vincito
 /** L'eroe e' fuori gioco ma la battaglia continua: si guarda o si prende il comando degli altri. */
 function cadutoEroe(u) {
   if (!eEroe(u) || b.vincitore >= 0 || !b.vivi(0).length) return; inMenu = true;
-  const n = u.nome.split(' ')[0], f = foglio(`<h2>${html(n)} ${u.vivo ? 'è scappato' : 'è caduto'}</h2><p>La compagnia combatte ancora, con ${b.vivi(0).length === 1 ? 'un uomo' : b.vivi(0).length + ' uomini'}.</p><button class="oro grande" data-p>Prendi il comando</button><button data-g>Guarda come va a finire</button>`, true);
+  const n = u.nome.split(' ')[0], f = foglio(`<h2>${html(n)} ${u.vivo ? 'è scappato' : 'è caduto'}</h2><p>La compagnia combatte ancora, con ${b.vivi(0).length === 1 ? 'un uomo' : b.vivi(0).length + ' uomini'}.</p><button class="oro grande" data-p>Prendi il comando</button><button data-g data-indietro>Guarda come va a finire</button>`, true);
   f.querySelector('[data-p]').onclick = () => { solo = false; chiudi(); }; f.querySelector('[data-g]').onclick = chiudi;
 }
 function regole(poi) {
-  foglio(`<h2>Come si gioca</h2><ul><li><b>Un tocco mostra, il secondo conferma.</b> Vale per muoversi, colpire e usare le azioni senza bersaglio.</li><li>Ogni uomo ha <b>9 punti azione</b> per turno. Prato 2, fango e bosco 3, salire costa 1 in più.</li><li>Ogni gesto affatica e se ne recupera solo una parte. Chi è stanco agisce dopo.</li><li><b>Chi lascia il fianco di un nemico rischia un colpo libero.</b> Se va a segno, il movimento si ferma.</li><li>L’armatura assorbe i colpi finché regge. La mazza la sfonda, la scure spacca gli scudi.</li><li><b>Il morale conta.</b> Ferite gravi e compagni morti lo abbassano, i nemici uccisi lo alzano. Chi lo perde del tutto scappa: il capo può fermarlo con Incita.</li><li>Dall’alto si colpisce meglio. Più compagni attorno a un nemico, più è facile prenderlo.</li><li>Trascina per spostare la vista, due dita per ingrandire. Da PC: rotella, tasti 1-9, A per attendere, spazio per finire il turno.</li></ul><button class="oro grande" data-ok>Ho capito</button>`).querySelector('[data-ok]').onclick = poi;
+  foglio(`<h2>Come si gioca</h2><ul><li><b>Un tocco mostra, il secondo conferma.</b> Vale per muoversi, colpire e usare le azioni senza bersaglio.</li><li>Ogni uomo ha <b>9 punti azione</b> per turno. Prato 2, fango e bosco 3, salire costa 1 in più.</li><li>Ogni gesto affatica e se ne recupera solo una parte. Chi è stanco agisce dopo.</li><li><b>Chi lascia il fianco di un nemico rischia un colpo libero.</b> Se va a segno, il movimento si ferma.</li><li>L’armatura assorbe i colpi finché regge. La mazza la sfonda, la scure spacca gli scudi.</li><li><b>Il morale conta.</b> Ferite gravi e compagni morti lo abbassano, i nemici uccisi lo alzano. Chi lo perde del tutto scappa: il capo può fermarlo con Incita.</li><li>Dall’alto si colpisce meglio. Più compagni attorno a un nemico, più è facile prenderlo.</li><li>Trascina per spostare la vista, due dita per ingrandire. Da PC: rotella, tasti 1-9, A per attendere, spazio per finire il turno.</li></ul><button class="oro grande" data-ok data-indietro>Ho capito</button>`).querySelector('[data-ok]').onclick = poi;
 }
 function menu() {
   if (!b || b.vincitore >= 0) return;
   inMenu = true;
-  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>${campagna ? 'Ritirati dal campo' : 'Abbandona e ricomincia'}</button>`, true);
+  const f = foglio(`<h2>Pausa</h2><button class="oro grande" data-ok data-indietro>Torna in battaglia</button><button data-i>Impostazioni</button><button data-s hidden>Schermo intero</button><button data-r>Come si gioca</button><button data-n>${campagna ? 'Ritirati dal campo' : 'Abbandona e ricomincia'}</button>`, true);
   const s = f.querySelector('[data-s]');
   f.querySelector('[data-i]').onclick = () => impostazioni(menu);
   if (document.fullscreenEnabled) { s.hidden = false; s.onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } } catch { /* il browser puo' rifiutare */ } riprendi(); }; }
@@ -439,8 +440,14 @@ function fine(v) {
   f.querySelector('[data-r]').onclick = battagliaVeloce; f.querySelector('[data-c]').onclick = inizio;
 }
 /** Con campagna vera, la battaglia preparata nella compagnia (camp.inBattaglia); se no quella scelta nella scheda Battaglia. */
+/** Il gesto Indietro in battaglia, senza fogli aperti: toglie l'anteprima, se no apre la pausa. */
+function indietroBattaglia() {
+  if (!b || b.vincitore >= 0) return true;
+  if (ante) { togli(); guardato = null; pannelli(); } else menu();
+  return true;
+}
 async function nuova() {
-  partita++;
+  partita++; daCapo(indietroBattaglia);
   solo = ricordo.leggi('comando', solo ? 'eroe' : 'tutti') === 'eroe';
   const questa = partita;
   chiudi();

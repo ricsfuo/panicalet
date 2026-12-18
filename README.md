@@ -8,7 +8,7 @@
 Serve un piccolo server locale, perché il browser non carica i file di dati da una cartella.
 
 ```sh
-npx serve .            # oppure: python -m http.server 8000
+npx serve .            # oppure: python -m http.server 8000, oppure un server qualunque con Node
 ```
 
 ## Dove sta cosa
@@ -17,7 +17,7 @@ npx serve .            # oppure: python -m http.server 8000
 |---|---|
 | `dati/` | **I numeri del gioco**: armi, abilità, protezioni, uomini, mappe, difficoltà, morale |
 | `dati/morale.json` | Livelli del morale e quanto pesa ogni evento |
-| `dati/compagnia.json` | La compagnia tra le battaglie: fondatori, fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega, bottino di pezzi) |
+| `dati/compagnia.json` | La compagnia tra le battaglie: fondatori (con il posto dell'eroe), l'eroe da creare (volti, nomi, mestieri con valori e pezzi), fiorini, bottino, guarigione, ferite permanenti, fama (e quanto fa crescere i nemici), equipaggiamento (rivendita, bagagli, bottega e gradi per fama, bottino di pezzi, razioni e leggendari, pezzi migliori dei nemici forti) |
 | `dati/pozioni.json` | Le pozioni del mercato: nome, colore della fiaschetta, prezzo, effetto (vita, fatica, morale). Una a testa, si beve in battaglia |
 | `dati/reclute.json` | Gli uomini da ingaggiare in città: limite della compagnia, mestieri con valori, armi e protezioni, costo e paga, nomi e volti |
 | `dati/arti.json` | Le arti (spada, scudo, atletica…): come crescono con l'uso, il bonus e i talenti a ogni soglia |
@@ -25,17 +25,19 @@ npx serve .            # oppure: python -m http.server 8000
 | `dati/migliorie.json` | Le migliorie della compagnia: tre gradi ciascuna, prezzo e fama che chiedono, quanto danno |
 | `dati/regione.json` | La mappa della regione: celle per unità, costo dei terreni, laghi, monti, colli, fiumi coi guadi, strade tra le città |
 | `dati/bande.json` | Le bande nemiche (e le guardie delle carovane, i villici): chi ne fa parte e quanto sono forti |
-| `dati/eventi.json` | Gli incontri a scelta multipla, per strada e a caccia, con i loro esiti |
+| `dati/eventi.json` | Gli incontri a scelta multipla, per strada e a caccia, con i loro esiti. Alcuni sono legati a una città (`vicino`): capitano una volta, la prima volta che ci si passa accanto; possono avere un ritratto (`figura`), un seguito (`evento`) e qualcuno che si unisce gratis (`recluta`) |
+| `dati/unita.json` | Gli uomini: fondatori, nemici e chi si incontra per strada (Phil il Satori: `aura`, `senza_elmo`, `dote`) |
+| `dati/armi.json`, `dati/protezioni.json` | Armi e protezioni: danni, armatura, peso, prezzo, `grado` (1-3, 4 i leggendari) e il disegno da cui vengono (`base`) |
 | `dati/difficolta.json` | Forza dei nemici e cosa succede a chi cade (morte, ferite permanenti, fine se muore l'eroe) |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
 | `js/compagnia.js` | La compagnia tra le battaglie: giornate, migliorie, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco |
 | `js/mondo.js` | La mappa della regione costruita dai dati: celle esagonali, terreno, fiumi, strade, covi, percorsi. Senza pagina |
-| `js/accampamento.js` | La compagnia tra le battaglie: città, foglio Compagnia (oggi e migliorie), incontri, mercato, inventario, reclute, scheda dell'uomo |
+| `js/accampamento.js` | La compagnia tra le battaglie: fondare la compagnia e creare l'eroe, città, foglio Compagnia (oggi e migliorie), incontri col ritratto, bottino dopo la vittoria, mercato, inventario (col bordo della rarità), reclute, scheda dell'uomo |
 | `js/carta.js` | La mappa della regione sullo schermo: disegno, anteprima del cammino, turni, gruppi che si muovono |
 | `js/testi.js` | La tipografia dei testi: apostrofi curvi e trattini lunghi tra i numeri |
-| `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti |
+| `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti, e dove si torna con Indietro (anche col gesto del telefono o con Esc): una schermata aperta con `avanti()` va in pila, quelle da cui si riparte (mappa, città, battaglia) la svuotano con `daCapo()`, e il tasto che chiude si segna con `data-indietro` |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
 | `test/regole.mjs` | Controlli automatici e simulazioni |
 
@@ -45,6 +47,7 @@ npx serve .            # oppure: python -m http.server 8000
 - **Apostrofi e trattini:** scrivili come vengono (`d'acqua`, `32-42`): ogni testo che va sullo schermo passa da `tipografia` in `js/testi.js`, che li fa curvi e lunghi.
 - **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
 - **Gradi e leggendari:** ogni famiglia d'armi e ogni classe di protezione (leggera, media, pesante; scudi piccolo, medio, grande) ha tre gradi (`grado` 1-3) e un pezzo leggendario (`grado` 4). I pezzi nuovi usano il disegno del pezzo indicato in `base`. In bottega i gradi arrivano con la fama (`gradi_fama` in `dati/compagnia.json`), i leggendari solo dal bottino (`leggendario`); i nemici forti portano pezzi migliori (`gradi_nemici`).
+- **Un mestiere per l'eroe:** aggiungilo in `eroe.tipi` di `dati/compagnia.json`, con valori e pezzi. Un volto in più va in `eroe.volti` (deve esserci un uomo con quel volto).
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
 - **Una mappa nuova:** in `dati/mappe.json` ogni lettera è una casella: `.` prato, `f` fango, `b` bosco, `r` masso, `^` altura, `B` altura con bosco. Comparirà da sola nella schermata iniziale.
 
