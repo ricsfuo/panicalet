@@ -15,7 +15,16 @@ export const ricordo = { leggi(k, v) { try { return localStorage.getItem('cdv-' 
 export function foglio(t, stretto = false) {
   const v = $('#velo');
   v.innerHTML = `<section class="foglio riquadro ${stretto ? 'stretto' : ''}">${t}</section>`;
-  return v.firstChild;
+  capilettera(v.firstChild); return v.firstChild;
+}
+/** Il capolettera: la prima lettera di ogni titolo del foglio in un riquadro miniato. E' un elemento vero, non ::first-letter,
+ *  cosi' la riga gli fa posto e il riquadro non copre i testi sopra e sotto. */
+function capilettera(f) {
+  for (const h of f.querySelectorAll('h2')) {
+    const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim());
+    const i = n ? n.data.search(/\S/) : -1; if (i < 0 || !/[\p{L}\p{N}]/u.test(n.data[i])) continue;
+    const l = n.splitText(i); l.splitText(1); const s = document.createElement('span'); s.className = 'capolettera'; l.replaceWith(s); s.append(l);
+  }
 }
 export const mappe = () => Object.keys(RG.DATI.mappe).filter((k) => k !== 'leggenda');
 /** Quanti dei nostri scendono in campo: i posti della mappa piu' piccola. */

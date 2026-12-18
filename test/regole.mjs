@@ -172,6 +172,17 @@ console.log(`${n} controlli, ${no} falliti`);
   W.probabilita.agguato_scorta = 100; s.contratto = { ...o, tipo: 'scorta', meta: 'foligno', scadenza: s.giorno + 10, premio: 150 }; s.gruppi = []; C.esci(s); C.muovi(s, M.regione().dove.foligno); let ra = null; for (let i = 0; i < 3 && !s.inBattaglia; i++) ra = C.passaTurno(s);
   ok(ra.battaglia && s.inBattaglia.motivo.tipo === 'scorta' && C.movimento(s) === W.movimento - W.scorta_lenta, 'agguato alla scorta, che va piu’ piano'); const bs = new R.Battaglia('guado', 1, 'normale', C.schieramento(s, 'guado'), C.nemici(s)); bs.vincitore = 1; C.dopoBattaglia(s, bs); ok(!s.contratto, 'scorta perduta'); W.probabilita.agguato_scorta = ag; W.probabilita.cammino = cm;
   s.contratto = { ...o, scadenza: s.giorno }; calma(s); C.giornata(s, 'riposa'); calma(s); ok(!s.contratto, 'il contratto scade');
+  { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
+    const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;
+    for (let g = 1; g < 300; g += W.offerte_ogni) { z.giorno = g; z.offerte = null; z.contratto = g % 2 ? { tipo: 'briganti', da: 'panicale', meta: 'perugia', banda: 'predoni', forza: 0, premio: 10, scadenza: 999 } : null; C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; z.incontro = null; z.seguiti = [];
+      const l = C.offerte(z); if (new Set(l.map((k) => k.tipo)).size < l.length) doppie++; if (z.contratto && l.some((k) => k.meta === z.contratto.meta)) stessa++; }
+    ok(!doppie && !stessa, 'offerte: niente doppioni, niente verso la meta del contratto');
+    // in fila l'eroe e' sempre il primo; in campo vanno l'eroe e chi e' in piedi, chi e' in riserva per ultimo
+    const y = C.nuova('normale', { tipo: 'soldato', volto: 'orso', nome: 'Primo' }, 82); y.uomini.push(y.uomini.shift()); y.uomini.push(y.uomini.splice(1, 1)[0]);
+    ok(C.inFila(y)[0].id === y.eroe && C.inFila(y).length === y.uomini.length, 'l’eroe è sempre il primo della fila');
+    const [a1, a2] = y.uomini.filter((u) => u.id !== y.eroe); a1.riserva = true; a2.letto = 2; const sq = C.schierati(y, 3);
+    ok(sq.size === 3 && sq.has(y.eroe) && !sq.has(a1.id) && !sq.has(a2.id) && C.schieramento(y, 'guado').every((d) => C.schierati(y, DATI.mappe.guado.noi.length).has(d.id)), 'schierati: l’eroe, chi è in piedi, la riserva per ultima');
+  }
   { // le missioni nuove: difesa, taglia, lettera, reliquia
     const m = M.regione(), P0 = { ...W.probabilita }; Object.assign(W.probabilita, { cammino: 0, agguato_scorta: 0, riposo: 0, locanda: 0 });
     const nuovaZ = (seme) => { const z = C.nuova('normale', 'lapo', seme); z.fiorini = 500; z.gruppi = []; return z; };
