@@ -6,6 +6,8 @@
     "r": "masso",
     "^": "altura di erba",
     "B": "altura con bosco",
+    "a": "acqua: non ci si entra",
+    "g": "guado: acqua bassa, si passa a fatica",
     "spazio": "niente"
   }
 }

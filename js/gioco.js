@@ -215,7 +215,7 @@ function tocco(sx, sy) {
   if (n && n.squadra) { bersaglio(u, n); return; }
   if (n) { togli(); guardato = n === u || n === guardato ? null : n; pannelli(); return; }
   const q = c && passi.get(K(c));
-  if (!q || !q.da) { togli(); guardato = null; if (c && b.cas(c).tipo !== 'masso') { nota(`<div>${c && b.raggiungibili(u, true).has(K(c)) ? 'Troppo lontano per questo turno' : 'Non ci si arriva'}</div>`, c); setTimeout(() => { if (!ante) nota(); }, 1300); } pannelli(); return; }
+  if (!q || !q.da) { togli(); guardato = null; if (c && RG.passabile(b.cas(c))) { nota(`<div>${c && b.raggiungibili(u, true).has(K(c)) ? 'Troppo lontano per questo turno' : 'Non ci si arriva'}</div>`, c); setTimeout(() => { if (!ante) nota(); }, 1300); } pannelli(); return; }
   if (ante?.tipo === 'muovi' && uguali(ante.c, c)) { const p = ante.passi; esegui(() => b.muovi(u, p)); return; }
   const p = b.percorso(passi, c), r = b.colpiSubiti(u, p); ante = { tipo: 'muovi', c, passi: p, pa: q.pa }; guardato = null;
   nota(`<div><span>${{ erba: 'Prato', fango: 'Fango', bosco: 'Bosco' }[b.cas(c).tipo]}${b.cas(c).alt ? ', in alto' : ''}</span><strong>${q.pa}<small> PA</small></strong></div>Fatica +${q.fatica}${r ? `<p class="male">Rischi ${r === 1 ? 'un colpo libero' : r + ' colpi liberi'}</p>` : ''}<p class="poi">Tocca ancora per muovere</p>`, c);
@@ -438,7 +438,7 @@ async function nuova() {
   occupato = true;
   passi = new Map();
   lasciaCarta();
-  const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp));
+  const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(C.campoDi(p), p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp));
   if (!b.uomini.some((u) => !u.squadra && u.id === eroe)) solo = false; // l'eroe e' a letto: comanda tutti
   suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
   vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale }]; }));
