@@ -97,6 +97,7 @@ export function disegnaUomo(g, u, v, attivo, eroe) {
 // ---------------------------------------------------------------- terreno
 function caso(seme) { let a = seme | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export function esagono(g, x, y, k = 1) { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(x + R * k * Math.cos((i * Math.PI) / 3), y + R * k * SCH * Math.sin((i * Math.PI) / 3)); g.closePath(); }
+const ACQUA = ['#3f6470', '#3b5e6a', '#43697a'], GUADO = ['#62888a', '#5d8385'];
 const ERBA = ['#6b7a48', '#647344', '#718050', '#5f6f42'], FANGO = ['#7d6a48', '#766343', '#84704d'], BOSCO = ['#4d5d3b', '#485838'], COLLE = ['#8a8f5c', '#848958'];
 const BORDO = 4;
 /** Disegna una volta sola il terreno e prepara la lista di alberi e massi. */
@@ -106,15 +107,20 @@ export function terreno(b, scala) {
   g.scale(scala, scala); g.translate(-ox, -oy); g.lineJoin = 'round'; g.fillStyle = '#39422a'; g.fillRect(ox, oy, w, h);
   const celle = []; for (let y = -BORDO - 2; y < ny + BORDO + 2; y++) for (let x = -BORDO; x < nx + BORDO; x++) celle.push([x, y]);
   celle.sort((p, q) => centro(p)[1] - centro(q)[1] || p[0] - q[0]);
+  // dove il fiume esce dal campo, in cima e in fondo: li' l'acqua continua nell'ombra del bordo
+  const fiumeA = (y) => [...(righe[y] || '')].findIndex((t) => t === 'a' || t === 'g'), su = fiumeA(0), giu = fiumeA(ny - 1);
   for (const p of celle) {
-    const q = b.cas(p), fuori = !q, alt = q ? q.alt : 0, tipo = q ? q.tipo : r() < 0.34 ? 'bosco' : 'erba', [x, y] = centro(p, alt);
+    const q = b.cas(p), fuori = !q, alt = q ? q.alt : 0, [x, y] = centro(p, alt);
+    const tipo = q ? q.tipo : (p[1] < 0 && su >= 0 && p[0] === su) || (p[1] >= ny && giu >= 0 && p[0] === giu) ? 'acqua' : r() < 0.34 ? 'bosco' : 'erba';
     if (alt) {
       g.fillStyle = '#57492f'; g.strokeStyle = '#2c2417'; g.lineWidth = 1.2; g.beginPath(); const e = R * SCH * 0.866;
       [[-R, 0], [-R / 2, e], [R / 2, e], [R, 0], [R, ALT], [R / 2, e + ALT], [-R / 2, e + ALT], [-R, ALT]].forEach(([a, d]) => g.lineTo(x + a, y + d)); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = '#3f3420'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { const a = x - 17 + r() * 34; g.beginPath(); g.moveTo(a, y + e + 2); g.lineTo(a + r() * 2 - 1, y + e + 4 + r() * 5); g.stroke(); }
     }
-    esagono(g, x, y); g.fillStyle = tipo === 'fango' ? sc(FANGO) : tipo === 'bosco' ? sc(BOSCO) : alt ? sc(COLLE) : sc(ERBA); g.fill(); g.strokeStyle = '#39422a'; g.lineWidth = 1.1; g.stroke();
-    if (tipo === 'fango') { g.fillStyle = 'rgba(94,77,50,.6)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x - 18 + r() * 36, y - 9 + r() * 18, 3 + r() * 5, 1.4 + r() * 1.6, 0, 0, 7); g.fill(); } }
+    esagono(g, x, y); g.fillStyle = tipo === 'acqua' ? sc(ACQUA) : tipo === 'guado' ? sc(GUADO) : tipo === 'fango' ? sc(FANGO) : tipo === 'bosco' ? sc(BOSCO) : alt ? sc(COLLE) : sc(ERBA); g.fill(); g.strokeStyle = '#39422a'; g.lineWidth = 1.1; g.stroke();
+    if (tipo === 'acqua') { g.strokeStyle = 'rgba(190,220,225,.35)'; g.lineWidth = 1.4; for (let i = 0; i < 3; i++) { const a = x - 16 + r() * 22, d = y - 8 + r() * 16; g.beginPath(); g.moveTo(a, d); g.quadraticCurveTo(a + 5, d - 3, a + 10, d); g.quadraticCurveTo(a + 15, d + 3, a + 20, d); g.stroke(); } }
+    else if (tipo === 'guado') { g.fillStyle = '#8b8a78'; g.strokeStyle = '#3a3a30'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x - 17 + r() * 34, y - 8 + r() * 16, 2.5 + r() * 3, 1.6 + r() * 1.5, 0, 0, 7); g.fill(); g.stroke(); } g.strokeStyle = 'rgba(190,220,225,.3)'; g.beginPath(); g.moveTo(x - 14, y + 2); g.quadraticCurveTo(x, y - 2, x + 14, y + 2); g.stroke(); }
+    else if (tipo === 'fango') { g.fillStyle = 'rgba(94,77,50,.6)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x - 18 + r() * 36, y - 9 + r() * 18, 3 + r() * 5, 1.4 + r() * 1.6, 0, 0, 7); g.fill(); } }
     else if (r() < 0.75) { g.strokeStyle = tipo === 'bosco' ? '#36422a' : '#48552f'; g.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const a = x - 20 + r() * 40, d = y - 9 + r() * 18; g.beginPath(); for (const [m, n] of [[-3, -6], [0, -8], [3, -6]]) { g.moveTo(a, d); g.lineTo(a + m, d + n); } g.stroke(); } }
     if (fuori) { esagono(g, x, y, 1.02); g.fillStyle = 'rgba(14,18,12,.45)'; g.fill(); } // fuori dal campo e' tutto in ombra
     if (tipo === 'bosco') for (const [dx, dy, s] of [[-15, -6, 0.5], [14, -2, 0.58], [-2, 8, 0.5]]) cose.push({ img: `campo/albero_${r() < 0.55 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 3)}`, x: x + dx + r() * 4, y: y + dy, s: s * (0.92 + r() * 0.2), cella: fuori ? null : p, w: 112, h: 128, ax: 56, ay: 116 });

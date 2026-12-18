@@ -4,7 +4,8 @@
   "macchia": [3, 7],
   "altura": [6, 12],
   "difficile_max": 40,
-  "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "palude" },
+  "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "fiume" },
+  "fiume": { "colonne": [6, 8], "margine": [5, 9], "guadi": [1, 2], "fango_sulle_rive": 50 },
   "schieramento": { "noi": [1, 4], "loro": [10, 13], "posti": 5 },
   "uomini": {
     "noi": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
@@ -14,6 +15,7 @@
     "aperto": { "nome": "Scontro in campo aperto", "bosco": [2, 3], "fango": [1, 2], "alture": [0, 1], "bosco_in_cima": 0, "massi": [2, 4] },
     "selva": { "nome": "Scontro nella selva", "bosco": [5, 7], "fango": [0, 1], "alture": [0, 1], "bosco_in_cima": 60, "massi": [1, 3] },
     "colli": { "nome": "Scontro sui colli", "bosco": [1, 3], "fango": [0, 1], "alture": [2, 3], "bosco_in_cima": 30, "massi": [2, 4] },
-    "palude": { "nome": "Scontro nella palude", "bosco": [1, 2], "fango": [4, 6], "alture": [0, 1], "bosco_in_cima": 0, "massi": [0, 2] }
+    "palude": { "nome": "Scontro nella palude", "bosco": [1, 2], "fango": [4, 6], "alture": [0, 1], "bosco_in_cima": 0, "massi": [0, 2] },
+    "fiume": { "nome": "Scontro al guado", "fiume": true, "bosco": [1, 3], "fango": [1, 2], "alture": [0, 1], "bosco_in_cima": 30, "massi": [1, 3] }
   }
 }

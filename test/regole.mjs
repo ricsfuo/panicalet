@@ -187,14 +187,23 @@ console.log(`${n} controlli, ${no} falliti`);
         const tutti = [...c.noi, ...c.loro], k = new Set(tutti.map((u) => u[1] + ',' + u[2]));
         if (c.noi.length !== S.posti || c.loro.length !== S.posti || k.size !== 2 * S.posti || c.noi.some((u) => u[1] < S.noi[0] || u[1] > S.noi[1]) || c.loro.some((u) => u[1] < S.loro[0] || u[1] > S.loro[1]) || tutti.some((u) => at([u[1], u[2]]) !== '.' && at([u[1], u[2]]) !== '^')) posti++;
         if (c.noi[0][1] < c.noi[S.posti - 1][1] || c.loro[0][1] > c.loro[S.posti - 1][1]) posti++; // i primi posti sono quelli davanti
-        const aperte = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at([x, y]) !== 'r') aperte.push(x + ',' + y);
+        const aperte = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at([x, y]) !== 'r' && at([x, y]) !== 'a') aperte.push(x + ',' + y);
         const vis = new Set([aperte[0]]), coda = [aperte[0].split(',').map(Number)];
-        while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q[0] + ',' + q[1]; if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && at(q) !== 'r' && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
+        while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q[0] + ',' + q[1]; if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && at(q) !== 'r' && at(q) !== 'a' && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
         if (vis.size !== aperte.length) chiusi++;
         if (g.join('').replace(/[.^]/g, '').length > (W * H * F.difficile_max) / 100 + F.macchia[1]) troppi++;
       } }
-    ok(!cattivi, 'campo: righe giuste, solo terreni della leggenda'); ok(!posti, 'campo: posti liberi, nelle loro fasce, i primi davanti'); ok(!chiusi, 'campo: i massi non chiudono nessuna casella');
-    ok(!troppi, 'campo: il terreno difficile ha un tetto'); ok(visti.size > 590, 'campo: semi diversi, campi diversi');
+    ok(!cattivi, 'campo: righe giuste, solo terreni della leggenda'); ok(!posti, 'campo: posti liberi, nelle loro fasce, i primi davanti'); ok(!chiusi, 'campo: massi e acqua non chiudono nessuna casella');
+    // il fiume: da cima a fondo, senza buchi (dall'una all'altra riva si passa solo ai guadi), con uno o due guadi
+    let rotti = 0; for (let i = 1; i <= 150; i++) { const c = R.generaCampo(i, 'fiume'), g = c.righe, at = ([x, y]) => g[y][x], nG = g.join('').split('g').length - 1;
+      const vis = new Set(), coda = [[c.noi[0][1], c.noi[0][2]]]; vis.add(coda[0].join());
+      while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q.join(); if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && !'rag'.includes(at(q)) && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
+      if (g.some((r) => !/[ag]/.test(r)) || nG < F.fiume.guadi[0] || nG > F.fiume.guadi[1] || c.loro.some((u) => vis.has(u[1] + ',' + u[2]))) rotti++; }
+    ok(!rotti, 'campo: il fiume taglia il campo da cima a fondo, si passa solo ai guadi');
+    const bf = new R.Battaglia(R.generaCampo(5, 'fiume'), 5), ca = [...bf.caselle].find(([, q]) => q.tipo === 'acqua'), cg = [...bf.caselle].find(([, q]) => q.tipo === 'guado');
+    const [gx, gy] = cg[0].split(',').map(Number), da = R.vicini([gx, gy]).find((v) => bf.cas(v) && R.passabile(bf.cas(v)) && bf.cas(v).alt === 0);
+    ok(!bf.libera(ca[0].split(',').map(Number)) && !R.passabile(ca[1]) && bf.libera([gx, gy]) && (!da || bf.costo(da, [gx, gy]) === 4), 'campo: nell’acqua non si entra, il guado costa 4');
+    ok(!troppi, 'campo: il terreno difficile ha un tetto'); ok(visti.size > 150 * Object.keys(F.tipi).length - 10, 'campo: semi diversi, campi diversi');
     ok(conta.selva.b > 2 * conta.aperto.b && conta.palude.f > 2 * conta.aperto.f && conta.colli['^'] > 2 * conta.aperto['^'], 'campo: selva più boscosa, palude più fangosa, colli più alti');
     let ferme = 0; for (let i = 1; i <= 6; i++) { const b = gioca(new R.Battaglia(R.generaCampo(i, Object.keys(F.tipi)[i % 4]), i)); if (b.vincitore < 0) ferme++; }
     const b = new R.Battaglia(R.generaCampo(3, 'colli'), 3, 'normale', C.schieramento(C.nuova('normale', 'lapo', 3), 'guado'));
@@ -204,7 +213,7 @@ console.log(`${n} controlli, ${no} falliti`);
     for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
     const fi = m.terreno.findIndex((x, j) => vicinoFiume(j) && M.TERRENI[x] !== 'lago'); z.cella = fi; campi.fiume = new Set(); for (let n = 0; n < 60; n++) campi.fiume.add(C.campoPer(z));
     z.cella = c0; z.citta = ci0;
-    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && [...campi.colle].join() === 'colli' && [...campi.fiume].join() === 'palude', 'campo: dal posto della regione');
+    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && [...campi.colle].join() === 'colli' && [...campi.fiume].join() === 'fiume', 'campo: dal posto della regione');
     const p = C.preparaBattaglia(z, 'selva', 'predoni'), b1 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z)), b2 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z));
     ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
     ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');
