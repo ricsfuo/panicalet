@@ -23,6 +23,31 @@ export const posti = () => Math.min(...mappe().map((k) => RG.DATI.mappe[k].noi.l
 export const primo = (n) => (n.split(' ')[0] === 'Il' ? n : n.split(' ')[0]);
 export const ritrattoDi = (sc, lato) => { const u = new RG.Uomo(sc.id, 0, [0, 0], C.perBattaglia(sc)); return D.ritratto(u, u, lato); };
 
+// ---------------------------------------------------------------- dove si torna
+// Ogni schermata dice come ridisegnarsi (segnaQui). Chi ne apre un'altra con avanti() la mette in pila, e Indietro ci riporta.
+// Le schermate da cui si riparte (la mappa, la citta', la battaglia, i resoconti) svuotano la pila con daCapo().
+// Il gesto Indietro del telefono (o Esc) preme il tasto segnato data-indietro: prima quelli sopra (data-indietro="2": lente, anteprime),
+// a pari livello l'ultimo. Se non ce n'e', torna indietro nella pila; in fondo decide la schermata (radice):
+// vero se il gesto e' servito, falso per lasciar uscire dal gioco al gesto dopo.
+const pila = []; let qui = null, radice = () => true;
+export function segnaQui(fn, r = null) { qui = fn; radice = r || (() => true); }
+export function avanti(fn) { if (qui) pila.push(qui); qui = null; fn(); }
+export function indietro(altrimenti) { const f = pila.pop(); if (f) f(); else altrimenti(); }
+export function daCapo(r = null) { pila.length = 0; qui = null; radice = r || (() => true); }
+export const profondita = () => pila.length;
+export function tastoIndietro() {
+  const v = [...document.querySelectorAll('[data-indietro]')].filter((x) => x.getClientRects().length && !x.disabled && !x.closest('[hidden]'));
+  const t = v.reduce((m, x) => (!m || +(x.dataset.indietro || 1) >= +(m.dataset.indietro || 1) ? x : m), null);
+  if (t) { t.click(); return true; }
+  if (pila.length) { pila.pop()(); return true; }
+  return radice();
+}
+// una voce in piu' nella cronologia, che il gesto Indietro consuma: si rimette se il gesto e' servito, e al primo tocco dopo
+const armaIndietro = () => { if (!history.state?.cdv) history.pushState({ cdv: 1 }, ''); };
+addEventListener('pointerdown', armaIndietro, true);
+addEventListener('popstate', () => { if (tastoIndietro()) armaIndietro(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !/^(INPUT|TEXTAREA)$/.test(e.target.nodeName)) tastoIndietro(); });
+
 // ---------------------------------------------------------------- tipografia della pagina
 // Ogni testo che compare passa dalla tipografia (testi.js): apostrofi curvi, trattini tra i numeri. Anche title e aria-label.
 const daSaltare = (n) => /^(SCRIPT|STYLE)$/.test(n.parentNode?.nodeName);
