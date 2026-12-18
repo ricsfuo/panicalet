@@ -5,7 +5,7 @@
   "locanda": 4,
   "locanda_cura": 3,
   "punti_forza": 2,
-  "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 20},
+  "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 20, "riposo": 20, "locanda": 30},
   "turni_al_giorno": 3,
   "momenti": ["Mattina", "Pomeriggio", "Sera"],
   "movimento": 6,
@@ -42,12 +42,37 @@
     "briganti": {
       "titolo": "Ripulire la strada di {meta}",
       "descr": "Una banda si è accampata nei dintorni di {meta} e taglieggia chi passa. Il consiglio di {da} paga chi la scaccia.",
-      "premio": [110, 160], "per_forza": 14, "giorni_extra": 4, "bande": ["predoni", "briganti", "disertori", "masnada"]
+      "premio": [110, 160], "per_forza": 14, "giorni_extra": 4, "bande": ["predoni", "briganti", "disertori", "masnada"], "sul_posto": "covo"
     },
     "scorta": {
       "titolo": "Scortare un mercante a {meta}",
       "descr": "Un mercante di {da} porta panni e spezie a {meta} e non si fida delle strade. Paga all'arrivo, se la merce arriva.",
-      "premio": [60, 90], "per_forza": 8, "per_giorno": 12, "giorni_extra": 2, "bande": ["predoni", "briganti", "disertori"]
+      "premio": [60, 90], "per_forza": 8, "per_giorno": 12, "giorni_extra": 2, "bande": ["predoni", "briganti", "disertori"],
+      "consegna": true, "perso": "Il carro del mercante è perduto, e con lui il contratto."
+    },
+    "difesa": {
+      "titolo": "Difendere {meta}",
+      "descr": "Una banda ha messo gli occhi sui casali attorno a {meta}, dove gli uomini sanno tenere in mano la zappa e poco altro. Il consiglio di {da} paga chi arriva in tempo: si combatterà sotto le mura, appena entrati.",
+      "premio": [120, 170], "per_forza": 14, "per_giorno": 6, "giorni_extra": 2, "bande": ["briganti", "disertori", "masnada"],
+      "arrivo": "battaglia", "perso": "{meta} è stata saccheggiata, e là non vi perdonano di averla lasciata sola."
+    },
+    "taglia": {
+      "titolo": "Taglia su {capo}",
+      "descr": "{capo} e i suoi razziano le strade della regione e non dormono mai due notti nello stesso posto. Il consiglio di {da} ha messo una taglia sulla sua testa; quello che porta addosso è di chi lo butta giù.",
+      "premio": [150, 210], "per_forza": 16, "giorni_extra": 10, "bande": ["taglia"], "sul_posto": "vaga", "forza_extra": 1, "pezzo_raro": 50,
+      "capi": ["Gualtiero il Mozzo", "Ugolino Tre Dita", "Pandolfo il Rosso", "Tano Spaccalegna", "Nerino della Selva", "Buonconte Mangiaferro", "Ceccone lo Sfregiato", "Bindo Malanotte"]
+    },
+    "messaggio": {
+      "titolo": "Portare una lettera a {meta}",
+      "descr": "Una lettera sigillata del consiglio di {da} per quello di {meta}. Va consegnata in fretta, e c'è chi pagherebbe bene per leggerla prima.",
+      "premio": [35, 55], "per_forza": 3, "per_giorno": 14, "giorni_extra": 1, "bande": ["predoni", "disertori"],
+      "consegna": true, "agguato": 15, "perso": "Vi hanno strappato la lettera: il contratto è perduto."
+    },
+    "reliquia": {
+      "titolo": "La reliquia di {da}",
+      "titolo_dopo": "Riportare la reliquia a {da}",
+      "descr": "Dei ladri hanno portato via dal duomo di {da} il reliquiario di un santo e si nascondono dalle parti di {meta}. Riprendetelo e riportatelo a {da} prima della festa del santo.",
+      "premio": [130, 180], "per_forza": 12, "per_giorno": 12, "giorni_extra": 5, "bande": ["predoni", "briganti", "disertori"], "sul_posto": "covo"
     }
   }
 }

@@ -95,5 +95,189 @@
       {"testo": "Arruolarlo, gratis", "esiti": [{"peso": 1, "testo": "Phil si rimette il cappuccio, per non abbagliare i compagni, e si mette in coda alla colonna fischiettando.", "recluta": "phil"}]},
       {"testo": "Lasciarlo andare", "esiti": [{"peso": 1, "testo": "Phil alza le spalle. «Peccato. Il Satori non bussa due volte.» E sparisce tra gli ulivi."}]}
     ]
+  },
+  "dadi": {
+    "dove": ["locanda"], "peso": 3,
+    "testo": "Nella sala della locanda dei carrettieri giocano a zara, e uno dei vostri ha già le mani che prudono.",
+    "scelte": [
+      {"testo": "Lasciarlo giocare (10 fiorini)", "serve": {"fiorini": 10}, "esiti": [{"peso": 45, "testo": "{uomo} vince tre mani di fila e torna al tavolo con un sorriso largo così.", "fiorini": 30}, {"peso": 40, "testo": "{uomo} perde la posta e giura che i dadi erano truccati.", "fiorini": -10}, {"peso": 15, "testo": "{uomo} scopre che i dadi erano truccati davvero. Volano boccali e sgabelli.", "battaglia": "villici"}]},
+      {"testo": "Niente dadi stasera", "esiti": [{"peso": 1, "testo": "{uomo} brontola, ma va a dormire."}]}
+    ]
+  },
+  "ubriaco": {
+    "dove": ["locanda"], "peso": 2,
+    "testo": "A notte fonda l’oste vi sveglia: uno dei vostri, ubriaco fradicio, ha sfondato una panca e minaccia di fare lo stesso con la porta.",
+    "scelte": [
+      {"testo": "Pagare i danni (15 fiorini)", "serve": {"fiorini": 15}, "esiti": [{"peso": 1, "testo": "{uomo} viene portato a letto di peso. L’oste conta le monete e si calma.", "fiorini": -15}]},
+      {"testo": "Rimetterlo in riga a modo vostro", "esiti": [{"peso": 1, "testo": "Un secchio d’acqua gelata e una notte nella stalla. La mattina {uomo} ha un livido e molta vergogna.", "ferita": 4}]},
+      {"testo": "Non pagare un soldo", "esiti": [{"peso": 50, "testo": "L’oste si lamenta, ma con della gente armata non osa insistere. La voce, però, gira.", "fama": -1}, {"peso": 50, "testo": "L’oste chiama i garzoni, e i garzoni chiamano mezzo paese.", "battaglia": "villici"}]}
+    ]
+  },
+  "lite": {
+    "dove": ["riposo", "cammino"], "peso": 2,
+    "testo": "Due dei vostri vengono alle mani per una salsiccia sparita da una bisaccia. Gli altri fanno già il cerchio, e le scommesse.",
+    "scelte": [
+      {"testo": "Lasciarli sfogare", "esiti": [{"peso": 60, "testo": "{uomo} ne esce con un occhio nero e la salsiccia, che a quel punto divide con tutti.", "ferita": 5, "esperienza_uomo": 10}, {"peso": 40, "testo": "Finisce pari, tra le risate. La sera si beve insieme."}]},
+      {"testo": "Dividerli e punire il ladro", "esiti": [{"peso": 1, "testo": "Il ladro passa la notte di guardia e la salsiccia torna al suo padrone. Nessuno ride, ma l’ordine è salvo."}]},
+      {"testo": "Offrire vino a tutti (3 razioni)", "serve": {"viveri": 3}, "esiti": [{"peso": 1, "testo": "Una brocca in mezzo al cerchio, e la lite si spegne in una canzone.", "viveri": -3, "esperienza": 5}]}
+    ]
+  },
+  "festa": {
+    "dove": ["riposo"], "peso": 1,
+    "testo": "È la vigilia di San Martino. Gli uomini guardano le botti nuove dei contadini, poi guardano voi.",
+    "scelte": [
+      {"testo": "Si fa festa (6 razioni e 15 fiorini)", "serve": {"viveri": 6, "fiorini": 15}, "esiti": [{"peso": 1, "testo": "Vino nuovo, castagne e canti fino a tardi. Il giorno dopo la compagnia è stanca, ma unita come non mai.", "viveri": -6, "fiorini": -15, "esperienza": 20}]},
+      {"testo": "Domani si marcia", "esiti": [{"peso": 1, "testo": "Qualcuno sospira. Ma la disciplina è disciplina."}]}
+    ]
+  },
+  "racconti": {
+    "dove": ["riposo"], "peso": 2,
+    "testo": "Attorno al fuoco il più vecchio dei vostri racconta di battaglie lontane: come si tiene la fila, e come si muore male a romperla.",
+    "scelte": [
+      {"testo": "Ascoltare fino a tardi", "esiti": [{"peso": 1, "testo": "Nessuno dorme molto, ma il giorno dopo i giovani tengono lo scudo in un altro modo.", "esperienza": 10}]},
+      {"testo": "Tutti a dormire", "esiti": [{"peso": 1, "testo": "Il fuoco si spegne presto. Almeno si riposa."}]}
+    ]
+  },
+  "ponte": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Il ponte sul torrente è crollato con le piogge: restano due pali e una corda. L’acqua è alta e veloce.",
+    "scelte": [
+      {"testo": "Guadare più a valle", "esiti": [{"peso": 70, "testo": "Bagnati fino alla cintola, ma passate tutti."}, {"peso": 30, "testo": "La corrente si porta via un sacco di viveri, e per poco anche {uomo}.", "viveri": -6, "ferita": 4}]},
+      {"testo": "Rimettere in piedi il ponte", "esiti": [{"peso": 1, "testo": "Una mattina di lavoro con asce e corde. I contadini della valle vi benedicono.", "fama": 1, "esperienza": 5}]},
+      {"testo": "Pagare il barcaiolo (12 fiorini)", "serve": {"fiorini": 12}, "esiti": [{"peso": 1, "testo": "Il barcaiolo fa tre viaggi e non smette un momento di lamentarsi del prezzo, che pure ha fatto lui.", "fiorini": -12}]}
+    ]
+  },
+  "frate": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Un frate scalzo vi chiede di accompagnarlo al suo convento, mezza giornata fuori strada: nei boschi, dice, ci sono briganti, e lui ha solo il breviario.",
+    "scelte": [
+      {"testo": "Accompagnarlo", "esiti": [{"peso": 55, "testo": "Il viaggio è tranquillo. Al convento vi danno pane, cacio e una benedizione che fa bene al nome della compagnia.", "viveri": 6, "fama": 2}, {"peso": 45, "testo": "I briganti c’erano davvero, e aspettavano proprio il frate.", "battaglia": "predoni", "premio": 35}]},
+      {"testo": "Dargli qualche moneta (5 fiorini)", "serve": {"fiorini": 5}, "esiti": [{"peso": 1, "testo": "«Dio ve ne renda merito» dice il frate, e si avvia da solo cantando.", "fiorini": -5, "fama": 1}]},
+      {"testo": "Non c’è tempo", "esiti": [{"peso": 1, "testo": "Il frate vi guarda andare via scuotendo la testa."}]}
+    ]
+  },
+  "truffatore": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Un mercante dal sorriso facile apre un fagotto di velluto: dentro c’è una spada che giura venire da una bottega di Milano. Per voi, solo quaranta fiorini.",
+    "scelte": [
+      {"testo": "Comprarla (40 fiorini)", "serve": {"fiorini": 40}, "esiti": [{"peso": 35, "testo": "Milano no, ma è una buona lama da cavaliere: per una volta il mercante non mentiva del tutto.", "fiorini": -40, "pezzo": {"tipo": "arma", "id": "spada_cavaliere"}}, {"peso": 65, "testo": "Al primo colpo contro un palo la lama si piega come latta. Del mercante, nessuna traccia.", "fiorini": -40}]},
+      {"testo": "Lasciar perdere", "esiti": [{"peso": 1, "testo": "Il mercante richiude il fagotto e cerca un altro compratore."}]}
+    ]
+  },
+  "carro": {
+    "dove": ["cammino"], "peso": 2,
+    "testo": "Un carro di farina si è rovesciato nel fosso. Il mugnaio e suo figlio non riescono a raddrizzarlo, e il mulo ha deciso che non è affar suo.",
+    "scelte": [
+      {"testo": "Dargli una mano", "esiti": [{"peso": 1, "testo": "In sei lo si raddrizza in un momento. Il mugnaio vi regala un sacco di farina.", "viveri": 6, "fama": 1}]},
+      {"testo": "Prendersi la farina", "esiti": [{"peso": 1, "testo": "Il mugnaio piange e maledice. La farina è buona; la voce che gira, molto meno.", "viveri": 14, "fama": -2}]},
+      {"testo": "Tirare dritto", "esiti": [{"peso": 1, "testo": "Le bestemmie del mugnaio vi seguono per un bel tratto."}]}
+    ]
+  },
+  "ferito": {
+    "dove": ["cammino", "caccia"], "peso": 1,
+    "testo": "Sul ciglio della strada c’è un pellegrino con una gamba fasciata alla meglio. Lo hanno derubato, e da due giorni non mangia.",
+    "scelte": [
+      {"testo": "Curarlo e sfamarlo (3 razioni)", "serve": {"viveri": 3}, "esiti": [{"peso": 70, "testo": "Vi benedice in tre lingue. In ogni città dove passerà, giura, racconterà di voi.", "viveri": -3, "fama": 2}, {"peso": 30, "testo": "Per ringraziarvi vi dà l’unica cosa che i ladri non hanno trovato: un anello cucito nell’orlo del mantello.", "viveri": -3, "fiorini": 30}]},
+      {"testo": "Indicargli la città più vicina", "esiti": [{"peso": 1, "testo": "Si allontana zoppicando."}]}
+    ]
+  },
+  "todi_campanaro": {
+    "dove": [], "peso": 0, "vicino": {"citta": "todi", "celle": 4},
+    "testo": "Alle porte di Todi un vecchio campanaro vi tira per la manica: di notte, dice, qualcuno sale sul campanile e ruba le offerte. Le guardie ridono di lui.",
+    "scelte": [
+      {"testo": "Fare la guardia stanotte", "esiti": [{"peso": 60, "testo": "A mezzanotte due ladruncoli salgono le scale con un sacco vuoto e lo riportano giù pieno di lividi. Il campanaro vi dà metà delle offerte ritrovate.", "fiorini": 40, "fama": 2}, {"peso": 40, "testo": "I ladruncoli sono una dozzina, e hanno i coltelli.", "battaglia": "predoni", "premio": 50}]},
+      {"testo": "Promettere di parlarne alle guardie", "esiti": [{"peso": 1, "testo": "Il campanaro sospira. Di promesse ne ha sentite tante."}]}
+    ]
+  },
+  "orvieto_pozzo": {
+    "dove": [], "peso": 0, "vicino": {"citta": "orvieto", "celle": 4},
+    "testo": "Sotto la rupe di Orvieto un uomo vi scommette dieci fiorini che nessuno dei vostri ha il fegato di calarsi in fondo al vecchio pozzo, dove dicono sia finito il tesoro di un mercante.",
+    "scelte": [
+      {"testo": "Accettare la scommessa (10 fiorini)", "serve": {"fiorini": 10}, "esiti": [{"peso": 50, "testo": "{uomo} si cala con una corda e una lanterna e risale coperto di fango, con la scommessa vinta e una borsa marcia piena di monete vecchie.", "fiorini": 45, "esperienza_uomo": 10}, {"peso": 50, "testo": "A metà discesa {uomo} scivola e risale con una spalla lussata. L’uomo intasca la scommessa ridendo.", "fiorini": -10, "ferita": 8}]},
+      {"testo": "Lasciar perdere", "esiti": [{"peso": 1, "testo": "«Lo sapevo» ride l’uomo. «Tutti uguali, i soldati.»"}]}
+    ]
+  },
+  "gubbio_ceri": {
+    "dove": [], "peso": 0, "vicino": {"citta": "gubbio", "celle": 4},
+    "testo": "Arrivando a Gubbio trovate la città in festa: si corre su per il monte con le grandi macchine di legno in spalla. Un capocero cerca braccia forti, perché uno dei suoi si è storto una caviglia.",
+    "scelte": [
+      {"testo": "Prestargli uno dei vostri", "esiti": [{"peso": 1, "testo": "{uomo} corre in salita fino alla basilica, sudato e felice. Gubbio non vi dimenticherà presto.", "fama": 3, "esperienza_uomo": 15}]},
+      {"testo": "Guardare dalla piazza", "esiti": [{"peso": 1, "testo": "Una giornata di grida, polvere e vino. Gli uomini ne parleranno per un pezzo."}]}
+    ]
+  },
+  "assisi_eremita": {
+    "dove": [], "peso": 0, "vicino": {"citta": "assisi", "celle": 4},
+    "testo": "Sulle pendici del monte sopra Assisi un eremita vi aspetta in mezzo alla strada, come se sapesse che sareste passati di lì. Chiede pane per i poveri della valle.",
+    "scelte": [
+      {"testo": "Dargli pane (5 razioni)", "serve": {"viveri": 5}, "esiti": [{"peso": 1, "testo": "L’eremita benedice i vostri uomini uno per uno. Stranamente, le ferite sembrano chiudersi prima.", "viveri": -5, "fama": 2, "ferita_tutti": -8}]},
+      {"testo": "Dargli qualche fiorino (10)", "serve": {"fiorini": 10}, "esiti": [{"peso": 1, "testo": "«Il pane si compra, sì» dice l’eremita, «ma si dà meglio.» Le monete le prende comunque.", "fiorini": -10, "fama": 1}]},
+      {"testo": "Tirare dritto", "esiti": [{"peso": 1, "testo": "L’eremita vi guarda passare senza dire una parola."}]}
+    ]
+  },
+  "spoleto_rocca": {
+    "dove": [], "peso": 0, "vicino": {"citta": "spoleto", "celle": 4},
+    "testo": "Sotto la rocca di Spoleto il castellano passa in rassegna i suoi balestrieri. Vi squadra da capo a piedi e vi propone una giornata di esercizi insieme: lui mette alla prova i suoi, voi imparate qualcosa.",
+    "scelte": [
+      {"testo": "Accettare", "esiti": [{"peso": 1, "testo": "Una giornata di tiri, assalti e bastonate. Si impara molto, e qualcuno torna con i lividi.", "esperienza": 25, "ferita_tutti": 3}]},
+      {"testo": "Ringraziare e proseguire", "esiti": [{"peso": 1, "testo": "Il castellano alza le spalle: «Sarà per un’altra volta.»"}]}
+    ]
+  },
+  "usuraio": {
+    "dove": ["locanda"], "peso": 1,
+    "testo": "Un uomo vestito di nero, con un anello a ogni dito, si siede al vostro tavolo. Ha saputo che alla compagnia servono fiorini, e lui ne presta volentieri: sessanta oggi, novanta tra sei giorni.",
+    "scelte": [
+      {"testo": "Accettare il prestito", "esiti": [{"peso": 1, "testo": "L’usuraio spinge le monete verso di voi e annota il nome della compagnia su un libretto.", "fiorini": 60, "poi": ["usuraio_torna",6]}]},
+      {"testo": "Rifiutare", "esiti": [{"peso": 1, "testo": "«Peccato» dice, alzandosi. «Prima o poi ci si rivede sempre.»"}]}
+    ]
+  },
+  "usuraio_torna": {
+    "dove": [], "peso": 0,
+    "testo": "Sei giorni sono passati, e gli uomini dell’usuraio vi trovano: quattro sgherri con bastoni ferrati e un notaio con il libretto aperto.",
+    "scelte": [
+      {"testo": "Restituire novanta fiorini", "serve": {"fiorini": 90}, "esiti": [{"peso": 1, "testo": "Il notaio cancella il vostro nome con una riga. Gli sgherri sembrano quasi delusi.", "fiorini": -90}]},
+      {"testo": "Chiedere ancora qualche giorno", "esiti": [{"peso": 50, "testo": "«Tre giorni. E il conto sale a cento.» Il notaio scrive, gli sgherri sorridono.", "poi": ["usuraio_ultimo",3]}, {"peso": 50, "testo": "Il notaio chiude il libretto. Gli sgherri no.", "battaglia": "predoni"}]},
+      {"testo": "Mandarli al diavolo", "esiti": [{"peso": 1, "testo": "Gli sgherri non aspettavano altro.", "battaglia": "predoni", "fama": -1}]}
+    ]
+  },
+  "usuraio_ultimo": {
+    "dove": [], "peso": 0,
+    "testo": "Tre giorni dopo, puntuali come la paga, tornano. Questa volta gli sgherri sono il doppio.",
+    "scelte": [
+      {"testo": "Pagare cento fiorini", "serve": {"fiorini": 100}, "esiti": [{"peso": 1, "testo": "Pagato. Il notaio vi augura buona fortuna, e sembra perfino sincero.", "fiorini": -100}]},
+      {"testo": "Combattere", "esiti": [{"peso": 1, "testo": "Si combatte, e in questa regione nessuno vi presterà più un soldo.", "battaglia": "disertori", "fama": -1}]}
+    ]
+  },
+  "cavaliere": {
+    "dove": ["cammino"], "peso": 1,
+    "testo": "Un cavaliere con le insegne di un signore che non conoscete vi sbarra la strada con il cavallo di traverso: i mercenari, dice, si fanno da parte quando passa un gentiluomo.",
+    "scelte": [
+      {"testo": "Farsi da parte", "esiti": [{"peso": 1, "testo": "Il cavaliere passa ridendo con i suoi scudieri. Gli uomini abbassano gli occhi.", "fama": -1}]},
+      {"testo": "Sfidarlo a duello", "esiti": [{"peso": 60, "testo": "{uomo} lo disarciona al terzo assalto. Il cavaliere si rialza nel fango, rosso di rabbia: «Ve ne ricorderete.»", "fama": 3, "esperienza_uomo": 15, "ferita": 5, "poi": ["cavaliere_torna",5]}, {"peso": 40, "testo": "Il cavaliere è più bravo di quanto sembrasse: {uomo} finisce a terra con la lancia spezzata in mano.", "ferita": 14, "fama": -1}]}
+    ]
+  },
+  "cavaliere_torna": {
+    "dove": [], "peso": 0,
+    "testo": "Il cavaliere del duello non ha dimenticato. Torna con una dozzina di uomini d’arme e lo scudo ridipinto di fresco.",
+    "scelte": [
+      {"testo": "Affrontarli", "esiti": [{"peso": 1, "testo": "Questa volta non è un duello.", "battaglia": "disertori", "premio": 50, "esperienza": 15}]},
+      {"testo": "Offrire un risarcimento (40 fiorini)", "serve": {"fiorini": 40}, "esiti": [{"peso": 1, "testo": "Il cavaliere prende le monete con disprezzo. Il suo onore è salvo, e le vostre teste pure.", "fiorini": -40}]}
+    ]
+  },
+  "mappa_tesoro": {
+    "dove": ["cammino", "caccia"], "peso": 1,
+    "testo": "Un vecchio soldato con la febbre addosso vi offre una pergamena unta: la mappa del bottino nascosto da una compagnia sconfitta trent’anni fa. Vuole solo quindici fiorini, per morire con un po’ di vino.",
+    "scelte": [
+      {"testo": "Comprare la mappa (15 fiorini)", "serve": {"fiorini": 15}, "esiti": [{"peso": 1, "testo": "Il vecchio bacia le monete. La mappa porta a un mulino in rovina, a un paio di giorni di cammino.", "fiorini": -15, "poi": ["tesoro_mulino",2]}]},
+      {"testo": "Lasciargli del vino, e la mappa (2 razioni)", "serve": {"viveri": 2}, "esiti": [{"peso": 1, "testo": "Il vecchio beve, piange e vi benedice. La pergamena la tiene stretta: «È tutto quello che ho.»", "viveri": -2, "fama": 1}]},
+      {"testo": "Andare oltre", "esiti": [{"peso": 1, "testo": "Il vecchio vi chiama ancora per un po’, sventolando la pergamena."}]}
+    ]
+  },
+  "tesoro_mulino": {
+    "dove": [], "peso": 0,
+    "testo": "Seguendo la mappa arrivate al mulino in rovina, con la ruota mangiata dal muschio. «Sotto la terza pietra della soglia», dice la pergamena. Ma attorno ci sono impronte fresche.",
+    "scelte": [
+      {"testo": "Scavare subito", "esiti": [{"peso": 55, "testo": "Sotto la pietra c’è una cassa: monete d’argento annerite e una spada avvolta in un panno unto.", "fiorini": 70, "pezzo": {"tipo": "arma", "id": "spada_cavaliere"}}, {"peso": 45, "testo": "Altri hanno comprato la stessa mappa, e arrivano con le armi in pugno.", "battaglia": "predoni", "premio": 70}]},
+      {"testo": "Aspettare la notte", "esiti": [{"peso": 75, "testo": "Al buio nessuno vi disturba. Nella cassa, monete d’argento annerite.", "fiorini": 55}, {"peso": 25, "testo": "Al buio non vedete arrivare gli altri cercatori, finché non sono addosso.", "battaglia": "briganti", "premio": 70}]}
+    ]
   }
 }

@@ -4,5 +4,6 @@
   "disertori": {"nome": "Disertori",         "pericolo": "Soldati senza padrone", "uomini": ["picchiere", "picchiere", "masnadiero", "balestriere"], "forza": 3},
   "masnada":   {"nome": "Masnada armata",    "pericolo": "Gente pericolosa",     "uomini": ["razziatore", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 6},
   "carovana":  {"nome": "Carovana di mercanti", "pericolo": "Guardie a pagamento", "uomini": ["guardia", "guardia", "guardia_balestra", "guardia"], "forza": 0},
-  "villici":   {"nome": "Villici",           "pericolo": "Contadini con le roncole", "uomini": ["villano", "villano", "boscaiolo", "villano"], "forza": -2}
+  "villici":   {"nome": "Villici",           "pericolo": "Contadini con le roncole", "uomini": ["villano", "villano", "boscaiolo", "villano"], "forza": -2},
+  "taglia":    {"nome": "Gli uomini del bandito", "pericolo": "Gente con una taglia sulla testa", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "forza": 2}
 }
