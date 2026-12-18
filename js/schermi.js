@@ -26,9 +26,8 @@ function capilettera(f) {
     const l = n.splitText(i); l.splitText(1); const s = document.createElement('span'); s.className = 'capolettera'; l.replaceWith(s); s.append(l);
   }
 }
-export const mappe = () => Object.keys(RG.DATI.mappe).filter((k) => k !== 'leggenda');
 /** Quanti dei nostri scendono in campo: i posti della mappa piu' piccola. */
-export const posti = () => Math.min(...mappe().map((k) => RG.DATI.mappe[k].noi.length));
+export const posti = () => RG.DATI.campi.schieramento.posti;
 export const primo = (n) => (n.split(' ')[0] === 'Il' ? n : n.split(' ')[0]);
 export const ritrattoDi = (sc, lato) => { const u = new RG.Uomo(sc.id, 0, [0, 0], C.perBattaglia(sc)); return D.ritratto(u, u, lato); };
 

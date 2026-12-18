@@ -4,7 +4,9 @@ import * as C from '../js/compagnia.js';
 import * as T from '../js/testi.js';
 import * as M from '../js/mondo.js';
 const qui = path.dirname(fileURLToPath(import.meta.url)) + '/..';
-const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))])); R.imposta(DATI);
+const DATI = Object.fromEntries(['abilita', 'armi', 'protezioni', 'unita', 'mappe', 'difficolta', 'morale', 'compagnia', 'arti', 'mondo', 'bande', 'eventi', 'reclute', 'pozioni', 'regione', 'migliorie', 'campi'].map((n) => [n, JSON.parse(fs.readFileSync(`${qui}/dati/${n}.json`))]));
+// nel gioco i campi sono tutti generati; i controlli usano anche due campi fissi, disegnati a mano, con le caselle sempre uguali
+Object.assign(DATI.mappe, JSON.parse(fs.readFileSync(`${qui}/test/campi-prova.json`))); R.imposta(DATI);
 let n = 0, no = 0; const ok = (v, t) => { n++; if (!v) { no++; console.log('  NO  ' + t); } }; const c_ = (f) => fs.existsSync(`${qui}/grafica/${f}${f.includes('.') ? '' : '.webp'}`);
 for (const c of [[4, 4], [5, 4]]) for (let d = 0; d < 6; d++) { const v = R.vicino(c, d); ok(R.distanza(c, v) === 1, 'vicino a 1'); ok(R.uguali(R.vicino(v, d + 3), c), 'direzione opposta'); ok(R.direzione(c, v) === d, 'direzione'); }
 ok(R.distanza([0, 0], [4, 0]) === 4 && R.distanza([2, 1], [2, 6]) === 5, 'distanze');
@@ -172,6 +174,42 @@ console.log(`${n} controlli, ${no} falliti`);
   W.probabilita.agguato_scorta = 100; s.contratto = { ...o, tipo: 'scorta', meta: 'foligno', scadenza: s.giorno + 10, premio: 150 }; s.gruppi = []; C.esci(s); C.muovi(s, M.regione().dove.foligno); let ra = null; for (let i = 0; i < 3 && !s.inBattaglia; i++) ra = C.passaTurno(s);
   ok(ra.battaglia && s.inBattaglia.motivo.tipo === 'scorta' && C.movimento(s) === W.movimento - W.scorta_lenta, 'agguato alla scorta, che va piu’ piano'); const bs = new R.Battaglia('guado', 1, 'normale', C.schieramento(s, 'guado'), C.nemici(s)); bs.vincitore = 1; C.dopoBattaglia(s, bs); ok(!s.contratto, 'scorta perduta'); W.probabilita.agguato_scorta = ag; W.probabilita.cammino = cm;
   s.contratto = { ...o, scadenza: s.giorno }; calma(s); C.giornata(s, 'riposa'); calma(s); ok(!s.contratto, 'il contratto scade');
+  { // i campi procedurali: sempre uguali dallo stesso seme, giocabili, coi posti liberi e nessuna casella chiusa dai massi
+    const F = DATI.campi, W = F.larghezza, H = F.altezza, S = F.schieramento, leciti = new Set(Object.keys(DATI.mappe.leggenda).filter((k) => k !== 'spazio'));
+    ok(JSON.stringify(R.generaCampo(7, 'selva')) === JSON.stringify(R.generaCampo(7, 'selva')), 'campo: stesso seme, stesso campo');
+    ok(R.generaCampo(7, 'boh').tipo === 'aperto', 'campo: un tipo che non c’è diventa aperto');
+    const conta = {}, visti = new Set(); let cattivi = 0, chiusi = 0, posti = 0, troppi = 0;
+    for (const tipo of Object.keys(F.tipi)) { conta[tipo] = { b: 0, f: 0, '^': 0 };
+      for (let i = 1; i <= 150; i++) {
+        const c = R.generaCampo(i, tipo), g = c.righe, at = ([x, y]) => g[y][x]; visti.add(tipo + g.join(''));
+        if (g.length !== H || g.some((r) => r.length !== W || [...r].some((t) => !leciti.has(t)))) cattivi++;
+        for (const r of g) for (const t of r) if (t in conta[tipo]) conta[tipo][t]++; else if (t === 'B') { conta[tipo].b++; conta[tipo]['^']++; }
+        const tutti = [...c.noi, ...c.loro], k = new Set(tutti.map((u) => u[1] + ',' + u[2]));
+        if (c.noi.length !== S.posti || c.loro.length !== S.posti || k.size !== 2 * S.posti || c.noi.some((u) => u[1] < S.noi[0] || u[1] > S.noi[1]) || c.loro.some((u) => u[1] < S.loro[0] || u[1] > S.loro[1]) || tutti.some((u) => at([u[1], u[2]]) !== '.' && at([u[1], u[2]]) !== '^')) posti++;
+        if (c.noi[0][1] < c.noi[S.posti - 1][1] || c.loro[0][1] > c.loro[S.posti - 1][1]) posti++; // i primi posti sono quelli davanti
+        const aperte = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at([x, y]) !== 'r') aperte.push(x + ',' + y);
+        const vis = new Set([aperte[0]]), coda = [aperte[0].split(',').map(Number)];
+        while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q[0] + ',' + q[1]; if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && at(q) !== 'r' && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
+        if (vis.size !== aperte.length) chiusi++;
+        if (g.join('').replace(/[.^]/g, '').length > (W * H * F.difficile_max) / 100 + F.macchia[1]) troppi++;
+      } }
+    ok(!cattivi, 'campo: righe giuste, solo terreni della leggenda'); ok(!posti, 'campo: posti liberi, nelle loro fasce, i primi davanti'); ok(!chiusi, 'campo: i massi non chiudono nessuna casella');
+    ok(!troppi, 'campo: il terreno difficile ha un tetto'); ok(visti.size > 590, 'campo: semi diversi, campi diversi');
+    ok(conta.selva.b > 2 * conta.aperto.b && conta.palude.f > 2 * conta.aperto.f && conta.colli['^'] > 2 * conta.aperto['^'], 'campo: selva più boscosa, palude più fangosa, colli più alti');
+    let ferme = 0; for (let i = 1; i <= 6; i++) { const b = gioca(new R.Battaglia(R.generaCampo(i, Object.keys(F.tipi)[i % 4]), i)); if (b.vincitore < 0) ferme++; }
+    const b = new R.Battaglia(R.generaCampo(3, 'colli'), 3, 'normale', C.schieramento(C.nuova('normale', 'lapo', 3), 'guado'));
+    ok(!ferme && b.mappa === 'campo' && b.uomini.length === 10 && b.uomini.every((u) => b.cas(u.cella)), 'campo: ci si combatte fino in fondo, con la compagnia');
+    // nella compagnia: il campo viene dal posto della regione, nel salvataggio va solo il suo tipo (col seme della battaglia)
+    const z = C.nuova('normale', 'lapo', 87), [c0, ci0] = [z.cella, z.citta], m = M.regione(), vicinoFiume = (i) => [i, ...M.vicini(m, i)].some((j) => m.fiume[j]), campi = {};
+    for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
+    const fi = m.terreno.findIndex((x, j) => vicinoFiume(j) && M.TERRENI[x] !== 'lago'); z.cella = fi; campi.fiume = new Set(); for (let n = 0; n < 60; n++) campi.fiume.add(C.campoPer(z));
+    z.cella = c0; z.citta = ci0;
+    ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && [...campi.colle].join() === 'colli' && [...campi.fiume].join() === 'palude', 'campo: dal posto della regione');
+    const p = C.preparaBattaglia(z, 'selva', 'predoni'), b1 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z)), b2 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z));
+    ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
+    ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');
+    z.inBattaglia = null; ok(Object.keys(DATI.campi.tipi).includes(C.preparaBattaglia(z, null, 'predoni').mappa), 'campo: senza posto, un tipo a caso');
+  }
   { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
     const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;
     for (let g = 1; g < 300; g += W.offerte_ogni) { z.giorno = g; z.offerte = null; z.contratto = g % 2 ? { tipo: 'briganti', da: 'panicale', meta: 'perugia', banda: 'predoni', forza: 0, premio: 10, scadenza: 999 } : null; C.giornata(z, 'riposa'); z.evento = null; z.inBattaglia = null; z.incontro = null; z.seguiti = [];

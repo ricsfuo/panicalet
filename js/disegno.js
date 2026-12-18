@@ -101,7 +101,7 @@ const ERBA = ['#6b7a48', '#647344', '#718050', '#5f6f42'], FANGO = ['#7d6a48', '
 const BORDO = 4;
 /** Disegna una volta sola il terreno e prepara la lista di alberi e massi. */
 export function terreno(b, scala) {
-  const righe = DATI.mappe[b.mappa].righe, nx = righe[0].length, ny = righe.length, r = caso(nx * 31 + b.nome.length * 7), sc = (v) => v[Math.floor(r() * v.length)];
+  const righe = b.righe, nx = righe[0].length, ny = righe.length, r = caso(nx * 31 + b.nome.length * 7), sc = (v) => v[Math.floor(r() * v.length)];
   const ox = -BORDO * COL, oy = -(BORDO + 1) * RIGA, w = (nx + BORDO * 2) * COL + R, h = (ny + BORDO * 2 + 2) * RIGA, c = tela(w * scala, h * scala), g = c.getContext('2d'), cose = [];
   g.scale(scala, scala); g.translate(-ox, -oy); g.lineJoin = 'round'; g.fillStyle = '#39422a'; g.fillRect(ox, oy, w, h);
   const celle = []; for (let y = -BORDO - 2; y < ny + BORDO + 2; y++) for (let x = -BORDO; x < nx + BORDO; x++) celle.push([x, y]);
