@@ -88,9 +88,6 @@ button:disabled { opacity: .45; cursor: default }
 .foglio button { min-height: 46px; padding: 6px 12px; font-size: 15px; font-weight: 700 }
 .foglio button.scelta { background: var(--scelto); border-color: var(--oro); color: var(--oro) }
 .foglio button.grande { font: 600 24px Titoli, Georgia, serif; min-height: 54px }
-.mappe { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
-.mappe button { display: grid; gap: 6px; justify-items: center; padding: 9px }
-.mappe canvas { width: 100%; max-width: 250px; aspect-ratio: 15 / 8 }
 .bollettino { display: grid; gap: 5px }
 .bollettino div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--filo); padding-bottom: 4px; font-size: 14px }
 
@@ -113,10 +110,23 @@ button:disabled { opacity: .45; cursor: default }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 @media (max-height: 460px) {
   .foglio { padding: 12px 16px 13px; gap: 9px } .foglio h2 { font-size: 27px } .foglio p, .foglio li { font-size: 14px; line-height: 18px }
-  .mappe canvas { max-width: 205px } .mappe button { padding: 6px; gap: 3px } .foglio button { min-height: 44px } .foglio button.grande { min-height: 46px; font-size: 21px }
+  .foglio button { min-height: 44px } .foglio button.grande { min-height: 46px; font-size: 21px }
 }
 
 /* schede della schermata iniziale e scelta dell'eroe */
+/* il menu principale: il frontespizio, lo stemma della compagnia col ritratto dell'eroe */
+.frontespizio { text-align: center; padding: 6px 0 2px }
+.frontespizio h2 { font-size: 34px; line-height: 1.15 }
+.frontespizio p { margin: 2px 0 0; color: var(--oro); font-style: italic; letter-spacing: .04em }
+.frontespizio p::before, .frontespizio p::after { content: '❧'; margin: 0 .5em; opacity: .7 } .frontespizio p::before { display: inline-block; transform: scaleX(-1) }
+.stemma { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--filo2); border-radius: 6px; background: rgba(0, 0, 0, .18) }
+.stemma > i { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 2px solid var(--oro); background: var(--tasto) } .stemma > i canvas { width: 100%; height: 100% }
+.stemma p { margin: 4px 0 0; font-size: 14px }
+.nome-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap } .nome-riga h3 { margin: 0 }
+.nome-riga button { min-height: 44px; padding: 4px 10px; font-size: 14px }
+.scelte.due > :only-child { grid-column: 1 / -1 }
+.foglio button.lieve { background: transparent; box-shadow: none; color: var(--spento) }
+@media (max-height: 460px) { .frontespizio h2 { font-size: 27px } .frontespizio { padding: 0 } }
 .testata { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap }
 .schede { display: flex; gap: 4px; background: var(--bordo); border-radius: 6px; padding: 3px }
 .schede button { min-height: 40px; background: transparent; border-color: transparent; box-shadow: none; color: var(--spento) }

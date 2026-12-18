@@ -125,9 +125,3 @@ export function terreno(b, scala) {
 }
 export function disegnaCosa(g, o, alfa = 1) { g.globalAlpha = alfa; g.drawImage(IMG[o.img], o.x - o.ax * o.s, o.y - o.ay * o.s, o.w * o.s, o.h * o.s); g.globalAlpha = 1; }
 
-/** Mappa in miniatura per la scelta dello scontro. */
-export function miniatura(b, c) {
-  const g = c.getContext('2d'), m = DATI.mappe[b.mappa].righe; c.width = 480; c.height = 256; g.fillStyle = '#39422a'; g.fillRect(0, 0, 480, 256); const s = Math.min(480 / (m[0].length * COL + 24), 256 / (m.length * RIGA + 34)); g.scale(s, s); g.translate(-2, -8);
-  for (const [k, q] of b.caselle) { const p = k.split(',').map(Number), [x, y] = centro(p, q.alt); esagono(g, x, y); g.fillStyle = q.tipo === 'fango' ? FANGO[0] : q.tipo === 'bosco' ? '#3d4d30' : q.alt ? '#9a9f68' : ERBA[0]; g.fill(); if (q.tipo === 'masso') { g.fillStyle = '#8d8f88'; g.beginPath(); g.ellipse(x, y, 20, 13, 0, 0, 7); g.fill(); } }
-  for (const u of b.uomini) { const [x, y] = centro(u.cella, b.cas(u.cella).alt); g.fillStyle = u.squadra ? '#d9543a' : '#5fb0dc'; g.strokeStyle = INCH; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.stroke(); }
-}

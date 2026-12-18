@@ -6,7 +6,7 @@ import { $, html, ricordo, foglio, posti, primo, ritrattoDi, segno, segnaQui, av
 /** Il segno di un valore della scheda, dal suo nome (Vita, Mischia...), col nome accanto. */
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
-import { nota, schede, legaSchede, difficolta, allaBattaglia, fuoriCampagna } from './gioco.js';
+import { nota, allaBattaglia, impostazioni, regole } from './gioco.js';
 import { carta, cartaDietro, lasciaCarta } from './carta.js';
 /** La compagnia salvata (null se non ce n'e'). */
 export let camp = null;
@@ -27,32 +27,43 @@ function legaIndietro(f) {
   b.insertAdjacentHTML('beforebegin', `<button data-radice aria-label="${camp.citta ? 'Torna in città' : 'Torna alla mappa'}" title="${camp.citta ? 'Torna in città' : 'Torna alla mappa'}">✕</button>`);
   f.querySelector('[data-radice]').onclick = () => { daCapo(); accampamento(); };
 }
-/** La scheda Compagnia: fondarne una, oppure continuare, salvare su file, caricare, sciogliere. */
+/** Il menu principale, all'avvio e dal tasto Menu: il titolo, la compagnia col ritratto dell'eroe, e cosa si fa.
+ *  Senza compagnia si fonda o se ne carica una da file; sciolta, se ne fonda un'altra. */
 export function compagnia(avviso = '') {
-  ricordo.scrivi('scheda', 'comp'); fuoriCampagna(); if (!camp || camp.finita) lasciaCarta();
-  const top = `<div class="testata"><h2>Compagnia di ventura</h2>${schede('comp')}</div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}`;
-  if (!camp) { daCapo(() => false); segnaQui(() => compagnia(), () => false); fondazione(top); return; }
+  if (!camp || camp.finita) { lasciaCarta(); daCapo(() => false); }
   segnaQui(() => compagnia(), () => false);
-  const df = RG.DATI.difficolta[camp.difficolta];
-  const f = foglio(`${top}${camp.finita ? `<h3>${html(camp.nome)}</h3>` : campoNome(camp.nome, 'Cambia nome')}<p>${camp.finita ? `La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}` : `Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini, fama ${camp.fama} (${html(C.fama(camp).titolo.toLowerCase())}). Difficoltà ${html(df.nome).toLowerCase()}.`}</p>
-    <div class="scelte" style="grid-template-columns:2fr 1fr"><button class="oro grande" data-via ${camp.finita || camp.inBattaglia ? '' : 'data-indietro'}>${camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button><button data-salva>Salva su file</button></div>
-    <div class="scelte due"><button data-carica>Carica da file</button><button data-sciogli>Sciogli la compagnia</button></div>
-    <p class="spento">Il gioco salva da solo nel browser, che però può cancellare i dati: ogni tanto salva su file.</p>`);
-  const nome = f.querySelector('[data-nome]');
-  if (nome) f.querySelector('[data-nome-va]').onclick = () => { if (C.rinomina(camp, nome.value)) { salvaCamp(); compagnia('Nome cambiato.'); } else nome.focus(); };
-  f.querySelector('[data-via]').onclick = () => { if (camp.finita) { camp = null; ricordo.togli('compagnia'); compagnia(); } else if (camp.inBattaglia) { allaBattaglia(); } else indietro(accampamento); };
-  f.querySelector('[data-salva]').onclick = esporta; f.querySelector('[data-carica]').onclick = carica;
+  const viva = camp && !camp.finita, df = camp && RG.DATI.difficolta[camp.difficolta];
+  const f = foglio(`<div class="frontespizio"><h2>Compagnia di ventura</h2><p>Umbria, al tempo delle compagnie</p></div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}
+    ${viva ? `<div class="stemma"><i></i><div><div class="nome-riga"><h3>${html(camp.nome)}</h3><button data-rinomina>Cambia nome</button></div>
+      <p class="spento">Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini, fama ${camp.fama} (${html(C.fama(camp).titolo.toLowerCase())}). Difficoltà ${html(df.nome).toLowerCase()}.</p></div></div>`
+    : camp ? `<h3>${html(camp.nome)}</h3><p>La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}</p>`
+    : '<p>Un eroe, quattro uomini e pochi fiorini: fonda la tua compagnia di ventura e fatti un nome tra le città dell’Umbria.</p>'}
+    <button class="oro grande" data-via ${viva && !camp.inBattaglia ? 'data-indietro' : ''}>${!camp ? 'Fonda una compagnia' : camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button>
+    <div class="scelte due"><button data-imp>Impostazioni</button><button data-regole>Come si gioca</button></div>
+    <div class="scelte due">${viva ? '<button data-salva>Salva su file</button>' : ''}<button data-carica>Carica da file</button></div>
+    ${viva ? '<button class="lieve" data-sciogli>Sciogli la compagnia</button><p class="spento">Il gioco salva da solo nel browser, che però può cancellare i dati: ogni tanto salva su file.</p>' : ''}`);
+  const e = viva && C.eroe(camp); if (e) f.querySelector('.stemma i').append(ritrattoDi(e, 120));
+  const rn = f.querySelector('[data-rinomina]');
+  if (rn) rn.onclick = () => {
+    rn.parentNode.outerHTML = campoNome(camp.nome, 'Fatto'); const nome = f.querySelector('[data-nome]'); nome.focus(); nome.select();
+    f.querySelector('[data-nome-va]').onclick = () => { if (C.rinomina(camp, nome.value)) { salvaCamp(); compagnia('Nome cambiato.'); } else nome.focus(); };
+  };
+  f.querySelector('[data-via]').onclick = () => {
+    if (!camp || camp.finita) { camp = null; ricordo.togli('compagnia'); avanti(() => fondazione()); } else if (camp.inBattaglia) allaBattaglia(); else indietro(accampamento);
+  };
+  f.querySelector('[data-imp]').onclick = () => avanti(() => impostazioni(() => indietro(compagnia)));
+  f.querySelector('[data-regole]').onclick = () => avanti(() => regole(() => indietro(compagnia)));
+  f.querySelector('[data-salva]')?.addEventListener('click', esporta); f.querySelector('[data-carica]').onclick = carica;
   const sc = f.querySelector('[data-sciogli]');
-  sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
-  legaSchede(f);
+  if (sc) sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
 }
 /** La fondazione, a passi: il volto (a capo scoperto), il mestiere (con la sua roba), il nome dell'eroe, poi la compagnia.
  *  Volti e mestieri si sfogliano col dito o con le frecce; Indietro (anche il gesto del telefono) torna al passo prima. */
-function fondazione(top) {
+function fondazione() {
   const E = RG.DATI.compagnia.eroe, tipi = Object.keys(E.tipi), TAPPE = ['Volto', 'Mestiere', 'Nome', 'Compagnia'];
   const aCaso = (v, ora) => { let n; do n = v[Math.floor(Math.random() * v.length)]; while (n === ora && v.length > 1); return n; };
-  const s = { passo: 0, volto: E.volti[0], tipo: tipi[0], nome: aCaso(E.nomi), comp: C.nomeACaso(), df: RG.DATI.difficolta[difficolta] ? difficolta : 'normale' };
-  const f = foglio(`${top}<div class="tappe">${TAPPE.map((t, i) => `<button data-tappa="${i}">${t}</button>`).join('')}</div><div class="fondazione"></div>`);
+  const s = { passo: 0, volto: E.volti[0], tipo: tipi[0], nome: aCaso(E.nomi), comp: C.nomeACaso(), df: 'normale' };
+  const f = foglio(`<h2>Fonda la compagnia</h2><div class="tappe">${TAPPE.map((t, i) => `<button data-tappa="${i}">${t}</button>`).join('')}</div><div class="fondazione"></div>`);
   const corpo = f.querySelector('.fondazione');
   // a capo scoperto e senza roba per il volto; per il resto con quella del mestiere
   const uomoDi = (nudo) => { const d = C.nuovoEroe(s); if (nudo) Object.assign(d, { corpo: 'tunica_bruna', elmo: '', scudo: '' }); return new RG.Uomo('eroe', 0, [0, 0], d); };
@@ -112,14 +123,14 @@ function fondazione(top) {
   };
   function vai(p) {
     const verso = Math.sign(p - s.passo); s.passo = p; passi[p]();
-    corpo.insertAdjacentHTML('beforeend', `<div class="scelte due naviga">${p ? '<button data-indietro>‹ Indietro</button>' : '<button data-carica>Carica da file</button>'}${p < 3 ? '<button class="oro" data-avanti>Avanti ›</button>' : '<button class="oro grande" data-fonda>Fonda la compagnia</button>'}</div>`);
-    corpo.querySelector('[data-indietro]')?.addEventListener('click', () => vai(p - 1)); corpo.querySelector('[data-carica]')?.addEventListener('click', carica);
+    corpo.insertAdjacentHTML('beforeend', `<div class="scelte due naviga"><button data-indietro>‹ ${p ? 'Indietro' : 'Menu'}</button>${p < 3 ? '<button class="oro" data-avanti>Avanti ›</button>' : '<button class="oro grande" data-fonda>Fonda la compagnia</button>'}</div>`);
+    corpo.querySelector('[data-indietro]').onclick = () => (p ? vai(p - 1) : indietro(compagnia));
     corpo.querySelector('[data-avanti]')?.addEventListener('click', () => vai(p + 1)); corpo.querySelector('[data-fonda]')?.addEventListener('click', fonda);
     f.querySelectorAll('[data-tappa]').forEach((x) => { const i = +x.dataset.tappa; x.className = i === p ? 'ora' : i < p ? 'fatta' : ''; x.setAttribute('aria-current', i === p ? 'step' : 'false'); });
     scorri(corpo.querySelector('.passo'), verso);
   }
   f.querySelectorAll('[data-tappa]').forEach((x) => { x.onclick = () => vai(+x.dataset.tappa); });
-  legaSchede(f); vai(0);
+  vai(0);
 }
 function esporta() {
   const a = document.createElement('a');
@@ -184,14 +195,14 @@ function bottino(avviso = '') {
 }
 /** Fuori dalle battaglie: quel che c'e' in sospeso (un evento, un incontro, una battaglia), se no la citta' o la mappa. */
 export function accampamento(avviso = '') {
-  fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota();
+  $('#alto').hidden = $('#basso').hidden = true; nota();
   if (camp.finita) { lasciaCarta(); sciolta(); return; } if (C.bottinoOra(camp)) { bottino(); return; } if (camp.evento) { evento(avviso ? [avviso] : []); return; } if (camp.inBattaglia) { allarme(avviso ? [avviso] : []); return; } if (camp.incontro) { incontro(avviso ? [avviso] : []); return; }
   if (!camp.citta) { carta(avviso); return; }
   bivacco(avviso);
 }
 /** Il foglio della compagnia, con la mappa dietro: in citta' mercato, lavoro, reclute, locanda e l'uscita; fuori caccia, riposo, addestramento. */
 export function bivacco(avviso = '') {
-  fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
+  $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
   if (camp.citta) daCapo(); segnaQui(() => bivacco(), camp.citta ? () => false : null);
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), campo = C.schierati(camp, posti());
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${segno('fiorini')}${k.premio} · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
@@ -220,7 +231,7 @@ function legaTestata(f) {
 }
 /** Le migliorie della compagnia: una riga ciascuna, coi gradi presi e il prossimo da comprare (in citta', con due tocchi). */
 function migliorie(avviso = '') {
-  fuoriCampagna(); $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
+  $('#alto').hidden = $('#basso').hidden = true; nota(); cartaDietro();
   segnaQui(() => migliorie(), camp.citta ? () => false : null);
   const v = C.migliorie(camp);
   const f = foglio(`${testataCompagnia('migliorie')}${avviso ? `<p>${html(avviso)}</p>` : `<p class="spento">${camp.citta ? 'Si pagano coi fiorini; i gradi più alti chiedono anche fama.' : 'Si comprano in città. I gradi più alti chiedono anche fama.'}</p>`}

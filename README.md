@@ -32,9 +32,9 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 | `js/regole.js` | Regole e IA nemica, senza grafica |
 | `js/compagnia.js` | La compagnia tra le battaglie: giornate, migliorie, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
-| `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco |
+| `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco, le impostazioni e la pausa |
 | `js/mondo.js` | La mappa della regione costruita dai dati: celle esagonali, terreno, fiumi, strade, covi, percorsi. Senza pagina |
-| `js/accampamento.js` | La compagnia tra le battaglie: fondare la compagnia e creare l'eroe, città, foglio Compagnia (oggi e migliorie), incontri col ritratto, bottino dopo la vittoria, mercato, inventario (col bordo della rarità), reclute, scheda dell'uomo |
+| `js/accampamento.js` | La compagnia tra le battaglie: il menu principale (all'avvio), fondare la compagnia e creare l'eroe, città, foglio Compagnia (oggi e migliorie), incontri col ritratto, bottino dopo la vittoria, mercato, inventario (col bordo della rarità), reclute, scheda dell'uomo |
 | `js/carta.js` | La mappa della regione sullo schermo: disegno, anteprima del cammino, turni, gruppi che si muovono |
 | `js/testi.js` | La tipografia dei testi: apostrofi curvi e trattini lunghi tra i numeri |
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti, e dove si torna con Indietro (anche col gesto del telefono o con Esc): una schermata aperta con `avanti()` va in pila, quelle da cui si riparte (mappa, città, battaglia) la svuotano con `daCapo()`, e il tasto che chiude si segna con `data-indietro` |
