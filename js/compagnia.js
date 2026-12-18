@@ -95,6 +95,7 @@ function impara(s, sc, u, vinta, v) {
     const prima = sc.arti[k] || 0; sc.arti[k] = prima + p; v.arti[k] = p;
     for (const so of Object.keys(a.talenti).map(Number).sort((x, y) => x - y)) if (prima < so && sc.arti[k] >= so) { sc.scelte.push({ tipo: 'talento', arte: k, soglia: so }); v.talenti++; }
   }
+  if (trucco(s, 'esperienza')) v.esperienza *= 3;
   v.livelli = cresci(s, sc, v.esperienza);
 }
 /** Aggiunge esperienza; a ogni livello resta una scelta da fare. Restituisce quanti livelli ha preso. */
@@ -689,10 +690,30 @@ export function azioni(s) {
   if (s.citta) v.push({ id: 'esci', nome: 'Esci dalla città', descr: 'Sulla mappa, verso dove vuoi' });
   return v;
 }
+// ---------------------------------------------------------------- i trucchi
+/** I trucchi, per provare il gioco o giocarlo senza fatica: si accendono dalle impostazioni e stanno nel salvataggio della compagnia. */
+export const TRUCCHI = {
+  fiorini: { nome: 'Fiorini infiniti', descr: 'La cassa non si svuota mai.' },
+  viveri: { nome: 'Viveri infiniti', descr: 'Nessuno patisce la fame.' },
+  guarigione: { nome: 'Guarigione immediata', descr: 'Le ferite si chiudono subito, nessuno resta a letto.' },
+  immortali: { nome: 'Nessuno muore', descr: 'Chi cade si rialza, senza ferite permanenti.' },
+  esperienza: { nome: 'Esperienza tripla', descr: 'Si cresce di livello tre volte più in fretta.' },
+  vittoria: { nome: 'Vittoria immediata', descr: 'Nella pausa della battaglia, un tasto la vince.' },
+};
+export const PIENO = { fiorini: 9999, viveri: 999 };
+export const trucco = (s, k) => !!s.trucchi?.[k];
+/** Accende o spegne un trucco, e lo applica subito. */
+export function cambiaTrucco(s, k) { if (!TRUCCHI[k]) return false; s.trucchi = { ...s.trucchi, [k]: !trucco(s, k) }; if (!s.trucchi[k]) delete s.trucchi[k]; if (!Object.keys(s.trucchi).length) delete s.trucchi; trucca(s); return true; }
+/** Applica i trucchi accesi: la cassa e la dispensa piene, le ferite chiuse. Si chiama dopo ogni giorno, battaglia e salvataggio. */
+export function trucca(s) {
+  if (trucco(s, 'fiorini')) s.fiorini = Math.max(s.fiorini, PIENO.fiorini);
+  if (trucco(s, 'viveri')) { s.viveri = Math.max(s.viveri, PIENO.viveri); s.fame = 0; }
+  if (trucco(s, 'guarigione')) for (const u of s.uomini) { u.ferita = 0; u.letto = 0; }
+}
 /** Passa un giorno: si mangia, si paga, le ferite si chiudono (k volte piu' in fretta riposando). Senza paga o senza cibo, dopo un po' qualcuno se ne va. */
 export function passaGiorno(s, riposo = false) {
   const C = DATI.compagnia, k = riposo === true ? C.riposo : riposo || 1, guariti = [], righe = [];
-  s.giorno++;
+  s.giorno++; trucca(s);
   const n = consumo(s); if (s.viveri >= n) { s.viveri -= n; s.fame = 0; } else { s.viveri = 0; s.fame++; righe.push('Non c’è abbastanza da mangiare: nessuno guarisce, e la fame logora.'); }
   const p = pagaTotale(s); if (s.fiorini >= p) { s.fiorini -= p; s.senzaPaga = 0; } else { s.fiorini = 0; s.senzaPaga++; righe.push('Non ci sono fiorini per la paga di oggi. Gli uomini mugugnano.'); }
   for (const u of s.uomini) {
@@ -705,7 +726,7 @@ export function passaGiorno(s, riposo = false) {
     s.fame = 0; s.senzaPaga = 0; // il prossimo, se le cose non cambiano, tra qualche giorno
   }
   if (guariti.length) righe.push(`Di nuovo in piedi: ${guariti.join(', ')}.`);
-  return { giorno: s.giorno, guariti, righe };
+  trucca(s); return { giorno: s.giorno, guariti, righe };
 }
 /** Un evento a caso tra quelli che possono capitare qui ("cammino" o "caccia"); resta in sospeso finche' non si sceglie. */
 function capita(s, dove, r) {
@@ -785,7 +806,7 @@ export function dopoBattaglia(s, b) {
     if (sc.pozione && !u.pozione) { v.bevuta = DATI.pozioni[sc.pozione]?.breve || ''; sc.pozione = ''; } // la pozione bevuta non c'e' piu'
     if (u.vivo) { sc.ferita = u.vitaMax - u.vita; v.esito = u.fuori ? 'scappato' : sc.ferita ? 'ferito' : 'illeso'; }
     else {
-      const t = caso(s, 1, 100), k = df.caduti;
+      const t = trucco(s, 'immortali') ? 101 : caso(s, 1, 100), k = df.caduti;
       if (t <= k.morte) { v.esito = 'morto'; morti.push(sc); s.uomini = s.uomini.filter((x) => x !== sc); s.caduti.push({ nome: sc.nome, giorno: s.giorno, campo: b.nome }); }
       else {
         v.esito = 'caduto'; const libere = Object.keys(C.ferite_permanenti).filter((f) => !sc.ferite.includes(f));
@@ -796,7 +817,7 @@ export function dopoBattaglia(s, b) {
     if (v.esito !== 'morto') impara(s, sc, u, vinta, v);
     r.uomini.push(v);
   }
-  s.battaglie++; s.inBattaglia = null;
+  s.battaglie++; s.inBattaglia = null; trucca(s);
   if (!(vinta && motivo.tipo === 'assalto')) r.fama += rinomanza(s, vinta ? 'vittoria' : 'sconfitta'); // assaltare dei viaggiatori non fa onore
   const furbi = 1 + dono(s, 'astuzia', 2) / 100;
   if (vinta) { const x = raccogli(s, b, morti); r.bottino = x.pezzi; r.viveri = x.viveri; s.viveri += x.viveri; }
@@ -905,6 +926,7 @@ export function carica(testo) {
   if (s.bottega && !(W.citta[s.bottega.citta] && Number.isFinite(s.bottega.giorno) && Array.isArray(s.bottega.lista) && s.bottega.lista.every((x) => x && pezzo(x.tipo, x.id) && Number.isFinite(x.prezzo)))) s.bottega = null;
   for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
   for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
+  const tr = Object.keys(TRUCCHI).filter((k) => s.trucchi?.[k] === true); delete s.trucchi; if (tr.length) { s.trucchi = Object.fromEntries(tr.map((k) => [k, true])); trucca(s); }
   if (s.inBattaglia && (!DATI.mappe[s.inBattaglia.mappa] || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
   return s;

@@ -30,7 +30,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 | `dati/armi.json`, `dati/protezioni.json` | Armi e protezioni: danni, armatura, peso, prezzo, `grado` (1-3, 4 i leggendari) e il disegno da cui vengono (`base`) |
 | `dati/difficolta.json` | Forza dei nemici e cosa succede a chi cade (morte, ferite permanenti, fine se muore l'eroe) |
 | `js/regole.js` | Regole e IA nemica, senza grafica |
-| `js/compagnia.js` | La compagnia tra le battaglie: giornate, migliorie, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, salvataggi con versione. Senza grafica |
+| `js/compagnia.js` | La compagnia tra le battaglie: giornate, migliorie, turni e movimento sulla mappa, gruppi in giro e incontri, viveri, paga, contratti, reclute e riserve, fama, inventario e bottega, eventi, ferite, caduti, i trucchi (dalle impostazioni), salvataggi con versione. Senza grafica |
 | `js/disegno.js` | Terreno e pedine composte a strati |
 | `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco, le impostazioni e la pausa |
 | `js/mondo.js` | La mappa della regione costruita dai dati: celle esagonali, terreno, fiumi, strade, covi, percorsi. Senza pagina |

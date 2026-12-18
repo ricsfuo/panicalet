@@ -10,7 +10,7 @@ import { nota, allaBattaglia, impostazioni, regole } from './gioco.js';
 import { carta, cartaDietro, lasciaCarta } from './carta.js';
 /** La compagnia salvata (null se non ce n'e'). */
 export let camp = null;
-export const salvaCamp = () => ricordo.scrivi('compagnia', C.salva(camp));
+export const salvaCamp = () => { C.trucca(camp); ricordo.scrivi('compagnia', C.salva(camp)); };
 /** All'avvio: la compagnia salvata nel browser. Restituisce un avviso se il salvataggio non si legge. */
 export function caricaSalvato() {
   const salvato = ricordo.leggi('compagnia', '');
@@ -35,7 +35,7 @@ export function compagnia(avviso = '') {
   const viva = camp && !camp.finita, df = camp && RG.DATI.difficolta[camp.difficolta];
   const f = foglio(`<div class="frontespizio"><h2>Compagnia di ventura</h2><p>Umbria, al tempo delle compagnie</p></div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}
     ${viva ? `<div class="stemma"><i></i><div><div class="nome-riga"><h3>${html(camp.nome)}</h3><button data-rinomina>Cambia nome</button></div>
-      <p class="spento">Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini, fama ${camp.fama} (${html(C.fama(camp).titolo.toLowerCase())}). Difficoltà ${html(df.nome).toLowerCase()}.</p></div></div>`
+      <p class="spento">Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini, fama ${camp.fama} (${html(C.fama(camp).titolo.toLowerCase())}). Difficoltà ${html(df.nome).toLowerCase()}.${Object.keys(camp.trucchi || {}).length ? ' Con i trucchi.' : ''}</p></div></div>`
     : camp ? `<h3>${html(camp.nome)}</h3><p>La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}</p>`
     : '<p>Un eroe, quattro uomini e pochi fiorini: fonda la tua compagnia di ventura e fatti un nome tra le città dell’Umbria.</p>'}
     <button class="oro grande" data-via ${viva && !camp.inBattaglia ? 'data-indietro' : ''}>${!camp ? 'Fonda una compagnia' : camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button>
