@@ -368,16 +368,19 @@ export function impostazioni(poi) {
   const f = foglio(`<h2>Impostazioni</h2>
     <h3>Chi comandi</h3><div class="scelte due"><button data-c="tutti">Tutta la compagnia</button><button data-c="eroe">Solo il mio eroe</button></div><p class="spento" data-detto></p>
     <h3>Animazioni</h3><div class="scelte due"><button data-v="0">Normali</button><button data-v="1">Veloci</button></div>
+    ${camp && !camp.finita ? `<h3>Trucchi</h3><p class="spento">Valgono per questa compagnia. Si spengono quando vuoi.</p><div class="scelte due trucchi">${Object.entries(C.TRUCCHI).map(([k, t]) => `<button data-tr="${k}"><b>${html(t.nome)}</b><small>${html(t.descr)}</small></button>`).join('')}</div>` : ''}
     <button class="oro grande" data-ok data-indietro>Fatto</button>`);
   const segna = () => {
     const s = (q, si) => f.querySelectorAll(q).forEach((x) => { x.className = si(x) ? 'scelta' : ''; x.setAttribute('aria-pressed', si(x)); });
     s('[data-c]', (x) => (x.dataset.c === 'eroe') === solo);
     s('[data-v]', (x) => (x.dataset.v === '1') === veloce);
+    s('[data-tr]', (x) => C.trucco(camp, x.dataset.tr));
     const n = camp && C.eroe(camp)?.nome;
     f.querySelector('[data-detto]').textContent = solo ? `In battaglia muovi solo ${n || 'il tuo eroe'}: gli altri li guida il computer.` : 'In battaglia muovi tutti gli uomini della compagnia.';
   };
   f.querySelectorAll('[data-c]').forEach((x) => { x.onclick = () => { solo = x.dataset.c === 'eroe'; ricordo.scrivi('comando', x.dataset.c); segna(); }; });
   f.querySelectorAll('[data-v]').forEach((x) => { x.onclick = () => { veloce = x.dataset.v === '1'; ricordo.scrivi('veloce', x.dataset.v); segna(); }; });
+  f.querySelectorAll('[data-tr]').forEach((x) => { x.onclick = () => { C.cambiaTrucco(camp, x.dataset.tr); salvaCamp(); segna(); }; });
   f.querySelector('[data-ok]').onclick = poi; segna();
 }
 /** Chiude la pausa e, se nel frattempo e' cambiato chi comanda, rimette in moto il turno. */

@@ -183,6 +183,23 @@ console.log(`${n} controlli, ${no} falliti`);
     const [a1, a2] = y.uomini.filter((u) => u.id !== y.eroe); a1.riserva = true; a2.letto = 2; const sq = C.schierati(y, 3);
     ok(sq.size === 3 && sq.has(y.eroe) && !sq.has(a1.id) && !sq.has(a2.id) && C.schieramento(y, 'guado').every((d) => C.schierati(y, DATI.mappe.guado.noi.length).has(d.id)), 'schierati: l’eroe, chi è in piedi, la riserva per ultima');
   }
+  { // i trucchi: cassa e dispensa piene, ferite chiuse, nessuno muore, esperienza tripla; stanno nel salvataggio
+    const z = C.nuova('normale', 'lapo', 83); z.fiorini = 5; z.viveri = 0;
+    ok(!C.cambiaTrucco(z, 'nessuno') && C.cambiaTrucco(z, 'fiorini') && z.fiorini === C.PIENO.fiorini, 'trucco: fiorini infiniti');
+    C.compra(z, 10); C.trucca(z); ok(z.fiorini === C.PIENO.fiorini, 'trucco: si spende e la cassa torna piena');
+    C.cambiaTrucco(z, 'viveri'); z.viveri = 0; C.passaGiorno(z); ok(z.viveri >= C.PIENO.viveri - 50 && !z.fame, 'trucco: viveri infiniti, niente fame');
+    z.uomini[1].ferita = 9; z.uomini[1].letto = 3; C.cambiaTrucco(z, 'guarigione'); ok(!z.uomini[1].ferita && !z.uomini[1].letto, 'trucco: guarigione immediata');
+    const c = C.carica(C.salva(z)); ok(C.trucco(c, 'fiorini') && C.trucco(c, 'guarigione') && !C.trucco(c, 'immortali'), 'trucchi nel salvataggio');
+    C.cambiaTrucco(z, 'fiorini'); ok(!C.trucco(z, 'fiorini') && !('fiorini' in z.trucchi), 'trucco spento');
+    const w = C.nuova('normale', 'lapo', 85); C.cambiaTrucco(w, 'viveri'); C.cambiaTrucco(w, 'viveri'); ok(!('trucchi' in w), 'tutti spenti: niente trucchi nel salvataggio');
+    const g = C.carica({ ...JSON.parse(C.salva(z)), trucchi: { fiorini: 'si', volare: true, viveri: true } }); ok(Object.keys(g.trucchi).join() === 'viveri', 'trucchi rovinati ripuliti');
+    DATI.difficolta.prova = { nome: 'Prova', nemici: 0, caduti: { morte: 100, permanente: 0 }, eroe_fine: true };
+    const y = C.nuova('prova', 'lapo', 84); C.cambiaTrucco(y, 'immortali'); C.cambiaTrucco(y, 'esperienza'); const n = y.uomini.length;
+    const b = new R.Battaglia('guado', 84, 'prova', C.schieramento(y, 'guado')); for (const u of b.vivi(0)) u.vita = 0; b.vincitore = 1; const r = C.dopoBattaglia(y, b);
+    const x = new R.Battaglia('guado', 84, 'prova', C.schieramento(C.nuova('prova', 'lapo', 84), 'guado')), E = DATI.compagnia.esperienza;
+    ok(y.uomini.length === n && !y.finita && r.uomini.every((v) => v.esito === 'caduto') && r.uomini[0].esperienza === 3 * Math.round(E.battaglia), 'trucco: nessuno muore, esperienza tripla');
+    delete DATI.difficolta.prova;
+  }
   { // le missioni nuove: difesa, taglia, lettera, reliquia
     const m = M.regione(), P0 = { ...W.probabilita }; Object.assign(W.probabilita, { cammino: 0, agguato_scorta: 0, riposo: 0, locanda: 0 });
     const nuovaZ = (seme) => { const z = C.nuova('normale', 'lapo', seme); z.fiorini = 500; z.gruppi = []; return z; };
