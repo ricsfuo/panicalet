@@ -81,11 +81,13 @@ export const passabile = (q) => !!q && q.tipo !== 'masso' && q.tipo !== 'acqua';
 function dado(seme) { let a = seme >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------------------------------------------------------------- campi procedurali
+/** Il seme del campo viene da quello della battaglia, ma con un altro numero: cosi' il campo non dipende dai dadi. */
+export const semeCampo = (seme) => (seme ^ 0x2545f491) >>> 0;
 /** Un campo nuovo dal seme, con le righe e i posti come in mappe.json: qualche altura (a volte col bosco in cima), macchie di bosco
  *  e fango, i posti dei due schieramenti ai lati (su erba o altura, i primi davanti), poi massi sparsi che non chiudono mai il passo.
  *  Il tipo pesa il terreno (i numeri in campi.json). Stesso seme e stesso tipo, stesso campo. */
-export function generaCampo(seme, tipo = 'aperto') {
-  const D = DATI.campi, T = D.tipi[tipo] || D.tipi.aperto, S = D.schieramento, r = dado(seme), caso = (a, b) => a + Math.floor(r() * (b - a + 1));
+export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
+  const D = DATI.campi, T = D.tipi[tipo] || D.tipi.aperto, r = dado(seme), caso = (a, b) => a + Math.floor(r() * (b - a + 1));
   const W = D.larghezza, H = D.altezza, g = Array.from({ length: H }, () => Array(W).fill('.'));
   const dentro = ([x, y]) => x >= 0 && y >= 0 && x < W && y < H, at = ([x, y]) => g[y][x], metti = ([x, y], t) => { g[y][x] = t; };
   // una macchia: da una casella a caso cresce verso le vicine, solo su erba
@@ -108,19 +110,26 @@ export function generaCampo(seme, tipo = 'aperto') {
   const difficili = () => g.flat().filter((t) => t !== '.' && t !== '^').length, tetto = (W * H * D.difficile_max) / 100;
   for (let i = caso(...T.alture); i > 0; i--) { const a = macchia(caso(...D.altura), '^'); if (a.length && r() * 100 < T.bosco_in_cima) for (const q of a.slice(0, Math.ceil(a.length / 3))) metti(q, 'B'); }
   for (const [t, n] of [['b', caso(...T.bosco)], ['f', caso(...T.fango)]]) for (let i = 0; i < n && difficili() < tetto; i++) macchia(caso(...D.macchia), t);
-  // i posti: un gruppo stretto attorno al centro della sua fascia, meglio dove il terreno e' libero; chi ci parte, parte su erba o altura
-  const posti = ([x0, x1], verso) => {
-    const cx = (x0 + x1) / 2, cy = (H - 1) / 2 + caso(-1, 1), v = [], peso = (q) => Math.hypot(q[0] - cx, (q[1] - cy) * 1.2) + (at(q) === '.' || at(q) === '^' ? 0 : 2.5);
-    for (let x = x0; x <= x1; x++) for (let y = 1; y < H - 1; y++) v.push([x, y]);
-    const presi = v.sort((a, b) => peso(a) - peso(b)).slice(0, S.posti);
-    for (const q of presi) if (at(q) !== '^') metti(q, at(q) === 'B' ? '^' : '.');
-    return presi.sort((a, b) => verso * (b[0] - a[0]) || a[1] - b[1]); // davanti i primi: i tiratori, che prendono gli ultimi, restano dietro
+  // i posti, secondo lo schieramento (campi.json): a gruppi, ognuno stretto attorno al centro del suo riquadro, meglio dove il terreno e' libero.
+  // "bordo" e' la prima o l'ultima fila, a caso ma uguale per tutti. Chi ci parte, parte su erba o altura; mai nell'acqua.
+  const SC = D.schieramenti[T.fiume ? 'fronte' : come] || D.schieramenti.fronte, bordo = r() < 0.5 ? [0, 1] : [H - 2, H - 1], presi = new Set();
+  const gruppo = ({ x: [x0, x1], y, n }) => {
+    const [y0, y1] = y === 'bordo' ? bordo : y, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0 > 2 ? caso(-1, 1) : 0), v = [];
+    const peso = (q) => Math.hypot(q[0] - cx, (q[1] - cy) * 1.2) + (at(q) === '.' || at(q) === '^' ? 0 : 2.5);
+    for (let x = x0; x <= x1; x++) for (let yy = y0; yy <= y1; yy++) if (!presi.has(K([x, yy])) && at([x, yy]) !== 'a' && at([x, yy]) !== 'g') v.push([x, yy]);
+    const scelti = v.sort((p, q) => peso(p) - peso(q)).slice(0, n); for (const q of scelti) { presi.add(K(q)); if (at(q) !== '^') metti(q, at(q) === 'B' ? '^' : '.'); }
+    return scelti;
   };
-  const noi = posti(S.noi, 1), loro = posti(S.loro, -1), occupati = new Set([...noi, ...loro].map(K));
+  const centro = (v) => [v.reduce((s, q) => s + q[0], 0) / v.length, v.reduce((s, q) => s + q[1], 0) / v.length];
+  const noi = SC.noi.flatMap(gruppo), loro = SC.loro.flatMap(gruppo), [nx, ny] = centro(noi), [lx, ly] = centro(loro);
+  // i primi posti sono i piu' vicini al nemico: li' va chi combatte da vicino, i tiratori prendono gli ultimi e restano dietro
+  noi.sort((p, q) => Math.hypot(p[0] - lx, p[1] - ly) - Math.hypot(q[0] - lx, q[1] - ly) || p[1] - q[1]);
+  loro.sort((p, q) => Math.hypot(p[0] - nx, p[1] - ny) - Math.hypot(q[0] - nx, q[1] - ny) || p[1] - q[1]);
+  const occupati = presi;
   // un masso resta solo se da un posto si arriva ancora a ogni casella senza massi
   const aperto = () => { const visti = new Set([K(noi[0])]), coda = [noi[0]]; while (coda.length) for (const q of vicini(coda.pop())) if (dentro(q) && at(q) !== 'r' && at(q) !== 'a' && !visti.has(K(q))) { visti.add(K(q)); coda.push(q); } return visti.size === W * H - g.flat().filter((t) => t === 'r' || t === 'a').length; };
   for (let i = caso(...T.massi), prove = 0; i > 0 && prove < 60; prove++) { const p = [caso(0, W - 1), caso(0, H - 1)]; if (occupati.has(K(p)) || at(p) !== '.') continue; metti(p, 'r'); if (aperto()) i--; else metti(p, '.'); }
-  return { nome: T.nome, tipo: D.tipi[tipo] ? tipo : 'aperto', righe: g.map((x) => x.join('')), noi: noi.map((q, i) => [D.uomini.noi[i], ...q]), loro: loro.map((q, i) => [D.uomini.loro[i], ...q]) };
+  return { nome: T.nome.replace(/^Scontro/, SC.nome || 'Scontro'), tipo: D.tipi[tipo] ? tipo : 'aperto', come: D.schieramenti[come] && !T.fiume ? come : 'fronte', righe: g.map((x) => x.join('')), noi: noi.map((q, i) => [D.uomini.noi[i], ...q]), loro: loro.map((q, i) => [D.uomini.loro[i], ...q]) };
 }
 
 export class Battaglia {
@@ -128,7 +137,7 @@ export class Battaglia {
    *  noi e loro: schede (con id) messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
   constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null, loro = null) {
     // un tipo di campo procedurale (selva, colli...) si fa dal seme: un altro numero, cosi' il campo non dipende dai dadi della battaglia
-    const m = typeof mappa !== 'string' ? mappa : DATI.mappe[mappa] || generaCampo((seme ^ 0x2545f491) >>> 0, mappa);
+    const m = typeof mappa !== 'string' ? mappa : DATI.mappe[mappa] || generaCampo(semeCampo(seme), mappa);
     this.mappa = typeof mappa === 'string' ? mappa : 'campo'; this.righe = m.righe; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
     // le stesse caselle in una griglia per colonne: cas() le trova senza comporre la chiave "x,y"
     this.griglia = [];

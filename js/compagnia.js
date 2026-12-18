@@ -1,6 +1,6 @@
 // La compagnia tra una battaglia e l'altra: chi c'e', ferite, giorni, fiorini, salvataggi.
 // Come regole.js non tocca pagina, tela o tempo: lo stato e' un oggetto semplice che si salva in JSON.
-import { DATI, figura, datiPezzo } from './regole.js';
+import { DATI, figura, datiPezzo, generaCampo, semeCampo } from './regole.js';
 import * as M from './mondo.js';
 
 export const VERSIONE = 9;
@@ -664,7 +664,7 @@ export function rispondi(s, id) {
   const W = DATI.mondo, g = o.gruppo, G = W.gruppi[g.tipo], t = adesso(s), r = { ...nuovoEsito(), testo: '' };
   const battaglia = (tipo) => {
     s.incontro = null; s.pm = 0;
-    if (preparaBattaglia(s, campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}) }, g.forza ?? forzaNemici(s, G.banda))) { r.battaglia = true; return; }
+    if (preparaBattaglia(s, campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda))) { r.battaglia = true; return; }
     s.viveri = Math.floor(s.viveri / 2); g.calma = t + W.calma.pagati; r.testo += ' Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro metà dei viveri.';
   };
   const tipo = g.contratto ? 'contratto' : 'gruppo';
@@ -797,7 +797,12 @@ export function giornata(s, azione) {
 /** Fissa la prossima battaglia (campo, seme, banda nemica e perche' si combatte), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
 export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
   if (s.finita || !pronti(s).length || (mappa && !campoValido(mappa)) || !DATI.bande[banda]) return null;
-  s.inBattaglia = { mappa: mappa || scegli(s, Object.keys(DATI.campi.tipi)), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo }; return s.inBattaglia;
+  // come ci si schiera: nell'agguato (al carro, o quando ci assalgono loro) i nemici arrivano anche dal fianco; assaltando dei viaggiatori, li si sorprende in colonna
+  const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : '';
+  s.inBattaglia = { mappa: mappa || scegli(s, Object.keys(DATI.campi.tipi)), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
+}
+/** Il campo della battaglia preparata p: un campo generato (col suo schieramento), o il nome di un campo fisso. */
+export function campoDi(p) { return DATI.campi.tipi[p.mappa] && p.come ? generaCampo(semeCampo(p.seme), p.mappa, p.come) : p.mappa;
 }
 /** Dopo la battaglia b: ferite, caduti, bottino, contratti, fine della compagnia. Il giorno e' gia' passato. Restituisce il resoconto. */
 export function dopoBattaglia(s, b) {
@@ -931,6 +936,7 @@ export function carica(testo) {
   for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
   const tr = Object.keys(TRUCCHI).filter((k) => s.trucchi?.[k] === true); delete s.trucchi; if (tr.length) { s.trucchi = Object.fromEntries(tr.map((k) => [k, true])); trucca(s); }
   if (s.inBattaglia && (!campoValido(s.inBattaglia.mappa) || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
+  if (s.inBattaglia && 'come' in s.inBattaglia && !DATI.campi.schieramenti[s.inBattaglia.come]) delete s.inBattaglia.come;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
   return s;
 }

@@ -208,6 +208,16 @@ console.log(`${n} controlli, ${no} falliti`);
     let ferme = 0; for (let i = 1; i <= 6; i++) { const b = gioca(new R.Battaglia(R.generaCampo(i, Object.keys(F.tipi)[i % 4]), i)); if (b.vincitore < 0) ferme++; }
     const b = new R.Battaglia(R.generaCampo(3, 'colli'), 3, 'normale', C.schieramento(C.nuova('normale', 'lapo', 3), 'guado'));
     ok(!ferme && b.mappa === 'campo' && b.uomini.length === 10 && b.uomini.every((u) => b.cas(u.cella)), 'campo: ci si combatte fino in fondo, con la compagnia');
+    // gli schieramenti: nell'agguato due nemici sul fianco, sulla prima o l'ultima fila; nella marcia loro in colonna su una fila e noi da un bordo
+    const dist = (a, b) => R.distanza([a[1], a[2]], [b[1], b[2]]); let storti = 0, fianco = 0, colonna = 0;
+    for (const tipo of ['aperto', 'selva', 'colli', 'palude']) for (let i = 1; i <= 80; i++) for (const come of ['agguato', 'marcia']) {
+      const c = R.generaCampo(i, tipo, come), g = c.righe, tutti = [...c.noi, ...c.loro], k = new Set(tutti.map((u) => u[1] + ',' + u[2]));
+      if (c.come !== come || c.noi.length !== 5 || c.loro.length !== 5 || k.size !== 10 || tutti.some((u) => !'.^'.includes(g[u[2]][u[1]])) || Math.min(...c.noi.flatMap((n) => c.loro.map((l) => dist(n, l)))) < 2) storti++;
+      if (come === 'agguato' && c.loro.filter((u) => u[2] <= 1 || u[2] >= H - 2).length < 2) fianco++;
+      if (come === 'marcia' && (new Set(c.loro.map((u) => u[2])).size !== 1 || c.noi.some((u) => u[2] > 1 && u[2] < H - 2))) colonna++;
+    }
+    ok(!storti, 'schieramenti: cinque per parte, su erba o altura, nessuno attaccato al nemico'); ok(!fianco, 'agguato: due nemici dal fianco'); ok(R.generaCampo(2, 'selva', 'marcia').nome === 'Assalto nella selva' && R.generaCampo(2, 'aperto', 'agguato').nome === 'Agguato in campo aperto' && R.generaCampo(2, 'colli').nome === 'Scontro sui colli', 'schieramenti: il nome del campo dice la situazione'); ok(!colonna, 'marcia: loro in colonna, noi da un bordo');
+    ok(R.generaCampo(4, 'fiume', 'agguato').come === 'fronte' && R.generaCampo(4, 'selva', 'boh').come === 'fronte', 'schieramenti: col fiume e se sconosciuto, di fronte');
     // nella compagnia: il campo viene dal posto della regione, nel salvataggio va solo il suo tipo (col seme della battaglia)
     const z = C.nuova('normale', 'lapo', 87), [c0, ci0] = [z.cella, z.citta], m = M.regione(), vicinoFiume = (i) => [i, ...M.vicini(m, i)].some((j) => m.fiume[j]), campi = {};
     for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
@@ -218,6 +228,12 @@ console.log(`${n} controlli, ${no} falliti`);
     ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
     ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');
     z.inBattaglia = null; ok(Object.keys(DATI.campi.tipi).includes(C.preparaBattaglia(z, null, 'predoni').mappa), 'campo: senza posto, un tipo a caso');
+    const come = (motivo) => { z.inBattaglia = null; return C.preparaBattaglia(z, 'aperto', 'predoni', motivo).come || 'fronte'; };
+    ok(come({ tipo: 'scorta' }) === 'agguato' && come({ tipo: 'gruppo', sorpresi: true }) === 'agguato' && come({ tipo: 'assalto' }) === 'marcia' && come({ tipo: 'contratto' }) === 'fronte', 'schieramento dal perché si combatte');
+    z.inBattaglia = null; const pa = C.preparaBattaglia(z, 'colli', 'predoni', { tipo: 'scorta' }), cpa = C.campoDi(pa), ba = new R.Battaglia(cpa, pa.seme, 'normale', C.schieramento(z, pa.mappa), C.nemici(z));
+    ok(cpa.come === 'agguato' && JSON.stringify(C.campoDi(C.carica(C.salva(z)).inBattaglia)) === JSON.stringify(cpa) && ba.uomini.every((u) => ba.cas(u.cella)) && C.campoDi({ mappa: 'guado', seme: 1 }) === 'guado', 'agguato: il campo si rifà uguale dal salvataggio');
+    ok(!('come' in C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...pa, come: 'boh' } }).inBattaglia), 'schieramento sconosciuto scartato');
+    let fermi = 0; for (let i = 1; i <= 4; i++) for (const cm of ['agguato', 'marcia']) if (gioca(new R.Battaglia(R.generaCampo(i, 'aperto', cm), i)).vincitore < 0) fermi++; ok(!fermi, 'agguato e marcia: si combatte fino in fondo');
   }
   { // le offerte di una citta': mai due dello stesso tipo, mai verso la meta del contratto in corso
     const z = C.nuova('normale', 'lapo', 81); let doppie = 0, stessa = 0;

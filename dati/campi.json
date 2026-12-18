@@ -7,6 +7,11 @@
   "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "fiume" },
   "fiume": { "colonne": [6, 8], "margine": [5, 9], "guadi": [1, 2], "fango_sulle_rive": 50 },
   "schieramento": { "noi": [1, 4], "loro": [10, 13], "posti": 5 },
+  "schieramenti": {
+    "fronte": { "nome": "Scontro", "noi": [{ "x": [1, 4], "y": [1, 7], "n": 5 }], "loro": [{ "x": [10, 13], "y": [1, 7], "n": 5 }] },
+    "agguato": { "nome": "Agguato", "noi": [{ "x": [4, 7], "y": [3, 5], "n": 5 }], "loro": [{ "x": [10, 13], "y": [1, 7], "n": 3 }, { "x": [3, 8], "y": "bordo", "n": 2 }] },
+    "marcia": { "nome": "Assalto", "noi": [{ "x": [2, 7], "y": "bordo", "n": 5 }], "loro": [{ "x": [5, 13], "y": [4, 4], "n": 5 }] }
+  },
   "uomini": {
     "noi": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
     "loro": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"]

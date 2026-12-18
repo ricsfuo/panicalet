@@ -438,7 +438,7 @@ async function nuova() {
   occupato = true;
   passi = new Map();
   lasciaCarta();
-  const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(p.mappa, p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp));
+  const p = camp.inBattaglia; eroe = camp.eroe; b = new Battaglia(C.campoDi(p), p.seme, camp.difficolta, C.schieramento(camp, p.mappa), C.nemici(camp));
   if (!b.uomini.some((u) => !u.squadra && u.id === eroe)) solo = false; // l'eroe e' a letto: comanda tutti
   suolo = D.terreno(b, Math.min(2.2, Math.max(1.4, dpr * 0.85)));
   vista = new Map(b.uomini.map((u) => { const [x, y] = D.centro(u.cella, b.cas(u.cella).alt); return [u, { x, y, dx: 0, dy: 0, rot: 0, alfa: 1, lampo: 0, vita: u.vita, corpo: u.corpo, testa: u.testa, scudo: u.scudo, morale: u.morale }]; }));
