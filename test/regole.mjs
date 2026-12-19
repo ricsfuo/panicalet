@@ -314,7 +314,7 @@ console.log(`${n} controlli, ${no} falliti`);
     // difesa: entrando nella citta' si combatte; vincendo si e' pagati, perdendo la citta' vi tiene il muso
     let z = nuovaZ(61); ok(offerta(z, 'difesa', 'perugia') && z.contratto.gruppo == null && C.metaContratto(z) === m.dove.perugia, 'difesa: la meta è la città');
     accanto(z, 'perugia'); let r = C.muovi(z, m.dove.perugia);
-    ok(r.battaglia && z.citta === 'perugia' && z.inBattaglia.motivo.tipo === 'contratto' && z.inBattaglia.banda === W.contratti.difesa.bande[0] && r.righe.some((x) => x.includes('sotto le mura')), 'difesa: appena entrati, la battaglia sotto le mura');
+    ok(r.battaglia && z.citta === 'perugia' && z.inBattaglia.motivo.tipo === 'contratto' && z.inBattaglia.banda === W.contratti.difesa.bande[0] && r.righe.some((x) => x.includes('sui casali attorno')), 'difesa: appena entrati, la battaglia sui casali');
     let f0 = z.fiorini; r = batti(z, true); ok(r.premio === 100 && !z.contratto && z.fiorini === f0 + r.fiorini + 100, 'difesa vinta e pagata');
     z = nuovaZ(62); offerta(z, 'difesa', 'perugia'); accanto(z, 'perugia'); C.muovi(z, m.dove.perugia); r = batti(z, false);
     ok(!z.contratto && C.malvisti(z, 'perugia') && r.righe.some((x) => x.includes('saccheggiata')), 'difesa persa: la città vi tiene il muso');
