@@ -167,7 +167,7 @@ button:disabled { opacity: .45; cursor: default }
 .oggi button b { font: 600 19px Titoli, Georgia, serif }
 .oggi button .spento { font-size: 12px; line-height: 15px }
 .oggi button:disabled { opacity: .5 }
-.contratto { padding: 7px 10px; border-left: 3px solid var(--oro); background: rgba(230, 174, 63, .08); font-size: 14px }
+.contratto [data-lascia] { float: right; min-height: 44px; margin: -6px 0 0 8px; padding: 0 12px } .contratto { padding: 7px 10px; display: flow-root; border-left: 3px solid var(--oro); background: rgba(230, 174, 63, .08); font-size: 14px }
 .risposte { display: grid; gap: 7px }
 .risposte button small { font-weight: 400; color: var(--spento) }
 .offerte { grid-template-columns: 1fr }

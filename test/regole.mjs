@@ -324,6 +324,15 @@ console.log(`${n} controlli, ${no} falliti`);
     ok(tg && tg.vaga && tg.capo === capo && C.nomeGruppo(tg).includes(capo) && C.visibili(z).includes(tg) && C.testoContratto(z.contratto).titolo === `Taglia su ${capo}`, 'taglia: il bandito ha un nome e si vede sulla mappa');
     C.esci(z); z.cella = m.dove.orvieto; const tane = new Set([tg.tana]); for (let i = 0; i < 60; i++) { C.passaTurno(z); z.evento = null; z.incontro = null; z.inBattaglia = null; tane.add(tg.tana); }
     ok(tane.size >= 2 && C.gruppo(z, tg.id), 'taglia: il bandito cambia covo');
+    // il bandito caduto resta caduto anche se la battaglia e' persa: la taglia si paga, e i suoi vanno avanti senza di lui
+    { const zc = nuovaZ(66); offerta(zc, 'taglia', 'perugia'); const g = C.gruppo(zc, zc.contratto.gruppo); zc.inBattaglia = { mappa: 'guado', seme: 1, banda: 'taglia', forza: 1, quanti: 5, motivo: { tipo: 'contratto', gruppo: g.id, capo } };
+      const b = new R.Battaglia('guado', 1, 'normale', C.schieramento(zc, 'guado'), C.nemici(zc)), cb = b.uomini.find((u) => u.squadra && u.nome === capo); if (cb) cb.vita = 0; b.vincitore = 1; const f0 = zc.fiorini, rc = C.dopoBattaglia(zc, b);
+      ok(cb && rc.premio === 100 && !zc.contratto && C.gruppo(zc, g.id) && !g.capo && !g.contratto && !C.nomeGruppo(g).includes(capo) && zc.fiorini === f0 + rc.fiorini + 100, 'taglia: il bandito caduto in una battaglia persa resta caduto, e la taglia si paga'); }
+    // il contratto si puo' lasciare: niente paga, la voce gira, il gruppo torna un gruppo qualunque; nel registro la citta' resta maiuscola
+    { const zl = nuovaZ(67); zl.fama = 20; ok(C.lasciaContratto(zl) === null, 'lasciare: senza contratto non si lascia niente');
+      offerta(zl, 'difesa', 'perugia'); ok(zl.registro[0].includes('difendere Perugia'), 'registro: il titolo minuscolo, la città no');
+      const x = C.lasciaContratto(zl); ok(x && !zl.contratto && zl.fama < 20 && zl.registro[0].includes('Lasciate il contratto') && C.malvisti(zl, 'perugia'), 'lasciare: niente paga, la voce gira, la città difesa vi tiene il muso');
+      const zt = nuovaZ(68); offerta(zt, 'taglia', 'perugia'); const g = C.gruppo(zt, zt.contratto.gruppo); C.lasciaContratto(zt); ok(!zt.contratto && !g.contratto, 'lasciare: il bandito non è più quello del contratto'); }
     { const tc = C.offerte; const zo = nuovaZ(65); zo.offerte = null; zo.giorno = 2; let trovata = null; for (let g = 2; g < 200 && !trovata; g += W.offerte_ogni) { zo.giorno = g; zo.offerte = null; C.giornata(zo, 'riposa'); zo.evento = null; zo.inBattaglia = null; zo.incontro = null; trovata = C.offerte(zo).find((k) => k.tipo === 'taglia'); }
       ok(trovata && trovata.capo && trovata.forza === C.forzaNemici(zo, 'taglia') + W.contratti.taglia.forza_extra, 'taglia: nelle offerte, con un nome e più forte del solito'); }
     z = nuovaZ(66); offerta(z, 'taglia', 'perugia'); const tg2 = C.gruppo(z, z.contratto.gruppo); C.esci(z); z.cella = M.vicini(m, tg2.cella).find((c) => m.passo[c] < Infinity && !C.gruppo(z, c) && !m.citta.has(c)); C.muovi(z, tg2.cella);
@@ -768,6 +777,20 @@ console.log(`${n} controlli, ${no} falliti`);
         C.esci(y); y.gruppi = [ca]; y.cella = M.vicini(m, ca.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); const f0 = y.fiorini;
         C.muovi(y, ca.cella); C.rispondi(y, 'combatti'); ok(y.inBattaglia?.motivo.tipo === 'contratto', 'accampamento: si combatte per il contratto');
         const rb = battiQui(y, 0); ok(!y.contratto && !y.gruppi.includes(ca) && rb.premio === k.premio && y.fiorini - f0 >= k.premio + W.gruppi.accampamento.bottino[0] - C.pagaTotale(y) * 2, 'accampamento: bruciato, il premio e quello che c’è nelle capanne'); } }
+    // sempre un lavoro alla portata: in ogni giro di offerte, almeno una contro la banda piu' debole che un contratto puo' avere
+    { let y = C.nuova('normale', 'lapo', 71), tutte = true, giri = 0;
+      const min = Math.min(...Object.values(W.contratti).map((t) => Math.min(...t.bande.map((b) => DATI.bande[b].forza))));
+      for (const c of Object.keys(W.citta)) for (let g = 0; g < 8; g++) { y.giorno = 1 + g * 3; y.citta = c; y.cella = m.dove[c]; y.offerte = null; y = C.carica(C.salva(y)); const of = C.offerte(y); if (!of.length) continue; giri++; if (!of.some((o) => DATI.bande[o.banda].forza <= min)) tutte = false; }
+      ok(giri > 20 && tutte, 'offerte: sempre un lavoro contro la banda più debole');
+      ok(/^\d+( o \d+)? uomini$/.test(C.quantiDetto(y, 'predoni')) && C.quantiDetto(y, 'predoni').startsWith(String(C.quantiBanda(y, 'predoni', 0))), 'offerte: quanti uomini, in parole'); }
+    // chi resta fuori perche' i posti sono pochi si puo' far scendere in campo: passa davanti, e resta fuori l'ultimo
+    { const y = C.nuova('normale', 'lapo', 72), n = C.postiIn(y); while (y.uomini.length <= n) y.uomini.push({ ...structuredClone(y.uomini[1]), id: 'altro' + y.uomini.length });
+      const ul = y.uomini.at(-1); ok(!C.schierati(y, n).has(ul.id) && C.davanti(y, ul.id) && C.schierati(y, n).has(ul.id) && C.schierati(y, n).has(y.eroe) && !C.davanti(y, y.eroe), 'riserva: chi resta fuori passa davanti'); }
+    // la campagna finisce con un incontro appena tentato: non resta in sospeso
+    { const y = C.nuova('normale', 'lapo', 73); C.esci(y); const c = [...m.passo.keys()].find((i) => m.passo[i] < Infinity && !m.zona[i] && !m.citta.has(i) && M.vicini(m, i).some((q) => m.passo[q] < Infinity && !m.citta.has(q)));
+      const br = { ...C.nuova('normale', 'lapo', 73).gruppi.find(C.ostile) }; br.cella = M.vicini(m, c).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); br.calma = 0; br.sosta = 0; y.gruppi = [br]; y.cella = c; y.via = null;
+      y.guerra = { parte: 'perugia', nemico: 'assisi', giorno: y.giorno - W.guerra.durata - 2, riserve: 1 }; y.turno = W.turni_al_giorno - 1; C.passaTurno(y);
+      ok(y.finita && !y.incontro && !y.evento, 'fine della campagna: nessun incontro resta in sospeso'); }
   }
   // salvataggi
   const v7 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 33))); v7.versione = 7; for (const k of ['cella', 'turno', 'pm', 'via', 'bersaglio', 'mosso', 'gruppi', 'prossimo', 'incontro', 'malvisti']) delete v7[k];
