@@ -8,6 +8,9 @@
     "B": "altura con bosco",
     "a": "acqua: non ci si entra",
     "g": "guado: acqua bassa, si passa a fatica",
+    "s": "strada: come l'erba, ma stanca meno",
+    "m": "muretto: si scavalca a fatica, e chi ci sta dietro e' colpito meno",
+    "c": "casa: non ci si entra",
     "spazio": "niente"
   }
 }

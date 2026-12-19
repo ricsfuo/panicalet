@@ -1,5 +1,5 @@
 // Tutto quello che finisce sulla tela: terreno, pedine, effetti. Le misure sono in "unita' mondo".
-import { DATI, vicino, figura, datiPezzo } from './regole.js';
+import { DATI, vicino, vicini, figura, datiPezzo } from './regole.js';
 
 export const R = 38, SCH = 0.64, COL = 57, RIGA = 42.1, ALT = 11, INCH = '#17130f';
 const X0 = -160, Y0 = -300, UW = 330, UH = 340, SP = 1.6; // riquadro delle pedine e sua risoluzione
@@ -125,9 +125,44 @@ export function terreno(b, scala) {
     if (fuori) { esagono(g, x, y, 1.02); g.fillStyle = 'rgba(14,18,12,.45)'; g.fill(); } // fuori dal campo e' tutto in ombra
     if (tipo === 'bosco') for (const [dx, dy, s] of [[-15, -6, 0.5], [14, -2, 0.58], [-2, 8, 0.5]]) cose.push({ img: `campo/albero_${r() < 0.55 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 3)}`, x: x + dx + r() * 4, y: y + dy, s: s * (0.92 + r() * 0.2), cella: fuori ? null : p, w: 112, h: 128, ax: 56, ay: 116 });
     if (tipo === 'masso') cose.push({ img: `campo/masso_${Math.floor(r() * 2)}`, x, y: y + 6, s: 0.72, cella: p, w: 112, h: 68, ax: 56, ay: 50 });
+    if (tipo === 'casa') { const v = Math.floor(r() * 4), cx = x, cy = y + 4; cose.push({ disegna: (gg) => casa(gg, cx, cy, v), x, y: y + 4, cella: p }); }
   }
+  // la strada e i muretti, sopra le caselle: tratti da un centro all'altro delle caselle vicine dello stesso tipo
+  const di = (p, t) => b.cas(p)?.tipo === t, tratti = (t) => { const v = [];
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const p = [x, y]; if (!di(p, t)) continue; const accanto = vicini(p).filter((q) => di(q, t));
+      for (const q of accanto) if (q[1] * nx + q[0] > y * nx + x) v.push([centro(p), centro(q)]);
+      if (t === 'strada' && (x === 0 || x === nx - 1)) v.push([centro(p), centro([x ? nx : -1, y])]); // fuori dal bordo la strada continua (la casella accanto nella stessa riga e' sempre vicina)
+      if (!accanto.length && t === 'muretto') { const [cx, cy] = centro(p); v.push([[cx - 15, cy + 2], [cx + 15, cy - 2]]); } }
+    return v; };
+  const linea = (v, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); for (const [a, z] of v) { g.moveTo(...a); g.lineTo(...z); } g.stroke(); };
+  const strada = tratti('strada');
+  if (strada.length) { linea(strada, 25, '#2a2418'); linea(strada, 22, '#8a7750'); linea(strada, 12, '#97845a');
+    g.fillStyle = 'rgba(60,48,30,.45)'; for (const [a, z] of strada) for (let i = 0; i < 4; i++) { const t = r(); g.beginPath(); g.ellipse(a[0] + (z[0] - a[0]) * t + r() * 10 - 5, a[1] + (z[1] - a[1]) * t + r() * 8 - 4, 1.6, 1.1, 0, 0, 7); g.fill(); }
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (di([x, y], 'strada')) { const [cx, cy] = centro([x, y]); esagono(g, cx, cy); g.strokeStyle = 'rgba(57,66,42,.55)'; g.lineWidth = 1.1; g.stroke(); } } // le caselle si vedono anche sulla strada
+  const muri = tratti('muretto');
+  if (muri.length) { linea(muri, 10, INCH); linea(muri, 7, '#a59c86');
+    g.strokeStyle = 'rgba(40,34,26,.7)'; g.lineWidth = 1; for (const [a, z] of muri) { const l = Math.hypot(z[0] - a[0], z[1] - a[1]), nx2 = -(z[1] - a[1]) / l, ny2 = (z[0] - a[0]) / l;
+      for (let s = 5; s < l; s += 7) { const px = a[0] + ((z[0] - a[0]) * s) / l, py = a[1] + ((z[1] - a[1]) * s) / l; g.beginPath(); g.moveTo(px - nx2 * 3, py - ny2 * 3); g.lineTo(px + nx2 * 3, py + ny2 * 3); g.stroke(); } } }
   cose.filter((o) => !o.cella).forEach((o) => disegnaCosa(g, o));
   return { tela: c, x: ox, y: oy, w, h, cose: cose.filter((o) => o.cella), limiti: [centro([0, 0])[0] - R, centro([0, 0])[1] - 60, centro([nx - 1, 0])[0] + R, centro([0, ny - 1])[1] + 50] };
 }
-export function disegnaCosa(g, o, alfa = 1) { g.globalAlpha = alfa; g.drawImage(IMG[o.img], o.x - o.ax * o.s, o.y - o.ay * o.s, o.w * o.s, o.h * o.s); g.globalAlpha = 1; }
+export function disegnaCosa(g, o, alfa = 1) { g.globalAlpha = alfa; if (o.disegna) { o.disegna(g); g.globalAlpha = 1; return; } g.drawImage(IMG[o.img], o.x - o.ax * o.s, o.y - o.ay * o.s, o.w * o.s, o.h * o.s); g.globalAlpha = 1; }
 
+/** Una casa di pietra col tetto di coppi, vista un po' dall'alto come le pedine: facciata, fianco in ombra, tetto a falda. v cambia misure e colori. */
+function casa(g, x0c, y0c, v) {
+  g.save(); g.translate(x0c, y0c); g.scale(1.3, 1.3); const x = 0, y = 0; // un po' piu' grande delle pedine viste da vicino: e' una casa
+  const w = 28 + (v & 1) * 6, h = 17 + (v >> 1) * 4, d = 11, x0 = x - w / 2 - 4, x1 = x0 + w, base = y + 6, cima = base - h;
+  const muro = ['#c4b493', '#bcab88', '#c9b99a', '#b8a684'][v], tetto = ['#a3512f', '#9a4a2a', '#ad5a35', '#934528'][v];
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = INCH; g.lineWidth = 1.6;
+  g.fillStyle = 'rgba(18,15,10,.35)'; g.beginPath(); g.ellipse(x + 2, base + 3, w * 0.8, 8, 0, 0, 7); g.fill(); // ombra
+  const poli = (pt, f) => { g.beginPath(); pt.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.fillStyle = f; g.fill(); g.stroke(); };
+  poli([[x1, base], [x1 + d, base - d * 0.6], [x1 + d, cima - d * 0.6], [x1, cima]], '#9a8a6c'); // fianco
+  poli([[x0, base], [x1, base], [x1, cima], [x0, cima]], muro); // facciata
+  g.strokeStyle = 'rgba(70,58,40,.55)'; g.lineWidth = 1; for (const [a, b, l] of [[x0 + 4, cima + 5, 7], [x1 - 11, cima + 9, 6], [x0 + 9, base - 4, 8]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(a + l, b); g.stroke(); } // conci
+  g.strokeStyle = INCH; g.lineWidth = 1.6;
+  poli([[x0 + w * 0.38, base], [x0 + w * 0.38, base - 10], [x0 + w * 0.38 + 7, base - 10], [x0 + w * 0.38 + 7, base]], '#3b2b1c'); // porta
+  if (v !== 2) poli([[x1 + 3, cima + 4], [x1 + 7, cima + 1.6], [x1 + 7, cima + 7], [x1 + 3, cima + 9.4]], '#2a2117'); // finestrella sul fianco
+  poli([[x0 - 3, cima + 2], [x1 + 2, cima + 2], [x1 + d + 3, cima - d * 0.6 - 7], [x0 + d - 2, cima - d * 0.6 - 7]], tetto); // tetto
+  g.strokeStyle = 'rgba(70,25,12,.6)'; g.lineWidth = 1; for (let i = 1; i < 5; i++) { const t = i / 5; g.beginPath(); g.moveTo(x0 - 3 + (x1 + 5 - x0) * t, cima + 2); g.lineTo(x0 + d - 2 + (x1 + 5 - x0) * t, cima - d * 0.6 - 7); g.stroke(); } // file di coppi
+  g.restore(); g.restore();
+}
