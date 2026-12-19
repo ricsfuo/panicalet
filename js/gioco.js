@@ -10,7 +10,7 @@ import { lasciaCarta } from './carta.js';
 
 const campo = $('#campo'), g = campo.getContext('2d');
 let b = null, suolo = null, vista = new Map(), cam = { x: 0, y: 0, z: 1 }, W = 0, H = 0, dpr = 1, sporco = true;
-let occupato = true, scelta = '', ante = null, guardato = null, passi = new Map(), partita = 0, inMenu = false;
+let occupato = true, scelta = '', ante = null, guardato = null, passi = new Map(), partita = 0, inMenu = false, fermiRound = 0;
 export let veloce = ricordo.leggi('veloce', '0') === '1';
 export let solo = ricordo.leggi('comando', 'tutti') === 'eroe', eroe = '';
 /** Vero se l'uomo lo muovi tu; falso se ci pensa il computer. */
@@ -189,7 +189,8 @@ async function dopo() {
   if (questa !== partita) return;
   b.avanzaSeMorto();
   await racconta();
-  while (questa === partita && b.vincitore < 0 && !mio(b.attivo)) { if (!IA.agisci(b) && b.attivo.inCampo) b.fineTurno(); b.avanzaSeMorto(); await racconta(); }
+  // nel round in cui la compagnia resta ferma, i suoi uomini passano il turno da soli
+  while (questa === partita && b.vincitore < 0 && (!mio(b.attivo) || fermiRound === b.round)) { if (mio(b.attivo)) b.fineTurno(); else if (!IA.agisci(b) && b.attivo.inCampo) b.fineTurno(); b.avanzaSeMorto(); await racconta(); }
   if (questa !== partita || b.vincitore >= 0) return;
   occupato = false;
   const u = b.attivo;
@@ -202,10 +203,12 @@ const finisci = () => esegui(() => { b.fineTurno(); return true; });
 // ---------------------------------------------------------------- tocchi sul campo
 function cosaTocca(x, y) {
   let m = null;
-  for (const [u, v] of vista) if (u.inCampo && Math.abs(x - v.x) < 14 && y > v.y - (u.squadra ? 60 : 28) && y < v.y + 8 && (!m || v.y > vista.get(m).y)) m = u;
+  for (const [u, v] of vista) if (u.inCampo && Math.abs(x - v.x) < 18 && y > v.y - (u.squadra ? 60 : 28) && y < v.y + 8 && (!m || v.y > vista.get(m).y)) m = u;
   let c = null, d = 1.05;
   for (const [k, q] of b.caselle) { const p = RG.C(k), [cx, cy] = D.centro(p, q.alt), e = ((x - cx) / 36) ** 2 + ((y - cy) / 23) ** 2; if (e < d) { d = e; c = p; } }
-  const qui = c && b.chi(c); return { u: qui || m, c, dietro: !qui && !!m };
+  // la pedina davanti copre quella dietro: se il tocco cade sul suo busto, vince lei
+  let qui = c && b.chi(c); if (qui && m && m !== qui && vista.get(m) && vista.get(qui) && vista.get(m).y > vista.get(qui).y) qui = null;
+  return { u: qui || m, c, dietro: !qui && !!m && !(c && b.chi(c)) };
 }
 function tocco(sx, sy) {
   if (!b || b.vincitore >= 0) return; const u = b.attivo, t = cosaTocca(...alMondo(sx, sy)), c = t.c; let n = t.u;
@@ -357,7 +360,14 @@ function azioni() {
       const q = [...z.querySelectorAll('[data-a]')].find((x) => x.dataset.a === id);
       nota(`<div><span>${html(a.nome)}</span><strong>${a.pa}<small> PA</small></strong></div>${html(a.descr)} Fatica +${a.fatica}.${no ? `<p class="male">${html(no)}</p>` : `<p class="poi">${a.portata ? 'Scegli un nemico' : 'Tocca ancora per usare'}</p>`}`, q);
     }; return t;
-  }), Object.assign(document.createElement('button'), { innerHTML: ico('attendi') + '<span>Attendi</span>', disabled: !libero_ || !b.puoAttendere(), onclick: () => esegui(() => b.attendi()) }), Object.assign(document.createElement('button'), { className: 'oro', innerHTML: 'Fine<br>turno', disabled: !libero_, onclick: finisci }));
+  }), Object.assign(document.createElement('button'), { innerHTML: ico('attendi') + '<span>Attendi</span>', disabled: !libero_ || !b.puoAttendere(), onclick: () => esegui(() => b.attendi()) }), ...(solo || b.round !== 1 ? [] : [Object.assign(document.createElement('button'), { innerHTML: 'Tutti<br>fermi', disabled: !libero_, onclick: (e) => tuttiFermi(e.currentTarget) })]), Object.assign(document.createElement('button'), { className: 'oro', innerHTML: 'Fine<br>turno', disabled: !libero_, onclick: finisci }));
+}
+/** Primo round: tutta la compagnia aspetta che il nemico si avvicini. Un tocco spiega, il secondo conferma. */
+function tuttiFermi(t) {
+  if (occupato) return;
+  if (ante?.id === 'fermi') { fermiRound = b.round; esegui(() => { b.fineTurno(); return true; }); return; }
+  ante = { id: 'fermi' }; guardato = null; sporco = true;
+  nota('<div><span>Tutti fermi</span></div>I tuoi uomini restano dove sono per questo round e lasciano venire avanti il nemico.<p class="poi">Tocca ancora per confermare</p>', t);
 }
 function pannelli() { $('#basso').hidden = false; schedaAggiorna(); azioni(); sporco = true; }
 
