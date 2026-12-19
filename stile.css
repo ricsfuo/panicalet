@@ -334,7 +334,7 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .v-anteprima { grid-row: 4; justify-self: center; max-width: min(560px, 100%); padding: 8px 14px; font-size: 14px; line-height: 19px; text-align: center } .v-anteprima span { color: var(--oro) } .v-anteprima .male { color: #ff9c7c }
 .v-basso { grid-row: 5; display: flex; justify-content: space-between; align-items: end; gap: 8px }
 .v-conto { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; padding: 7px 12px; font-weight: 700 } .v-conto > span { display: flex; align-items: center; gap: 4px } .v-conto .ico { width: 18px; height: 18px }
-.v-conto small { font-weight: 400; color: var(--spento) } .v-conto .male, .v-conto .male small { color: #ff9c7c } .v-contratto { flex-basis: 100%; padding: 6px 0; cursor: pointer } .v-contratto u { color: var(--oro, #e2b13c) }
+[data-spiega] { cursor: pointer } .v-conto small { font-weight: 400; color: var(--spento) } .v-conto .male, .v-conto .male small { color: #ff9c7c } .v-contratto { flex-basis: 100%; padding: 6px 0; cursor: pointer } .v-contratto u { color: var(--oro, #e2b13c) }
 .v-tasti { display: flex; gap: 8px; margin-left: auto } .v-tasti button { min-height: 52px; padding: 0 16px; font: 600 19px Titoli, Georgia, serif; white-space: nowrap }
 @media (max-width: 640px) { .v-basso { flex-direction: column; align-items: stretch } .v-tasti { margin: 0 } .v-tasti button { flex: 1; padding: 0 8px } }
 .tasti-testata { display: flex; gap: 6px } .tasti-testata button { min-width: 78px }
