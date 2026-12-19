@@ -96,7 +96,8 @@ export function pedina(u, v, armi = true) {
   g.drawImage(strato('corpo', d.corpo, !!u.squadra), 0, 0); if (rotta) m('danni');
   if (!(elmo && f('elmo') === 'elmo')) m('testa_' + d.volto);
   m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + capelli(d.volto)); if (ferito) m('sangue');
-  if (armi) { m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + f('scudo')); }
+  // i pugni ferrati: il guanto di ferro va sopra la mano
+  if (armi) { const pugni = f('arma') === 'pugni'; if (!pugni) m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (pugni) m('arma_pugni'); if (sc) m('scudo_' + f('scudo')); }
   memoria.set(k, c); return c;
 }
 export function ritratto(u, v, lato) {

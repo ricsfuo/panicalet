@@ -10,6 +10,7 @@
     "gambesone_verde": {"nome": "Gambesone", "armatura": 50, "peso": 5, "prezzo": 28, "descr": "Giubba trapuntata a molti strati di lino. Leggera, attutisce i colpi.", "classe": "leggera", "grado": 3},
     "gambesone_bruno": {"nome": "Gambesone", "armatura": 50, "peso": 5, "prezzo": 28, "descr": "Giubba trapuntata a molti strati di lino. Leggera, attutisce i colpi.", "classe": "leggera", "grado": 3},
     "saio": {"nome": "Saio rinforzato", "armatura": 35, "peso": 3, "prezzo": 15, "descr": "Saio di lana grossa con qualche pezza di cuoio cucita sopra. Meglio di niente.", "classe": "leggera", "grado": 2},
+    "saio_ferrato": {"nome": "Saio ferrato", "armatura": 95, "peso": 9, "prezzo": 160, "base": "saio", "classe": "media", "grado": 3, "descr": "Un saio come gli altri, se non fosse per la maglia di ferro cucita dentro. Chi lo porta sembra un frate, finché non lo colpisci."},
     "tunica_bruna": {"nome": "Tunica", "armatura": 20, "peso": 1, "prezzo": 5, "descr": "Una tunica da lavoro. Non ferma quasi niente.", "classe": "leggera", "grado": 1},
     "tabarda_perugia": {"nome": "Tabarda di Perugia", "armatura": 60, "peso": 6, "prezzo": 60, "base": "sopravveste", "classe": "leggera", "grado": 3, "riservata": true, "descr": "Gambesone e un po’ di maglia, sotto il panno rosso col grifo bianco coronato. La portano solo i soldati del comune.",
       "stemma": {"campo": ["#b3322b"], "figure": [{"tipo": "grifo", "colore": "#f1ece0", "corona": "#e2b13c"}]}},
@@ -49,6 +50,6 @@
     "palvese_comune": {"nome": "Palvese del Comune", "difesa": 28, "tenuta": 84, "peso": 14, "prezzo": 240, "base": "palvese_torre", "classe": "grande", "grado": 3, "descr": "Palvese dipinto con lo stemma del Comune, di legno stagionato e ferro: non cede."},
     "rotella_sole": {"nome": "Rotella del Sole", "difesa": 23, "tenuta": 56, "peso": 5, "prezzo": 600, "base": "rotella_corvo", "classe": "piccolo", "grado": 4, "descr": "Un sole d’oro sbalzato sull’acciaio. Abbaglia chi colpisce e non si piega."},
     "targa_grifone": {"nome": "Targa del Grifone", "difesa": 28, "tenuta": 80, "peso": 8, "prezzo": 800, "base": "scudo_torre", "classe": "medio", "grado": 4, "descr": "Un grifone rampante su una targa leggera e dura come la pietra."},
-    "palvese_perugia": {"nome": "Palvese del Grifo di Perugia", "difesa": 33, "tenuta": 100, "peso": 13, "prezzo": 1000, "base": "palvese_torre", "classe": "grande", "grado": 4, "descr": "Il palvese di una vecchia battaglia, ancora con le frecce spezzate dentro. Niente lo passa."}
+    "palvese_perugia": {"nome": "Palvese del Grifo di Perugia", "breve": "Palvese del Grifo", "difesa": 33, "tenuta": 100, "peso": 13, "prezzo": 1000, "base": "palvese_torre", "classe": "grande", "grado": 4, "descr": "Il palvese di una vecchia battaglia, ancora con le frecce spezzate dentro. Niente lo passa."}
   }
 }

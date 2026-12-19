@@ -12,7 +12,7 @@
     "testo": "Una sbarra di legno chiude la strada dove si stringe tra due rupi. Una mezza dozzina di uomini armati chiede un pedaggio che nessun signore ha mai fissato.",
     "scelte": [
       {"testo": "Pagare (30 fiorini)", "serve": {"fiorini": 30}, "esiti": [{"peso": 1, "testo": "Contano le monete due volte, poi alzano la sbarra ridendo.", "fiorini": -30}]},
-      {"testo": "Passare con le armi", "esiti": [{"peso": 1, "testo": "Le spade escono dai foderi, da una parte e dall'altra della sbarra.", "battaglia": "predoni"}]}
+      {"testo": "Passare con le armi", "esiti": [{"peso": 1, "testo": "Le spade escono dai foderi, da una parte e dall'altra della sbarra.", "battaglia": "predoni", "campo": "strada"}]}
     ]
   },
   "villaggio": {
@@ -43,7 +43,7 @@
     "dove": ["cammino"], "peso": 2,
     "testo": "Un temporale vi sorprende in piena campagna. La strada diventa un torrente di fango.",
     "scelte": [
-      {"testo": "Stringere i denti e marciare", "esiti": [{"peso": 1, "testo": "Arrivate a sera fradici e intirizziti. Qualcuno tossisce già.", "ferita_tutti": 4}]},
+      {"testo": "Stringere i denti e marciare", "esiti": [{"peso": 1, "testo": "Arrivate alla tappa fradici e intirizziti. Qualcuno tossisce già.", "ferita_tutti": 4}]},
       {"testo": "Fermarsi sotto un fienile", "esiti": [{"peso": 1, "testo": "Il contadino vi fa pagare il fieno come fosse seta, ma almeno siete all'asciutto.", "fiorini": -8}]}
     ]
   },
@@ -80,7 +80,7 @@
     ]
   },
   "phil": {
-    "dove": [], "peso": 0, "vicino": {"citta": "marsciano", "celle": 5}, "figura": "losco",
+    "dove": [], "peso": 0, "vicino": {"citta": "marsciano", "celle": 5, "fama": 25}, "figura": "losco",
     "testo": "Sulla strada per Marsciano vi viene incontro un uomo avvolto in un mantello grigio, il cappuccio calato fin sotto gli occhi: si vede solo una barba folta e scura. Si ferma a due passi, annusa l'aria e chiede, a voce bassa: «Chi di voi comanda? E avete qualcosa da mangiare che non sia pane secco?»",
     "scelte": [
       {"testo": "Offrirgli pane e cacio", "serve": {"viveri": 2}, "esiti": [{"peso": 1, "testo": "Mangia in silenzio, con calma, poi si pulisce la barba e annuisce. «Gente per bene. Lasciate che mi presenti.»", "viveri": -2, "evento": "phil_nome"}]},
@@ -273,7 +273,7 @@
     ]
   },
   "tesoro_mulino": {
-    "dove": [], "peso": 0,
+    "dove": [], "peso": 0, "fuori": true,
     "testo": "Seguendo la mappa arrivate al mulino in rovina, con la ruota mangiata dal muschio. «Sotto la terza pietra della soglia», dice la pergamena. Ma attorno ci sono impronte fresche.",
     "scelte": [
       {"testo": "Scavare subito", "esiti": [{"peso": 55, "testo": "Sotto la pietra c’è una cassa: monete d’argento annerite e una spada avvolta in un panno unto.", "fiorini": 70, "pezzo": {"tipo": "arma", "id": "spada_cavaliere"}}, {"peso": 45, "testo": "Altri hanno comprato la stessa mappa, e arrivano con le armi in pugno.", "battaglia": "predoni", "premio": 70}]},

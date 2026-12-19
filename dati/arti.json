@@ -16,7 +16,7 @@
     }
   },
   "botta": {
-    "nome": "Mazza e scure", "con": "con mazza o scure", "armi": ["mazza", "scure"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4}, "ogni": 15, "effetto": {"mischia": 1},
+    "nome": "Mazza e scure", "con": "con mazza, scure o pugni", "armi": ["mazza", "scure", "pugni"], "pratica": {"colpi": 3, "mancati": 1, "uccisi": 4}, "ogni": 15, "effetto": {"mischia": 1},
     "talenti": {
       "30":  [{"id": "braccio_pesante", "nome": "Braccio pesante", "effetto": {"danno": 8}}, {"id": "mano_ferma", "nome": "Mano ferma", "effetto": {"mischia": 4}}],
       "75":  [{"id": "spaccaossa", "nome": "Spaccaossa", "effetto": {"danno": 12}}, {"id": "colpi_raffica", "nome": "Colpi a raffica", "effetto": {"fatica": 10}}],
