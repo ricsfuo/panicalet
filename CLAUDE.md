@@ -21,6 +21,7 @@ Web app statica: HTML, CSS e JavaScript a moduli, **senza librerie e senza compi
 ```sh
 python -m http.server 8000     # per provarlo: http://localhost:8000
 node test/regole.mjs 300       # controlli automatici + simulazioni computer contro computer
+node test/schermate.mjs        # le schermate in un Chrome o Edge nascosto: fondazione, città, incontro fino alla battaglia, evento
 node strumenti/elenco.mjs      # dopo aver aggiunto, tolto o rinominato file
 node strumenti/unico.mjs       # tutto in un solo file, in unico/ (non va nella repo)
 ```
@@ -28,8 +29,8 @@ node strumenti/unico.mjs       # tutto in un solo file, in unico/ (non va nella 
 ## Regole di lavoro
 
 - Dopo ogni modifica a regole o dati lancia `node test/regole.mjs`: deve dare 0 falliti e 0 battaglie bloccate. Una regola nuova ha il suo controllo.
-- Guarda le percentuali di vittoria. A Normale la compagnia, guidata dal computer, vince circa il 60% al guado e l'80% al poggio: il poggio è noto come troppo facile.
-- Prova le modifiche visive in orizzontale (915x412) e in verticale (412x840). I tasti sono alti almeno 44px.
+- Guarda le percentuali di vittoria. A Normale la compagnia, guidata dal computer, vince circa il 50% al guado e il 37% al poggio, i due campi di prova di `test/regole.mjs` (al poggio il colle in mezzo lo prendono i nemici, che arrivano in gruppo). Nel gioco i campi sono generati: lì vince fra il 65% e il 78% secondo il tipo.
+- Dopo una modifica alle schermate lancia `node test/schermate.mjs`: deve dare 0 falliti, e non deve elencare tasti sotto i 44px. Prova le modifiche visive in orizzontale (915x412) e in verticale (412x840). I tasti sono alti almeno 44px.
 - Un file di dati nuovo va aggiunto in tre punti: l'elenco `nomi` in `js/gioco.js`, quello in `test/regole.mjs` e `elenco.json` (con lo strumento).
 - `strumenti/unico.mjs` scioglie i moduli con espressioni regolari: tieni `import` su una riga sola ed `export` a inizio riga. Le tre schermate (`schermi`, `accampamento`, `gioco`) finiscono in un solo blocco: i nomi in cima ai tre file devono essere tutti diversi.
 - Si lavora su un ramo. `main` è pubblicato da GitHub Pages su https://ricsfuo.github.io/panicalet/, che è pubblico: si unisce solo con il consenso dell'autore.
