@@ -172,6 +172,7 @@ button:disabled { opacity: .45; cursor: default }
 .risposte button small { font-weight: 400; color: var(--spento) }
 .offerte { grid-template-columns: 1fr }
 .foglio .offerte button { display: grid; gap: 3px; text-align: left; padding: 9px 11px }
+.foglio .merci { display: grid; gap: 6px } .foglio .merce { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center } .foglio .merce > div { display: grid; gap: 2px } .foglio .merce small { font-weight: 400 } .foglio .merce .buono { color: #9fd38a; font-weight: 700 } .foglio .merce button { display: grid; justify-items: center; min-width: 74px; padding: 4px 8px; line-height: 1.15 }
 .offerte button small { font-weight: 400; font-size: 13px; line-height: 17px }
 .offerte button .spento { font-size: 13px }
 .offerte button em, .oggi button em { font-style: normal; font-size: 12px; color: var(--oro) }

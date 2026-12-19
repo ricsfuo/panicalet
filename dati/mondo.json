@@ -34,18 +34,27 @@
   "caccia": [5, 12],
   "addestramento": 8,
   "offerte_ogni": 5,
+  "merci": {
+    "grano": {"detto": "il grano", "nome": "Grano", "prezzo": 10, "descr": "Sacchi di grano delle valli."},
+    "vino": {"detto": "il vino", "nome": "Vino", "prezzo": 14, "descr": "Botticelle di vino rosso dei colli."},
+    "olio": {"detto": "l’olio", "nome": "Olio", "prezzo": 18, "descr": "Orci d'olio delle colline."},
+    "lana": {"detto": "la lana", "nome": "Lana", "prezzo": 16, "descr": "Balle di lana e di panno grezzo."},
+    "ferro": {"detto": "il ferro", "nome": "Ferro", "prezzo": 22, "descr": "Barre di ferro e chiodame."},
+    "sale": {"detto": "il sale", "nome": "Sale", "prezzo": 12, "descr": "Sale che viene da lontano: qui non se ne fa."}
+  },
+  "commercio": {"carico_base": 4, "carico_per_uomo": 2, "produce": 0.7, "chiede": 1.45, "oscilla": 15, "periodo": 3, "vendita": 0.85, "satura": 2, "recupera": 2, "perdita": 50, "guerra": {"ferro": 1.3, "grano": 1.2}},
   "citta": {
-    "panicale":       {"nome": "Panicale",           "x": 1.5, "y": 4.2},
-    "perugia":        {"nome": "Perugia",            "x": 5.0, "y": 3.0},
-    "assisi":         {"nome": "Assisi",             "x": 7.2, "y": 3.4},
-    "gubbio":         {"nome": "Gubbio",             "x": 6.4, "y": 0.0},
-    "citta_castello": {"nome": "Città di Castello",  "x": 3.4, "y": -0.6},
-    "foligno":        {"nome": "Foligno",            "x": 8.3, "y": 4.6},
-    "spoleto":        {"nome": "Spoleto",            "x": 8.6, "y": 6.8},
-    "marsciano":      {"nome": "Marsciano",          "x": 4.6, "y": 5.2},
-    "todi":           {"nome": "Todi",               "x": 5.3, "y": 6.6},
-    "orvieto":        {"nome": "Orvieto",            "x": 2.4, "y": 8.0},
-    "narni":          {"nome": "Narni",              "x": 6.6, "y": 9.4}
+    "panicale":       {"nome": "Panicale",           "x": 1.5, "y": 4.2, "produce": ["vino", "olio"], "chiede": ["ferro", "sale"]},
+    "perugia":        {"nome": "Perugia",            "x": 5.0, "y": 3.0, "produce": ["lana"], "chiede": ["grano", "vino"]},
+    "assisi":         {"nome": "Assisi",             "x": 7.2, "y": 3.4, "produce": ["olio"], "chiede": ["lana", "sale"]},
+    "gubbio":         {"nome": "Gubbio",             "x": 6.4, "y": 0.0, "produce": ["lana", "ferro"], "chiede": ["olio", "grano"]},
+    "citta_castello": {"nome": "Città di Castello",  "x": 3.4, "y": -0.6, "produce": ["grano", "lana"], "chiede": ["olio", "vino"]},
+    "foligno":        {"nome": "Foligno",            "x": 8.3, "y": 4.6, "produce": ["grano"], "chiede": ["ferro", "lana"]},
+    "spoleto":        {"nome": "Spoleto",            "x": 8.6, "y": 6.8, "produce": ["olio", "vino"], "chiede": ["grano", "sale"]},
+    "marsciano":      {"nome": "Marsciano",          "x": 4.6, "y": 5.2, "produce": ["grano"], "chiede": ["olio", "ferro"]},
+    "todi":           {"nome": "Todi",               "x": 5.3, "y": 6.6, "produce": ["vino", "grano"], "chiede": ["lana", "sale"]},
+    "orvieto":        {"nome": "Orvieto",            "x": 2.4, "y": 8.0, "produce": ["vino"], "chiede": ["grano", "ferro"]},
+    "narni":          {"nome": "Narni",              "x": 6.6, "y": 9.4, "produce": ["ferro"], "chiede": ["vino", "olio"]}
   },
   "contratti": {
     "briganti": {
@@ -82,6 +91,7 @@
       "titolo_dopo": "Riportare la reliquia a {da}",
       "descr": "Dei ladri hanno portato via dal duomo di {da} il reliquiario di un santo e si nascondono dalle parti di {meta}. Riprendetelo e riportatelo a {da} prima della festa del santo.",
       "premio": [130, 180], "per_forza": 12, "per_giorno": 12, "giorni_extra": 5, "bande": ["predoni", "briganti", "disertori"], "sul_posto": "covo"
-    }
+    },
+    "carico": {"titolo": "Portare {merce} a {meta}", "descr": "Il consiglio di {da} manda {merce} a {meta}, e il carico viaggia con voi: occupa {carico} posti sui vostri carri. Se perdete una battaglia per strada, perdete il carico e il contratto.", "premio": [55, 85], "per_forza": 6, "per_giorno": 14, "giorni_extra": 2, "bande": ["predoni", "briganti", "disertori"], "consegna": true, "carico": 6, "agguato": 18, "agguato_testo": "Un agguato: vogliono il vostro carico!", "perso": "Vi hanno portato via il carico: il contratto è perduto."}
   }
 }

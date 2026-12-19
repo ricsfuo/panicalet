@@ -207,7 +207,7 @@ export function bivacco(avviso = '') {
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), campo = C.schierati(camp, C.postiIn(camp));
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${segno('fiorini')}${k.premio} · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}</p>` : '';
   const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli` };
-  const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
+  const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: C.carico(camp) ? `Merci sui carri: ${C.carico(camp)} su ${C.caricoMax(camp)}` : `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione, e merci da portare altrove` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
   const f = foglio(`${testataCompagnia('oggi')}
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${C.inFila(camp).map((sc) => { const st = sc.letto ? 'a-letto' : campo.has(sc.id) ? 'in-campo' : 'riserva'; return `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe ' : ''}${st}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(st === 'riserva' ? 'In riserva' : sc.riserva && !sc.letto ? 'Riserva, ma serve' : C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`; }).join('')}</div>
@@ -300,11 +300,20 @@ function mercato(avviso = '') {
   const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri}, ogni giorno se ne mangiano ${n} · ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max}</p></div>${indietroHtml}</div>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}
     <h3>Viveri</h3><div class="scelte oggi">${pacchi.map((q) => `<button data-q="${q}" ${camp.fiorini < q * P ? 'disabled' : ''}><b>${q} razioni</b><span class="spento">${segno('fiorini')}${q * P} · ${Math.round(q / n)} giorni</span></button>`).join('')}</div>
+    <h3>Merci</h3><p class="spento">Carri: ${C.carico(camp)}/${C.caricoMax(camp)}. Si compra dove una merce si fa, si vende dove la cercano; i prezzi cambiano ogni pochi giorni.</p>
+    <div class="merci">${Object.keys(RG.DATI.mondo.merci).map((m) => { const x = RG.DATI.mondo.merci[m], n = camp.merci[m] || 0, qui = C.citta(camp.citta), dove = C.doveSiVende(camp, m).filter((c) => c !== camp.citta).map((c) => C.citta(c).nome);
+      return `<div class="merce"><div><b>${html(x.nome)}</b>${qui.produce?.includes(m) ? ' <small class="buono">si fa qui</small>' : qui.chiede?.includes(m) ? ' <small class="buono">qui la cercano</small>' : ''}<small>${n ? `ne avete ${n}, pagati in media ${segno('fiorini')}${Math.round(camp.pagato[m] / n)}` : 'non ne avete'}${dove.length ? ` · si vende bene a ${html(dove.join(', '))}` : ''}</small></div>
+        <button data-cm="${m}" ${C.noMerce(camp, m) ? 'disabled' : ''}>Compra<span class="spento">${segno('fiorini')}${C.prezzoMerce(camp, camp.citta, m)}</span></button><button data-vm="${m}" ${C.noMerce(camp, m, true) ? 'disabled' : ''}>Vendi<span class="${n && C.prezzoVendo(camp, camp.citta, m) > camp.pagato[m] / n ? 'buono' : 'spento'}">${segno('fiorini')}${C.prezzoVendo(camp, camp.citta, m)}</span></button></div>`; }).join('')}</div>
     <h3>Pozioni</h3><div class="scelte pezzi">${pz.map((p) => voce(p, 'p', p.id)).join('')}</div>
     <h3>Armi e protezioni</h3>${bt.length ? `<div class="scelte pezzi">${bt.map((p, i) => voce(p, 'v', i)).join('')}</div>` : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}
     <p class="spento">Quello che si compra va nei bagagli: dall’Inventario lo si dà a chi lo deve portare, e lì si vende quello che non serve.</p>`);
   legaIndietro(f); disegniIn(f);
   f.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { if (C.compra(camp, +x.dataset.q)) { salvaCamp(); mercato(`Comprate ${x.dataset.q} razioni.`); } }; });
+  // le merci come i viveri: un tocco, un carico (e la pagina resta dov'era)
+  // la riga stessa dice quanti carichi si hanno: niente avviso in cima, che sposterebbe la pagina sotto il dito
+  const resta = () => { const v = f.parentElement, y = v.scrollTop; salvaCamp(); mercato(); v.scrollTop = y; };
+  f.querySelectorAll('[data-cm]').forEach((x) => { const m = x.dataset.cm; x.onclick = () => { if (C.compraMerce(camp, m)) resta(); }; });
+  f.querySelectorAll('[data-vm]').forEach((x) => { const m = x.dataset.vm; x.onclick = () => { if (C.vendiMerce(camp, m)) resta(); }; });
   // primo tocco: si vede perche' non si puo' o si chiede conferma; secondo tocco: si compra
   const due = (x, no, fa) => {
     if (x.classList.contains('scelta')) { if (!no) fa(); return; }
@@ -323,10 +332,11 @@ function lavori() {
     ${of.length ? `<div class="scelte offerte">${of.map((o, i) => { const t = C.testoContratto(o); return `<button data-o="${i}"><b>${html(t.titolo)}</b><small>${html(t.descr)}</small><span class="spento">${segno('fiorini')}${o.premio} · entro ${o.scadenza - camp.giorno} giorni · ${html(t.banda.pericolo.toLowerCase())}</span></button>`; }).join('')}</div>` : '<p>Nessuno, oggi, cerca soldati.</p>'}`);
   legaIndietro(f);
   f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
-    if (x.classList.contains('scelta')) { if (C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
+    const no = C.noAccetta(camp, +x.dataset.o);
+    if (x.classList.contains('scelta')) { if (!no && C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
     f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
     x.classList.add('scelta');
-    x.insertAdjacentHTML('beforeend', '<em>Tocca ancora per firmare</em>');
+    x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per firmare</em>');
   }; });
 }
 /** Un pezzo in poche parole: cosa fa e quanto pesa. */
