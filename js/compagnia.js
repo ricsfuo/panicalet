@@ -607,7 +607,8 @@ export function esci(s) {
 /** Il campo di battaglia che somiglia al posto: un fiume vicino, un colle. Altrimenti a caso. */
 export function campoPer(s) {
   const m = M.regione(), F = DATI.campi; if (s.cella == null) return null;
-  const dove = [s.cella, ...M.vicini(m, s.cella)].some((i) => m.fiume[i]) ? 'fiume' : M.TERRENI[m.terreno[s.cella]];
+  const attorno = [s.cella, ...M.vicini(m, s.cella)]; // in citta' o appena fuori dalle mura si combatte nel borgo; vicino al fiume, al guado
+  const dove = attorno.some((i) => m.citta.has(i)) ? 'citta' : attorno.some((i) => m.fiume[i]) ? 'fiume' : m.strada[s.cella] ? 'strada' : M.TERRENI[m.terreno[s.cella]];
   return F.per_terreno[dove] || null;
 }
 /** Il campo esiste: un tipo di campo procedurale (o un campo fisso, che nel gioco non ci sono piu' ma i controlli usano). */
@@ -798,8 +799,10 @@ export function giornata(s, azione) {
 export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
   if (s.finita || !pronti(s).length || (mappa && !campoValido(mappa)) || !DATI.bande[banda]) return null;
   // come ci si schiera: nell'agguato (al carro, o quando ci assalgono loro) i nemici arrivano anche dal fianco; assaltando dei viaggiatori, li si sorprende in colonna
-  const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : '';
-  s.inBattaglia = { mappa: mappa || scegli(s, Object.keys(DATI.campi.tipi)), seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
+  // difendendo una citta' per contratto, la compagnia sta nel borgo tra case e muretti e la banda arriva da un lato
+  const campo = mappa || scegli(s, Object.keys(DATI.campi.tipi));
+  const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : motivo?.tipo === 'contratto' && DATI.campi.tipi[campo]?.borgo ? 'difesa' : '';
+  s.inBattaglia = { mappa: campo, seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
 }
 /** Il campo della battaglia preparata p: un campo generato (col suo schieramento), o il nome di un campo fisso. */
 export function campoDi(p) { return DATI.campi.tipi[p.mappa] && p.come ? generaCampo(semeCampo(p.seme), p.mappa, p.come) : p.mappa;

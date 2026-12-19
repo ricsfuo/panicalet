@@ -4,13 +4,16 @@
   "macchia": [3, 7],
   "altura": [6, 12],
   "difficile_max": 40,
-  "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "fiume" },
+  "per_terreno": { "prato": "aperto", "colle": "colli", "bosco": "selva", "monte": "colli", "lago": "palude", "fiume": "fiume", "strada": "strada", "citta": "villaggio" },
   "fiume": { "colonne": [6, 8], "margine": [5, 9], "guadi": [1, 2], "righe_per_guado": [2, 3], "fango_sulle_rive": 30 },
+  "strada": { "righe": [3, 5] },
+  "borgo": { "colonne": [4, 10], "case": [4, 6], "muretti": [2, 3], "lungo": [2, 4] },
   "schieramento": { "noi": [1, 4], "loro": [10, 13], "posti": 5 },
   "schieramenti": {
     "fronte": { "nome": "Scontro", "noi": [{ "x": [1, 4], "y": [1, 7], "n": 5 }], "loro": [{ "x": [10, 13], "y": [1, 7], "n": 5 }] },
     "agguato": { "nome": "Agguato", "noi": [{ "x": [4, 7], "y": [3, 5], "n": 5 }], "loro": [{ "x": [10, 13], "y": [1, 7], "n": 3 }, { "x": [3, 8], "y": "bordo", "n": 2 }] },
-    "marcia": { "nome": "Assalto", "noi": [{ "x": [2, 7], "y": "bordo", "n": 5 }], "loro": [{ "x": [5, 13], "y": [4, 4], "n": 5 }] }
+    "difesa": { "nome": "Difesa", "noi": [{ "x": [5, 8], "y": [2, 6], "n": 5 }], "loro": [{ "x": [11, 13], "y": [1, 7], "n": 5 }] },
+    "marcia": { "nome": "Assalto", "noi": [{ "x": [2, 7], "y": "bordo", "n": 5 }], "loro": [{ "x": [5, 13], "y": [4, 4], "n": 5, "strada": true }] }
   },
   "uomini": {
     "noi": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
@@ -21,6 +24,8 @@
     "selva": { "nome": "Scontro nella selva", "bosco": [5, 7], "fango": [0, 1], "alture": [0, 1], "bosco_in_cima": 60, "massi": [1, 3] },
     "colli": { "nome": "Scontro sui colli", "bosco": [1, 3], "fango": [0, 1], "alture": [2, 3], "bosco_in_cima": 30, "massi": [2, 4] },
     "palude": { "nome": "Scontro nella palude", "bosco": [1, 2], "fango": [4, 6], "alture": [0, 1], "bosco_in_cima": 0, "massi": [0, 2] },
+    "strada": { "nome": "Scontro sulla strada", "strada": true, "bosco": [1, 3], "fango": [0, 1], "alture": [0, 1], "bosco_in_cima": 20, "massi": [1, 3] },
+    "villaggio": { "nome": "Scontro al borgo", "strada": true, "borgo": true, "bosco": [0, 1], "fango": [0, 1], "alture": [0, 1], "bosco_in_cima": 0, "massi": [0, 1] },
     "fiume": { "nome": "Scontro al guado", "fiume": true, "bosco": [1, 3], "fango": [1, 2], "alture": [0, 1], "bosco_in_cima": 30, "massi": [1, 3] }
   }
 }

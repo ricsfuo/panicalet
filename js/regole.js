@@ -74,9 +74,9 @@ export class Uomo {
 }
 
 // ---------------------------------------------------------------- la battaglia
-const COSTO = { erba: 2, fango: 3, bosco: 3, guado: 4 }, STANCA = { erba: 2, fango: 4, bosco: 3, guado: 5 };
-const TIPO = { f: 'fango', b: 'bosco', B: 'bosco', r: 'masso', a: 'acqua', g: 'guado' };
-/** Ci si puo' stare: non su un masso, non nell'acqua fonda (il guado si'). */
+const COSTO = { erba: 2, strada: 2, fango: 3, bosco: 3, muretto: 3, guado: 4, casa: 4 }, STANCA = { erba: 2, strada: 1, fango: 4, bosco: 3, muretto: 3, guado: 5, casa: 3 };
+const TIPO = { f: 'fango', b: 'bosco', B: 'bosco', r: 'masso', a: 'acqua', g: 'guado', s: 'strada', m: 'muretto', c: 'casa' };
+/** Ci si puo' stare: non su un masso, non nell'acqua fonda (il guado si'). Nella casa si', dalla porta. */
 export const passabile = (q) => !!q && q.tipo !== 'masso' && q.tipo !== 'acqua';
 function dado(seme) { let a = seme >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -113,17 +113,22 @@ export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
     }
     if (!acqua.some((q) => at(q) === 'g')) for (const q of acqua) if (q[1] === H >> 1) metti(q, 'g'); // largo dappertutto: si guada tutta una riga
   }
+  // la strada: entra da sinistra ed esce a destra, una casella per colonna, serpeggiando attorno alle righe di mezzo
+  if (T.strada) { let p = [0, caso(...D.strada.righe)]; metti(p, 's');
+    for (let x = 1; x < W; x++) { const v = vicini(p).filter((q) => q[0] === x && q[1] >= D.strada.righe[0] && q[1] <= D.strada.righe[1]); p = v.length ? v[caso(0, v.length - 1)] : [x, p[1]]; metti(p, 's'); } }
   const difficili = () => g.flat().filter((t) => t !== '.' && t !== '^').length, tetto = (W * H * D.difficile_max) / 100;
   for (let i = caso(...T.alture); i > 0; i--) { const a = macchia(caso(...D.altura), '^'); if (a.length && r() * 100 < T.bosco_in_cima) for (const q of a.slice(0, Math.ceil(a.length / 3))) metti(q, 'B'); }
   for (const [t, n] of [['b', caso(...T.bosco)], ['f', caso(...T.fango)]]) for (let i = 0; i < n && difficili() < tetto; i++) macchia(caso(...D.macchia), t);
   // i posti, secondo lo schieramento (campi.json): a gruppi, ognuno stretto attorno al centro del suo riquadro, meglio dove il terreno e' libero.
   // "bordo" e' la prima o l'ultima fila, a caso ma uguale per tutti. Chi ci parte, parte su erba o altura; mai nell'acqua.
   const SC = D.schieramenti[T.fiume ? 'fronte' : come] || D.schieramenti.fronte, bordo = r() < 0.5 ? [0, 1] : [H - 2, H - 1], presi = new Set();
-  const gruppo = ({ x: [x0, x1], y, n }) => {
+  const gruppo = ({ x: [x0, x1], y, n, strada }) => {
     const [y0, y1] = y === 'bordo' ? bordo : y, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + (y1 - y0 > 2 ? caso(-1, 1) : 0), v = [];
-    const peso = (q) => Math.hypot(q[0] - cx, (q[1] - cy) * 1.2) + (at(q) === '.' || at(q) === '^' ? 0 : 2.5);
+    const peso = (q) => Math.hypot(q[0] - cx, (q[1] - cy) * 1.2) + ('.^s'.includes(at(q)) ? 0 : 2.5);
     for (let x = x0; x <= x1; x++) for (let yy = y0; yy <= y1; yy++) if (!presi.has(K([x, yy])) && at([x, yy]) !== 'a' && at([x, yy]) !== 'g') v.push([x, yy]);
-    const scelti = v.sort((p, q) => peso(p) - peso(q)).slice(0, n); for (const q of scelti) { presi.add(K(q)); if (at(q) !== '^') metti(q, at(q) === 'B' ? '^' : '.'); }
+    // in colonna sulla strada, se c'e' (strada: true nello schieramento): si prendono le caselle della strada in quelle colonne
+    if (strada && T.strada) { v.length = 0; for (let x = x0; x <= x1; x++) for (let yy = 0; yy < H; yy++) if (at([x, yy]) === 's' && !presi.has(K([x, yy]))) v.push([x, yy]); }
+    const scelti = v.sort((p, q) => (strada && T.strada ? Math.abs(p[0] - cx) - Math.abs(q[0] - cx) : peso(p) - peso(q))).slice(0, n); for (const q of scelti) { presi.add(K(q)); if (at(q) !== '^' && at(q) !== 's') metti(q, at(q) === 'B' ? '^' : '.'); }
     return scelti;
   };
   const centro = (v) => [v.reduce((s, q) => s + q[0], 0) / v.length, v.reduce((s, q) => s + q[1], 0) / v.length];
@@ -132,9 +137,21 @@ export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
   noi.sort((p, q) => Math.hypot(p[0] - lx, p[1] - ly) - Math.hypot(q[0] - lx, q[1] - ly) || p[1] - q[1]);
   loro.sort((p, q) => Math.hypot(p[0] - nx, p[1] - ny) - Math.hypot(q[0] - nx, q[1] - ny) || p[1] - q[1]);
   const occupati = presi;
-  // un masso resta solo se da un posto si arriva ancora a ogni casella senza massi
-  const aperto = () => { const visti = new Set([K(noi[0])]), coda = [noi[0]]; while (coda.length) for (const q of vicini(coda.pop())) if (dentro(q) && at(q) !== 'r' && at(q) !== 'a' && !visti.has(K(q))) { visti.add(K(q)); coda.push(q); } return visti.size === W * H - g.flat().filter((t) => t === 'r' || t === 'a').length; };
-  for (let i = caso(...T.massi), prove = 0; i > 0 && prove < 60; prove++) { const p = [caso(0, W - 1), caso(0, H - 1)]; if (occupati.has(K(p)) || at(p) !== '.') continue; metti(p, 'r'); if (aperto()) i--; else metti(p, '.'); }
+  // un masso resta solo se da un posto si arriva ancora a ogni casella libera
+  const chiusa = (t) => t === 'r' || t === 'a';
+  const aperto = () => { const visti = new Set([K(noi[0])]), coda = [noi[0]]; while (coda.length) for (const q of vicini(coda.pop())) if (dentro(q) && !chiusa(at(q)) && !visti.has(K(q))) { visti.add(K(q)); coda.push(q); } return visti.size === W * H - g.flat().filter(chiusa).length; };
+  const prova = (p, t) => { if (occupati.has(K(p)) || at(p) !== '.') return false; metti(p, t); if (aperto()) return true; metti(p, '.'); return false; };
+  for (let i = caso(...T.massi), prove = 0; i > 0 && prove < 60; prove++) if (prova([caso(0, W - 1), caso(0, H - 1)], 'r')) i--;
+  // il borgo: case accanto alla strada o ad altre case, nelle colonne di mezzo; poi muretti dritti attorno, come recinti d'orto
+  if (T.borgo) { const B = D.borgo, nel = (q) => q[0] >= B.colonne[0] && q[0] <= B.colonne[1];
+    for (let i = caso(...B.case), prove = 0; i > 0 && prove < 200; prove++) {
+      const v = []; for (let y = 0; y < H; y++) for (let x = B.colonne[0]; x <= B.colonne[1]; x++) if (at([x, y]) === '.' && vicini([x, y]).some((q) => dentro(q) && 'sc'.includes(at(q)))) v.push([x, y]);
+      if (!v.length) break; if (prova(v[caso(0, v.length - 1)], 'c')) i--; }
+    for (let i = caso(...B.muretti), prove = 0; i > 0 && prove < 100; prove++) {
+      const v = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at([x, y]) === '.' && !occupati.has(K([x, y])) && nel([x, y]) && vicini([x, y]).some((q) => dentro(q) && at(q) === 'c')) v.push([x, y]);
+      if (!v.length) break; let p = v[caso(0, v.length - 1)]; const d = caso(0, 5), n = caso(...B.lungo); let fatti = 0;
+      for (let j = 0; j < n && dentro(p) && at(p) === '.' && !occupati.has(K(p)); j++) { metti(p, 'm'); fatti++; p = vicino(p, d); }
+      if (fatti) i--; } }
   return { nome: T.nome.replace(/^Scontro/, SC.nome || 'Scontro'), tipo: D.tipi[tipo] ? tipo : 'aperto', come: D.schieramenti[come] && !T.fiume ? come : 'fronte', righe: g.map((x) => x.join('')), noi: noi.map((q, i) => [D.uomini.noi[i], ...q]), loro: loro.map((q, i) => [D.uomini.loro[i], ...q]) };
 }
 
@@ -197,7 +214,8 @@ export class Battaglia {
   aPortata(u, id, b, da = u.cella) {
     const a = DATI.abilita[id];
     if (!a.portata || b.squadra === u.squadra || !b.inCampo || (a.tipo === 'spezza' && b.scudo <= 0)) return false;
-    const d = distanza(da, b.cella); return d >= a.portata[0] && d <= a.portata[1];
+    const d = distanza(da, b.cella); if (a.tipo === 'tiro' && d > 2 && this.cas(b.cella).tipo === 'casa') return false; // chi e' in casa, da lontano non si vede: il tiratore deve arrivare a due passi
+    return d >= a.portata[0] && d <= a.portata[1];
   }
   probabilita(u, id, b, da = u.cella) {
     const a = DATI.abilita[id], motivi = [];
@@ -205,6 +223,8 @@ export class Battaglia {
     let v = (a.tipo === 'tiro' ? u.tiroOra : u.mischiaOra) + a.mira - b.difesaTotale;
     const dh = this.cas(da).alt - this.cas(b.cella).alt;
     if (dh > 0) { v += 10; motivi.push('dall’alto +10'); } else if (dh < 0) { v -= 10; motivi.push('dal basso −10'); }
+    if (this.cas(b.cella).tipo === 'muretto') { v -= 10; motivi.push('dietro il muretto −10'); }
+    if (this.cas(b.cella).tipo === 'casa') { v -= 15; motivi.push('dentro la casa −15'); }
     if (a.tipo === 'tiro') {
       const l = (distanza(da, b.cella) - 2) * 3; if (l > 0) { v -= l; motivi.push(`distanza −${l}`); }
       if (this.cas(b.cella).tipo === 'bosco') { v -= 15; motivi.push('nel bosco −15'); }
@@ -422,7 +442,7 @@ export const IA = {
     return (v * 4) / a.pa + 4;
   },
   posto(b, u, c, nemici) {
-    let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0);
+    let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0) + (b.cas(c).tipo === 'muretto' ? 3 : 0) + (b.cas(c).tipo === 'casa' ? 5 : 0);
     for (const n of nemici) if (distanza(c, n.cella) === 1) v -= u.daTiro ? 14 : figura('arma', u.armaId) === 'ronca' ? 5 : 0;
     return v;
   },
@@ -443,7 +463,7 @@ export const IA = {
     let fin = null, voto = -Infinity;
     for (const q of e.values()) {
       const dn = d.get(K(q.c)); if (dn == null) continue;
-      let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) - q.pa * 0.2 - q.fatica * 0.05;
+      let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) + (b.cas(q.c).tipo === 'muretto' ? 3 : 0) + (b.cas(q.c).tipo === 'casa' ? 4 : 0) - q.pa * 0.2 - q.fatica * 0.05;
       if (dn < fronte - 2) v -= (fronte - 2 - dn) * 10;
       v += Math.min(2, amici.filter((x) => distanza(x.cella, q.c) === 1).length) * 2;
       const presso = nemici.filter((n) => distanza(n.cella, q.c) <= 2).length; if (presso > 1) v -= (presso - 1) * 4;
