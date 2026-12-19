@@ -60,7 +60,10 @@ const vede = (t) => `[...document.querySelectorAll('button, h2, h3')].some((b) =
 const tocca = async (t) => { await aspetta(`il tasto «${t}»`, `[...document.querySelectorAll('button')].some((b) => b.offsetParent && !b.disabled && b.innerText.trim().startsWith(${JSON.stringify(t)}))`);
   await valuta(`[...document.querySelectorAll('button')].find((b) => b.offsetParent && !b.disabled && b.innerText.trim().startsWith(${JSON.stringify(t)})).click()`); await dorme(150); };
 const piccoli = new Set(); // i tasti sotto i 44px, per schermata: si segnalano, non fanno fallire
-const misura = async (dove) => { for (const b of await valuta(`[...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => (b.innerText.trim() || b.getAttribute('aria-label') || b.className).slice(0, 30) + ' ' + Math.round(b.getBoundingClientRect().height) + 'px')`)) piccoli.add(`${schermo} ${dove}: ${b}`); };
+// quanto e' alto un tasto da toccare: il riquadro, piu' quel che il ::before gli aggiunge sopra e sotto (inset negativo)
+const alto = `const alto = (b) => { const h = b.getBoundingClientRect().height, p = getComputedStyle(b, '::before'), px = (v) => (v.endsWith('px') ? -parseFloat(v) : 0);
+  return p.content !== 'none' && p.position === 'absolute' ? Math.max(h, h + Math.max(0, px(p.top)) + Math.max(0, px(p.bottom))) : h; };`;
+const misura = async (dove) => { for (const b of await valuta(`(() => { ${alto} return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && alto(b) < 43.5).map((b) => (b.innerText.trim() || b.getAttribute('aria-label') || b.className).slice(0, 30) + ' ' + Math.round(alto(b)) + 'px'); })()`)) piccoli.add(`${schermo} ${dove}: ${b}`); };
 const apri = async (salvataggio) => {
   await cdp('Page.navigate', { url: sito }); await aspetta('la pagina', `document.readyState === 'complete'`);
   await valuta(`localStorage.clear(); ${salvataggio ? `localStorage.setItem('cdv-compagnia', ${JSON.stringify(salvataggio)});` : ''} 1`);

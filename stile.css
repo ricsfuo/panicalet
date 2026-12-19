@@ -104,7 +104,7 @@ button:disabled { opacity: .45; cursor: default }
 @media (orientation: landscape) and (max-width: 860px) {
   #scheda { width: 270px; gap: 7px } #scheda .foto { width: 62px; height: 62px }
   #azioni button { width: 60px; height: 64px } #azioni .oro { width: 70px; font-size: 18px } #azioni { gap: 4px }
-  #ordine button { width: 29px; height: 29px } #ordine button.ora { width: 38px; height: 38px } #alto { grid-template-columns: minmax(130px, 1fr) auto minmax(46px, 1fr) } #titolo h1 { font-size: 19px; line-height: 20px }
+  #ordine button { width: 29px; height: 29px } #ordine button::before { inset: -8px -2px } #ordine button.ora { width: 38px; height: 38px } #alto { grid-template-columns: minmax(130px, 1fr) auto minmax(46px, 1fr) } #titolo h1 { font-size: 19px; line-height: 20px }
 }
 @media (min-width: 1200px) and (min-height: 640px) { #alto, #basso { zoom: 1.2 } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
@@ -131,7 +131,7 @@ button:disabled { opacity: .45; cursor: default }
 @media (max-height: 460px) { .frontespizio h2 { font-size: 27px } .frontespizio { padding: 0 } }
 .testata { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap }
 .schede { display: flex; gap: 4px; background: var(--bordo); border-radius: 6px; padding: 3px }
-.schede button { min-height: 40px; background: transparent; border-color: transparent; box-shadow: none; color: var(--spento) }
+.schede button { min-height: 44px; background: transparent; border-color: transparent; box-shadow: none; color: var(--spento) }
 .schede button[aria-selected=true] { background: var(--tasto); box-shadow: inset 0 0 0 1px var(--filo2); color: var(--testo) }
 .scelte.due { grid-template-columns: 1fr 1fr }
 .eroi { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 7px }
@@ -141,7 +141,7 @@ button:disabled { opacity: .45; cursor: default }
 .eroi small { font-weight: 400; font-size: 12px; line-height: 13px; color: var(--spento) }
 #ordine button.eroe { border-color: var(--oro) }
 #ordine button.eroe::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--oro) }
-@media (max-height: 460px) { .foglio h3 { font-size: 17px } .eroi i { width: 42px; height: 42px } .schede button { min-height: 38px } }
+@media (max-height: 460px) { .foglio h3 { font-size: 17px } .eroi i { width: 42px; height: 42px } }
 .coda { display: grid; gap: inherit }
 
 /* la compagnia: accampamento, resoconto, scheda dell'uomo */
