@@ -279,5 +279,13 @@
       {"testo": "Scavare subito", "esiti": [{"peso": 55, "testo": "Sotto la pietra c’è una cassa: monete d’argento annerite e una spada avvolta in un panno unto.", "fiorini": 70, "pezzo": {"tipo": "arma", "id": "spada_cavaliere"}}, {"peso": 45, "testo": "Altri hanno comprato la stessa mappa, e arrivano con le armi in pugno.", "battaglia": "predoni", "premio": 70}]},
       {"testo": "Aspettare la notte", "esiti": [{"peso": 75, "testo": "Al buio nessuno vi disturba. Nella cassa, monete d’argento annerite.", "fiorini": 55}, {"peso": 25, "testo": "Al buio non vedete arrivare gli altri cercatori, finché non sono addosso.", "battaglia": "briganti", "premio": 70}]}
     ]
+  },
+  "guerra": {
+    "titolo": "La guerra", "dove": [], "peso": 0,
+    "testo": "Due messi arrivano a briglia sciolta, uno con lo stemma di Perugia e uno con quello di Assisi, e si guardano storto. È guerra fra le due città: tutte e due vogliono la vostra compagnia, e chi non sta con loro sta contro.",
+    "scelte": [
+      {"testo": "Con Perugia", "esiti": [{"peso": 1, "testo": "Stringete la mano al messo di Perugia. Da oggi i soldati di Assisi vi danno la caccia e le sue porte vi sono chiuse. Il consiglio vuole Assisi presa entro trenta giorni.", "guerra": "perugia"}]},
+      {"testo": "Con Assisi", "esiti": [{"peso": 1, "testo": "Stringete la mano al messo di Assisi. Da oggi i soldati di Perugia vi danno la caccia e le sue porte vi sono chiuse. Il consiglio vuole Perugia presa entro trenta giorni.", "guerra": "assisi"}]}
+    ]
   }
 }
