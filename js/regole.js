@@ -74,10 +74,10 @@ export class Uomo {
 }
 
 // ---------------------------------------------------------------- la battaglia
-const COSTO = { erba: 2, strada: 2, fango: 3, bosco: 3, muretto: 3, guado: 4 }, STANCA = { erba: 2, strada: 1, fango: 4, bosco: 3, muretto: 3, guado: 5 };
+const COSTO = { erba: 2, strada: 2, fango: 3, bosco: 3, muretto: 3, guado: 4, casa: 4 }, STANCA = { erba: 2, strada: 1, fango: 4, bosco: 3, muretto: 3, guado: 5, casa: 3 };
 const TIPO = { f: 'fango', b: 'bosco', B: 'bosco', r: 'masso', a: 'acqua', g: 'guado', s: 'strada', m: 'muretto', c: 'casa' };
-/** Ci si puo' stare: non su un masso, non in una casa, non nell'acqua fonda (il guado si'). */
-export const passabile = (q) => !!q && q.tipo !== 'masso' && q.tipo !== 'acqua' && q.tipo !== 'casa';
+/** Ci si puo' stare: non su un masso, non nell'acqua fonda (il guado si'). Nella casa si', dalla porta. */
+export const passabile = (q) => !!q && q.tipo !== 'masso' && q.tipo !== 'acqua';
 function dado(seme) { let a = seme >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // ---------------------------------------------------------------- campi procedurali
@@ -137,8 +137,8 @@ export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
   noi.sort((p, q) => Math.hypot(p[0] - lx, p[1] - ly) - Math.hypot(q[0] - lx, q[1] - ly) || p[1] - q[1]);
   loro.sort((p, q) => Math.hypot(p[0] - nx, p[1] - ny) - Math.hypot(q[0] - nx, q[1] - ny) || p[1] - q[1]);
   const occupati = presi;
-  // un masso (o una casa) resta solo se da un posto si arriva ancora a ogni casella libera
-  const chiusa = (t) => t === 'r' || t === 'a' || t === 'c';
+  // un masso resta solo se da un posto si arriva ancora a ogni casella libera
+  const chiusa = (t) => t === 'r' || t === 'a';
   const aperto = () => { const visti = new Set([K(noi[0])]), coda = [noi[0]]; while (coda.length) for (const q of vicini(coda.pop())) if (dentro(q) && !chiusa(at(q)) && !visti.has(K(q))) { visti.add(K(q)); coda.push(q); } return visti.size === W * H - g.flat().filter(chiusa).length; };
   const prova = (p, t) => { if (occupati.has(K(p)) || at(p) !== '.') return false; metti(p, t); if (aperto()) return true; metti(p, '.'); return false; };
   for (let i = caso(...T.massi), prove = 0; i > 0 && prove < 60; prove++) if (prova([caso(0, W - 1), caso(0, H - 1)], 'r')) i--;
@@ -214,7 +214,8 @@ export class Battaglia {
   aPortata(u, id, b, da = u.cella) {
     const a = DATI.abilita[id];
     if (!a.portata || b.squadra === u.squadra || !b.inCampo || (a.tipo === 'spezza' && b.scudo <= 0)) return false;
-    const d = distanza(da, b.cella); return d >= a.portata[0] && d <= a.portata[1];
+    const d = distanza(da, b.cella); if (a.tipo === 'tiro' && d > 2 && this.cas(b.cella).tipo === 'casa') return false; // chi e' in casa, da lontano non si vede: il tiratore deve arrivare a due passi
+    return d >= a.portata[0] && d <= a.portata[1];
   }
   probabilita(u, id, b, da = u.cella) {
     const a = DATI.abilita[id], motivi = [];
@@ -223,6 +224,7 @@ export class Battaglia {
     const dh = this.cas(da).alt - this.cas(b.cella).alt;
     if (dh > 0) { v += 10; motivi.push('dall’alto +10'); } else if (dh < 0) { v -= 10; motivi.push('dal basso −10'); }
     if (this.cas(b.cella).tipo === 'muretto') { v -= 10; motivi.push('dietro il muretto −10'); }
+    if (this.cas(b.cella).tipo === 'casa') { v -= 15; motivi.push('dentro la casa −15'); }
     if (a.tipo === 'tiro') {
       const l = (distanza(da, b.cella) - 2) * 3; if (l > 0) { v -= l; motivi.push(`distanza −${l}`); }
       if (this.cas(b.cella).tipo === 'bosco') { v -= 15; motivi.push('nel bosco −15'); }
@@ -440,7 +442,7 @@ export const IA = {
     return (v * 4) / a.pa + 4;
   },
   posto(b, u, c, nemici) {
-    let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0) + (b.cas(c).tipo === 'muretto' ? 3 : 0);
+    let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0) + (b.cas(c).tipo === 'muretto' ? 3 : 0) + (b.cas(c).tipo === 'casa' ? 5 : 0);
     for (const n of nemici) if (distanza(c, n.cella) === 1) v -= u.daTiro ? 14 : figura('arma', u.armaId) === 'ronca' ? 5 : 0;
     return v;
   },
@@ -461,7 +463,7 @@ export const IA = {
     let fin = null, voto = -Infinity;
     for (const q of e.values()) {
       const dn = d.get(K(q.c)); if (dn == null) continue;
-      let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) + (b.cas(q.c).tipo === 'muretto' ? 3 : 0) - q.pa * 0.2 - q.fatica * 0.05;
+      let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) + (b.cas(q.c).tipo === 'muretto' ? 3 : 0) + (b.cas(q.c).tipo === 'casa' ? 4 : 0) - q.pa * 0.2 - q.fatica * 0.05;
       if (dn < fronte - 2) v -= (fronte - 2 - dn) * 10;
       v += Math.min(2, amici.filter((x) => distanza(x.cella, q.c) === 1).length) * 2;
       const presso = nemici.filter((n) => distanza(n.cella, q.c) <= 2).length; if (presso > 1) v -= (presso - 1) * 4;

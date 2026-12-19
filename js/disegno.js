@@ -150,7 +150,7 @@ export function disegnaCosa(g, o, alfa = 1) { g.globalAlpha = alfa; if (o.disegn
 
 /** Una casa di pietra col tetto di coppi, vista un po' dall'alto come le pedine: facciata, fianco in ombra, tetto a falda. v cambia misure e colori. */
 function casa(g, x0c, y0c, v) {
-  g.save(); g.translate(x0c, y0c); g.scale(1.3, 1.3); const x = 0, y = 0; // un po' piu' grande delle pedine viste da vicino: e' una casa
+  g.save(); g.translate(x0c, y0c); g.scale(1.6, 1.6); const x = 0, y = 0; // riempie la sua casella; con qualcuno dentro si fa trasparente (gioco.js)
   const w = 28 + (v & 1) * 6, h = 17 + (v >> 1) * 4, d = 11, x0 = x - w / 2 - 4, x1 = x0 + w, base = y + 6, cima = base - h;
   const muro = ['#c4b493', '#bcab88', '#c9b99a', '#b8a684'][v], tetto = ['#a3512f', '#9a4a2a', '#ad5a35', '#934528'][v];
   g.save(); g.lineJoin = 'round'; g.strokeStyle = INCH; g.lineWidth = 1.6;

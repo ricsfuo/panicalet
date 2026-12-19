@@ -187,9 +187,9 @@ console.log(`${n} controlli, ${no} falliti`);
         const tutti = [...c.noi, ...c.loro], k = new Set(tutti.map((u) => u[1] + ',' + u[2]));
         if (c.noi.length !== S.posti || c.loro.length !== S.posti || k.size !== 2 * S.posti || c.noi.some((u) => u[1] < S.noi[0] || u[1] > S.noi[1]) || c.loro.some((u) => u[1] < S.loro[0] || u[1] > S.loro[1]) || tutti.some((u) => !'.^s'.includes(at([u[1], u[2]])))) posti++;
         if (c.noi[0][1] < c.noi[S.posti - 1][1] || c.loro[0][1] > c.loro[S.posti - 1][1]) posti++; // i primi posti sono quelli davanti
-        const aperte = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!'rac'.includes(at([x, y]))) aperte.push(x + ',' + y);
+        const aperte = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!'ra'.includes(at([x, y]))) aperte.push(x + ',' + y);
         const vis = new Set([aperte[0]]), coda = [aperte[0].split(',').map(Number)];
-        while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q[0] + ',' + q[1]; if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && !'rac'.includes(at(q)) && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
+        while (coda.length) for (const q of R.vicini(coda.pop())) { const kk = q[0] + ',' + q[1]; if (q[0] >= 0 && q[1] >= 0 && q[0] < W && q[1] < H && !'ra'.includes(at(q)) && !vis.has(kk)) { vis.add(kk); coda.push(q); } }
         if (vis.size !== aperte.length) chiusi++;
         if (g.join('').replace(/[.^]/g, '').length > (W * H * F.difficile_max) / 100 + F.macchia[1]) troppi++;
       } }
@@ -236,7 +236,10 @@ console.log(`${n} controlli, ${no} falliti`);
       const q = bv.cas(n.cella), prima = bv.probabilita(u, u.colpoBase, n, n.cella).p, t0 = q.tipo; q.tipo = 'muretto'; const dopo = bv.probabilita(u, u.colpoBase, n, n.cella).p; q.tipo = t0;
       const [a, s] = [[2, 0], [2, 1]]; bv.cas(a).tipo = 'erba'; bv.cas(s).tipo = 'strada'; bv.cas(a).alt = bv.cas(s).alt = 0;
       ok(prima - dopo === 10 || dopo <= 5, 'muretto: chi ci sta dietro è colpito il 10% in meno'); ok(bv.stanca(a, s) < bv.stanca(s, a) && bv.costo(a, s) === bv.costo(s, a), 'strada: costa come l’erba, ma stanca meno');
-      ok(!R.passabile(bv.cas(bv.uomini[0].cella)) === false && !R.passabile({ tipo: 'casa', alt: 0 }), 'casa: non ci si entra'); }
+      const [u2, n2] = [bv.uomini.find((x) => !x.squadra && x.daTiro), bv.uomini.find((x) => x.squadra)], cn = bv.cas(n2.cella), tn = cn.tipo;
+      const lontano = (dd) => { u2.cella = [n2.cella[0] - dd, n2.cella[1]]; return bv.aPortata(u2, 'tiro', n2); }, l0 = lontano(4); cn.tipo = 'casa'; const l1 = lontano(4), v1 = lontano(2); const pc = bv.probabilita(u, u.colpoBase, n, n.cella).p; cn.tipo = tn;
+      ok(R.passabile({ tipo: 'casa', alt: 0 }) && bv.costo([2, 1], [2, 1]) >= 0, 'casa: ci si entra');
+      ok(l0 && !l1 && v1, 'casa: chi è dentro, i tiratori lo colpiscono solo da due passi'); }
     // nella compagnia: il campo viene dal posto della regione, nel salvataggio va solo il suo tipo (col seme della battaglia)
     const z = C.nuova('normale', 'lapo', 87), [c0, ci0] = [z.cella, z.citta], m = M.regione(), vicinoFiume = (i) => [i, ...M.vicini(m, i)].some((j) => m.fiume[j]), campi = {}, vicinoCitta = (i) => [i, ...M.vicini(m, i)].some((j) => m.citta.has(j));
     for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j) && !m.strada[j] && !vicinoCitta(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
