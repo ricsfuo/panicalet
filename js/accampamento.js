@@ -260,7 +260,7 @@ function esci() { const r = C.esci(camp); if (!r) return; salvaCamp(); carta(r.r
 /** Qualcuno sulla mappa: chi e', e cosa si fa. Assaltare dei viaggiatori chiede un secondo tocco. */
 function incontro(righe = [], esito = '') {
   const o = C.incontroOra(camp); if (!o) { accampamento(); return; } cartaDietro(); daCapo();
-  const titolo = o.ostile ? (o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
+  const titolo = o.ostile ? (C.fisso(o.gruppo) ? 'Un accampamento' : o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
   const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
     ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
   const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
