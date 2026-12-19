@@ -398,3 +398,6 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 @media (max-height: 460px) { .vetrina i { width: 124px } .vetrina.sola i { width: 104px } .foglio .giostra > button { min-height: 52px } .vetrina b { font-size: 21px } }
 /* Indietro in testata, e la ✕ che torna subito alla mappa o alla citta' */
 .tasti-indietro { display: flex; gap: 6px } .foglio [data-radice] { width: 46px; padding: 0; font-size: 18px }
+/* le cifre di un esito o di un bottino: una accanto all'altra, verdi se buone e rosse se cattive */
+.conti { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700 }
+.conti .buono { color: #9fd38a } .conti .male { color: #ff9c7c }

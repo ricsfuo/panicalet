@@ -5,6 +5,7 @@
   "locanda": 4,
   "locanda_cura": 3,
   "punti_forza": 2,
+  "eventi_pausa": 20,
   "probabilita": {"cammino": 35, "caccia": 45, "agguato_scorta": 20, "riposo": 20, "locanda": 30},
   "turni_al_giorno": 3,
   "momenti": ["Mattina", "Pomeriggio", "Sera"],

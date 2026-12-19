@@ -356,7 +356,7 @@ console.log(`${n} controlli, ${no} falliti`);
     // gli effetti nuovi, con un evento di prova: fama, esperienza a uno, un pezzo, ferite curate, un seguito qualche giorno dopo
     DATI.eventi.prova = { dove: [], peso: 0, testo: 'x', scelte: [{ testo: 'a', esiti: [{ peso: 1, testo: '{uomo}', fama: 2, esperienza_uomo: 5, pezzo: { tipo: 'arma', id: 'spada_cavaliere' }, ferita_tutti: -500, poi: ['usuraio_torna', 2] }] }, { testo: 'b', esiti: [{ peso: 1, testo: 'y', fama: -50 }] }] };
     z = nuovaZ(73); z.citta = 'panicale'; z.uomini[1].ferita = 10; z.bagagli = []; z.fama = 5; z.evento = { id: 'prova' }; r = C.scegliEvento(z, 0);
-    ok(z.fama === 7 && z.bagagli.some((p) => p.id === 'spada_cavaliere') && z.uomini.every((u) => u.ferita === 0) && z.seguiti.length === 1 && z.seguiti[0].giorno === z.giorno + 2 && r.righe.some((x) => x.includes('Fama +2')), 'eventi: fama, pezzo, cure e seguito');
+    ok(z.fama === 7 && z.bagagli.some((p) => p.id === 'spada_cavaliere') && z.uomini.every((u) => u.ferita === 0) && z.seguiti.length === 1 && z.seguiti[0].giorno === z.giorno + 2 && r.conti.includes('+2 fama') && r.conti.includes(`+5 esperienza a ${z.uomini.find((u) => r.testo === u.nome)?.nome.split(' ')[0]}`), 'eventi: fama, pezzo, cure e seguito');
     z.evento = { id: 'prova' }; C.scegliEvento(z, 1); ok(z.fama === 0, 'eventi: la fama non scende sotto zero');
     const vz = C.carica(C.salva(z)); ok(vz.seguiti.length === 1, 'il seguito resta nel salvataggio');
     C.giornata(z, 'riposa'); ok(!z.evento, 'il seguito aspetta il suo giorno'); C.giornata(z, 'riposa'); ok(z.evento?.id === 'usuraio_torna' && !z.seguiti.length, 'il seguito arriva nel suo giorno');
@@ -468,7 +468,7 @@ console.log(`${n} controlli, ${no} falliti`);
   const bo = EQ.bottino, lg = { ...EQ.leggendario }; EQ.bottino = 100; EQ.leggendario.base = 0; EQ.leggendario.per_fama = 0; const t = C.nuova('normale', 'lapo', 3), z = new R.Battaglia('guado', 1, 'normale', C.schieramento(t, 'guado'));
   for (const u of z.vivi(1)) u.vita = 0; z.vincitore = 0; const r = C.dopoBattaglia(t, z);
   ok(r.bottino.length === EQ.bottino_max && !t.bagagli.length && C.bottinoOra(t).pezzi.length === EQ.bottino_max && r.bottino.every((p) => C.pezzo(p.tipo, p.id) && z.uomini.some((u) => u.squadra && u.d[p.tipo] === p.id)), 'dopo una vittoria, qualche pezzo dei nemici, da scegliere');
-  ok(r.viveri >= EQ.bottino_viveri[0] && r.viveri <= EQ.bottino_viveri[1] && C.bottinoOra(t).fiorini === r.fiorini && r.fiorini > 0, 'nel bottino anche fiorini e razioni, già presi');
+  ok(r.viveri >= EQ.bottino_viveri[0] && r.viveri <= EQ.bottino_viveri[1] && C.bottinoOra(t).fiorini === r.fiorini && C.bottinoOra(t).viveri === r.viveri && C.bottinoOra(t).fama === r.fama && C.bottinoOra(t).premio === 0 && r.fiorini > 0, 'nel bottino quanto ha reso la vittoria: fiorini, razioni, fama');
   ok(JSON.stringify(C.carica(C.salva(t))) === JSON.stringify(t), 'il bottino in attesa resta nel salvataggio');
   ok(C.prendi(t, 0) && t.bagagli.length === 1 && C.bottinoOra(t).pezzi.length === EQ.bottino_max - 1 && !C.prendi(t, 9), 'si prende un pezzo alla volta');
   ok(C.prendiTutto(t) === EQ.bottino_max - 1 && !C.bottinoOra(t) && t.bagagli.length === EQ.bottino_max, 'o tutto insieme');
@@ -791,6 +791,15 @@ console.log(`${n} controlli, ${no} falliti`);
     { const y = C.nuova('normale', 'lapo', 77); y.gruppi = []; y.viveri = 0; y.fame = 2; y.fiorini = 500; const f0 = y.fiorini, g0 = y.giorno; C.giornata(y, 'locanda');
       ok(y.giorno === g0 + 1 && y.viveri === 0 && y.fame === 0 && y.fiorini <= f0 - DATI.mondo.locanda * y.uomini.length && C.azioni(y).find((a) => a.id === 'locanda').conferma, 'locanda: si mangia senza viveri, e si chiede conferma');
       y.evento = null; y.inBattaglia = null; y.incontro = null; y.viveri = 0; y.fame = 0; C.giornata(y, 'riposa'); ok(y.fame === 1, 'senza locanda e senza viveri si patisce la fame'); }
+    // gli eventi non tornano troppo presto: alla locanda (tre soli eventi) non se ne ripete uno prima che siano capitati gli altri due
+    { const y = C.nuova('normale', 'lapo', 78); y.fiorini = 1e6; const visti = []; let n = 0;
+      while (visti.length < 9 && n++ < 400) { y.gruppi = []; y.incontro = null; y.inBattaglia = null; if (y.evento) { if (DATI.eventi[y.evento.id].dove.includes('locanda')) visti.push(y.evento.id); y.evento = null; } C.giornata(y, 'locanda'); }
+      ok(visti.length === 9 && visti.every((id, i) => i < 2 || new Set(visti.slice(i - 2, i + 1)).size === 3), 'eventi: alla locanda non si ripetono prima che siano capitati gli altri');
+      const j = JSON.parse(C.salva(y)); j.recenti = { pioggia: 'x', volare: 3, mercante: 4 }; ok(JSON.stringify(C.carica(JSON.stringify(j)).recenti) === '{"mercante":4}', 'eventi recenti rovinati si lasciano cadere'); }
+    // l'esito di un evento dice le cifre: fiorini, razioni, vita, fama, esperienza
+    { const y = C.nuova('normale', 'lapo', 79); y.fiorini = 100; y.viveri = 30; y.evento = { id: 'mercante' }; const r = C.scegliEvento(y, 0);
+      ok(r && r.conti.join() === '−15 fiorini,+12 razioni' && y.fiorini === 85 && y.viveri === 42, 'evento: le cifre dell’esito (' + r?.conti.join(' ') + ')');
+      y.fiorini = 0; y.evento = { id: 'pellegrini' }; const r2 = C.scegliEvento(y, 1); ok(r2 && !r2.conti.length, 'evento senza cifre: niente conti'); }
     // i lavori della citta': una giornata, si e' pagati, non si combatte e non occupano il posto del contratto
     { const y = C.nuova('normale', 'lapo', 74); y.offerte = { citta: y.citta, giorno: y.giorno, lista: [{ tipo: 'lavori', da: y.citta, meta: y.citta, premio: 50, scadenza: y.giorno, lavoro: 0 }] };
       y.contratto = { tipo: 'messaggio', da: y.citta, meta: 'perugia', banda: 'predoni', forza: 1, premio: 60, scadenza: y.giorno + 9 }; const k = y.contratto, f0 = y.fiorini, g0 = y.giorno, t = C.testoContratto(y.offerte.lista[0]);

@@ -178,7 +178,8 @@ function bottino(avviso = '') {
   const EQ = RG.DATI.compagnia.equipaggiamento, gradi = ['', '', 'II', 'III', 'leggendario'];
   const voce = (p, i) => { const x = C.pezzo(p.tipo, p.id), g = C.gradoPezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id);
     return `<button data-k="${i}" class="${g >= 4 ? 'leggendario' : ''}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${C.NOMI_TIPI[p.tipo]}${g >= 4 ? ` leggendari${p.tipo === 'arma' ? 'a' : 'o'}` : gradi[g] ? ` ${gradi[g]}` : ''} · ${p.tipo === 'pozione' ? html(x.breve || '') : cifre(p.tipo, p.id)}</small><span class="spento">si vende a ${segno('fiorini')}${C.prezzoVendita(p)}${chi.length && p.tipo !== 'pozione' ? ` · meglio per ${chi.length === camp.uomini.length ? 'tutti' : html(chi.map(primo).join(', '))}` : ''}</span></button>`; };
-  const f = foglio(`<h2>Bottino</h2><p class="spento">${[b.fiorini > 0 ? `${segno('fiorini')}${b.fiorini} fiorini` : '', b.viveri ? `${segno('viveri')}${b.viveri === 1 ? '1 razione' : `${b.viveri} razioni`}` : ''].filter(Boolean).join(' e ')}${b.fiorini > 0 || b.viveri ? ' già presi · ' : ''}${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max} nei bagagli</p>
+  const oro = (b.fiorini || 0) + (b.premio || 0), preso = [oro > 0 ? `${segno('fiorini')}${oro} fiorini${b.premio ? ` (${b.premio} dal contratto)` : ''}` : '', b.viveri ? `${segno('viveri')}${b.viveri === 1 ? '1 razione' : `${b.viveri} razioni`}` : '', b.fama ? `${segno('fama')}fama ${b.fama > 0 ? '+' : '−'}${Math.abs(b.fama)}` : ''].filter(Boolean);
+  const f = foglio(`<h2>Bottino</h2>${preso.length ? `<p class="conti"><span class="spento">Guadagnato:</span>${preso.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}<p class="spento">Ci sono anche questi pezzi. ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max} nei bagagli</p>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}<div class="scelte pezzi">${b.pezzi.map(voce).join('')}</div>
     <div class="scelte due"><button class="oro" data-tutto ${b.posto ? '' : 'disabled'}>${b.posto >= b.pezzi.length ? 'Prendi tutto' : `Prendi i primi ${b.posto}`}</button><button data-via>Lascia il resto</button></div>`, true);
   disegniIn(f);
@@ -296,7 +297,7 @@ function evento(righe = [], prima = '') {
     if (camp.inBattaglia) { allarme([r.testo, ...r.righe]); return; }
     // l'evento continua: il seguito subito, con quello che e' appena successo in testa
     if (r.evento) { evento(r.righe, r.testo); return; }
-    const g = foglio(`<h2>${html(e.titolo)}</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
+    const g = foglio(`<h2>${html(e.titolo)}</h2><p>${html(r.testo)}</p>${r.conti?.length ? `<p class="conti">${r.conti.map((c) => `<span class="${c[0] === '+' ? 'buono' : 'male'}">${html(c)}</span>`).join('')}</p>` : ''}${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
 }
