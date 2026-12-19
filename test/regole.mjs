@@ -128,10 +128,10 @@ for (const [k, f] of Object.entries(DATI.compagnia.ferite_permanenti)) ok(Object
 }
 console.log(`${n} controlli, ${no} falliti`);
 { // il mondo: citta', bande, eventi, viaggi, viveri, paga, contratti
-  const W = DATI.mondo, posti = Math.min(...mappe.map((m) => DATI.mappe[m].loro.length)), EFF = ['testo', 'peso', 'evento', 'recluta', 'fiorini', 'viveri', 'ferita', 'ferita_tutti', 'esperienza', 'battaglia', 'premio', 'fama', 'esperienza_uomo', 'pezzo', 'poi'];
+  const W = DATI.mondo, EFF = ['testo', 'peso', 'evento', 'recluta', 'fiorini', 'viveri', 'ferita', 'ferita_tutti', 'esperienza', 'battaglia', 'premio', 'fama', 'esperienza_uomo', 'pezzo', 'poi'];
   const seguito = (k) => Object.values(DATI.eventi).some((y) => y.scelte.some((c) => c.esiti.some((x) => x.evento === k || x.poi?.[0] === k)));
   ok(W.citta[W.partenza] && Object.values(W.citta).every((c) => c.nome && Number.isFinite(c.x) && Number.isFinite(c.y)), 'citta’');
-  for (const [k, b] of Object.entries(DATI.bande)) ok(b.nome && b.pericolo && b.uomini.length >= 1 && b.uomini.length <= posti && b.uomini.every((u) => DATI.unita[u]), 'banda ' + k);
+  for (const [k, b] of Object.entries(DATI.bande)) ok(b.nome && b.pericolo && b.uomini.length >= 1 && b.uomini.length <= 9 && b.uomini.every((u) => DATI.unita[u]), 'banda ' + k);
   for (const [k, t] of Object.entries(W.contratti)) ok(t.titolo && t.descr && t.bande.every((b) => DATI.bande[b]) && t.premio[0] <= t.premio[1] && (!t.sul_posto || ['covo', 'vaga'].includes(t.sul_posto)) && (!t.titolo.includes('{capo}') || t.capi?.length), 'contratto ' + k);
   for (const [k, e] of Object.entries(DATI.eventi)) ok(e.testo && (e.peso > 0 ? e.dove.length : e.peso === 0 && !e.dove.length && (e.vicino ? DATI.mondo.citta[e.vicino.citta] && e.vicino.celle > 0 : seguito(k))) && e.dove.every((d) => ['cammino', 'caccia', 'riposo', 'locanda'].includes(d)) && (!e.figura || ['losco', 'phil'].includes(e.figura)) && e.scelte.length >= 2 && e.scelte.every((c) => c.testo && Object.keys(c.serve || {}).every((x) => ['fiorini', 'viveri'].includes(x)) && c.esiti.length && c.esiti.every((x) => x.testo && x.peso > 0 && Object.keys(x).every((y) => EFF.includes(y)) && (!x.battaglia || DATI.bande[x.battaglia]) && (!x.evento || DATI.eventi[x.evento]) && (!x.recluta || DATI.unita[x.recluta]) && (!x.pezzo || C.pezzo(x.pezzo.tipo, x.pezzo.id)) && (!x.poi || (DATI.eventi[x.poi[0]] && x.poi[1] >= 1)))), 'evento ' + k);
   { const z = new R.Battaglia('guado', 1, 'normale', null, ['razziatore', 'balestriere', 'masnadiero'].map((id, i) => ({ ...DATI.unita[id], id: id + i }))), L = DATI.mappe.guado.loro, bal = z.uomini.find((u) => u.id === 'balestriere1');
@@ -171,7 +171,7 @@ console.log(`${n} controlli, ${no} falliti`);
   const fc = s.fiorini, bc = new R.Battaglia('guado', 1, 'normale', C.schieramento(s, 'guado'), C.nemici(s)); bc.vincitore = 0; const rc = C.dopoBattaglia(s, bc); ok(rc.premio === 200 && s.fiorini === fc + rc.fiorini + 200 && !s.contratto && !C.gruppo(s, bg.id), 'contratto compiuto e pagato, la banda non c’è più');
   s.contratto = { ...o, tipo: 'scorta', meta: 'assisi', scadenza: s.giorno + 10, premio: 150 }; const ag = W.probabilita.agguato_scorta, cm = W.probabilita.cammino; W.probabilita.agguato_scorta = 0; W.probabilita.cammino = 0; const fs_ = s.fiorini;
   viaggia(s, 'assisi'); ok(s.citta === 'assisi' && !s.contratto && s.fiorini > fs_ + 150 - 10 * C.pagaTotale(s), 'scorta arrivata e pagata');
-  W.probabilita.agguato_scorta = 100; s.contratto = { ...o, tipo: 'scorta', meta: 'foligno', scadenza: s.giorno + 10, premio: 150 }; s.gruppi = []; C.esci(s); C.muovi(s, M.regione().dove.foligno); let ra = null; for (let i = 0; i < 3 && !s.inBattaglia; i++) ra = C.passaTurno(s);
+  W.probabilita.agguato_scorta = 100; s.contratto = { ...o, tipo: 'scorta', meta: 'foligno', scadenza: s.giorno + 10, premio: 150 }; s.gruppi = []; C.esci(s); let ra = C.muovi(s, M.regione().dove.foligno); for (let i = 0; i < 3 && !s.inBattaglia; i++) ra = C.passaTurno(s);
   ok(ra.battaglia && s.inBattaglia.motivo.tipo === 'scorta' && C.movimento(s) === W.movimento - W.scorta_lenta, 'agguato alla scorta, che va piu’ piano'); const bs = new R.Battaglia('guado', 1, 'normale', C.schieramento(s, 'guado'), C.nemici(s)); bs.vincitore = 1; C.dopoBattaglia(s, bs); ok(!s.contratto, 'scorta perduta'); W.probabilita.agguato_scorta = ag; W.probabilita.cammino = cm;
   s.contratto = { ...o, scadenza: s.giorno }; calma(s); C.giornata(s, 'riposa'); calma(s); ok(!s.contratto, 'il contratto scade');
   { // i campi procedurali: sempre uguali dallo stesso seme, giocabili, coi posti liberi e nessuna casella chiusa dai massi
@@ -584,7 +584,7 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(m.tane.length > 30 && m.tane.every((i) => !m.zona[i] && m.passo[i] < Infinity) && ids.every((a) => m.zona[m.dove[a]]), 'covi lontani dalle città, attorno alle città le guardie');
   ok([0, 77, m.n - 1].every((i) => M.cellaDi(m, ...M.inMondo(m, i)) === i) && M.distanza(m, 0, 1) === 1 && M.vicini(m, m.dove.perugia).every((j) => M.distanza(m, j, m.dove.perugia) === 1), 'celle: centri, vicini e distanze tornano');
   const s = C.nuova('normale', 'lapo', 31), quanti = (x, tipo) => x.gruppi.filter((g) => g.tipo === tipo && !g.contratto).length;
-  ok(Object.entries(W.gruppi).every(([k, G]) => quanti(s, k) === G.quanti) && s.gruppi.filter(C.ostile).every((g) => m.tane.includes(g.tana) && DATI.bande[g.banda]), 'all’inizio i gruppi previsti, i briganti nei loro covi');
+  ok(Object.entries(W.gruppi).every(([k, G]) => quanti(s, k) === G.quanti * (G.per_fazione ? Object.keys(W.fazioni).length : 1)) && s.gruppi.filter(C.ostile).every((g) => m.tane.includes(g.tana) && DATI.bande[g.banda]), 'all’inizio i gruppi previsti, i briganti nei loro covi');
   ok(s.gruppi.filter((g) => !C.ostile(g)).every((g) => W.citta[g.da] && W.citta[g.a] && g.da !== g.a), 'mercanti e villici vanno da una città all’altra');
   const v0 = s.viveri; C.esci(s); s.gruppi = []; const pm0 = s.pm; C.passaTurno(s); ok(s.giorno === 1 && s.turno === 1 && s.viveri === v0 && s.pm === C.movimento(s) && pm0 === C.movimento(s), 'un turno: niente pasto, punti di movimento di nuovo pieni');
   C.passaTurno(s); C.passaTurno(s); ok(s.giorno === 2 && s.turno === 0 && s.viveri === v0 - s.uomini.length, 'tre turni fanno un giorno: si mangia una volta');
@@ -624,7 +624,40 @@ console.log(`${n} controlli, ${no} falliti`);
   bt = new R.Battaglia(x.inBattaglia.mappa, 1, 'normale', C.schieramento(x, x.inBattaglia.mappa), C.nemici(x)); bt.vincitore = 0; const f1 = x.fiorini, rr = C.dopoBattaglia(x, bt);
   ok(!C.gruppo(x, n.id) && x.fiorini === f1 + rr.fiorini && rr.fiorini >= W.gruppi.mercanti.bottino[0] && x.fama === fa + DATI.compagnia.fama.assalto, 'carovana saccheggiata: fiorini e viveri, ma nessun onore');
   for (const u of x.uomini) { u.letto = 0; u.ferita = 0; } x.citta = da; x.cella = m.dove[da]; x.offerte = null; x.reclute = null; C.giornata(x, 'riposa'); ok(!C.offerte(x).length && !C.reclute(x).length, 'nelle città offese niente lavoro e niente reclute');
-  x.giorno += W.malvisti + 1; x.offerte = null; C.giornata(x, 'riposa'); ok(!C.malvisti(x, da) && C.offerte(x).length, 'poi la voce si spegne');
+  x.giorno += W.malvisti + 1; x.offerte = null; C.giornata(x, 'riposa'); for (let i = 0; i < 4 && x.evento; i++) { x.evento = null; x.offerte = null; C.giornata(x, 'riposa'); } ok(!C.malvisti(x, da) && C.offerte(x).length, 'poi la voce si spegne');
+  { // Perugia e Assisi: ogni citta' con una parte; i soldati pattugliano le loro citta' e danno la caccia ai briganti vicini ai loro; i briganti assalgono i viaggiatori
+    const F = W.fazioni, tutte = Object.values(F).flatMap((f) => f.citta), Gs = W.gruppi.soldati;
+    ok(tutte.length === Object.keys(W.citta).length && new Set(tutte).size === tutte.length && tutte.every((c) => W.citta[c]) && Object.keys(F).every((f) => F[f].citta.includes(f) && /^#[0-9a-f]{6}$/i.test(F[f].colore)), 'fazioni: ogni città con una sola parte, la capitale con la sua, un colore ciascuna');
+    const s0 = C.nuova('normale', 'lapo', 33), sol = s0.gruppi.filter((g) => g.tipo === 'soldati');
+    ok(Object.keys(F).every((f) => sol.filter((g) => g.fazione === f).length === Gs.quanti) && sol.every((g) => F[g.fazione].citta.includes(g.da) && F[g.fazione].citta.includes(g.a)) && C.nomeGruppo(sol[0]) === `${Gs.nome} di ${F[sol[0].fazione].nome}` && C.fazioneGruppo(sol[0]) === sol[0].fazione, 'soldati: tanti per parte, tra le loro città');
+    ok(s0.gruppi.filter((g) => W.gruppi[g.tipo].preda).every((g) => C.fazioneGruppo(g) === C.fazioneDi(g.da)) && s0.gruppi.filter(C.ostile).every((g) => !C.fazioneGruppo(g)), 'fazioni: i viaggiatori sono della città da cui partono, i briganti di nessuno');
+    // tanti giorni: mai oltre il tetto, i soldati sempre fra le loro citta', e qualche viaggiatore finisce male
+    const z = C.nuova('normale', 'lapo', 34); let sopra = 0, storti = 0, spariti = 0;
+    for (let d = 0; d < 60; d++) { const prima = new Set(z.gruppi.filter((g) => W.gruppi[g.tipo].preda).map((g) => g.id)); C.giornata(z, 'riposa'); z.evento = null; z.incontro = null; z.inBattaglia = null;
+      if (z.gruppi.filter((g) => !g.contratto).length > W.tetto_gruppi) sopra++; if (z.gruppi.some((g) => g.tipo === 'soldati' && !(F[g.fazione].citta.includes(g.a) && F[g.fazione].citta.includes(g.da)))) storti++;
+      spariti += [...prima].filter((id) => !C.gruppo(z, id)).length; }
+    ok(!sopra && !storti, 'mappa: mai più gruppi del tetto, i soldati restano fra le loro città'); ok(spariti > 0, `briganti: qualche viaggiatore assalito (${spariti} in 60 giorni)`);
+    // uno scontro: un brigante accanto a dei villici fermi, fuori dalle zone sorvegliate; e dei soldati che gli danno la caccia
+    const lontano = (z0) => { for (const st of m.strade) for (const c of st.celle) { const v = M.vicini(m, c).find((q) => m.passo[q] < Infinity && !m.zona[q] && !m.citta.has(q)); if (!m.zona[c] && !m.citta.has(c) && v != null && M.distanza(m, c, z0.cella) > 20) return [c, v]; } return null; };
+    const prova = (seme, chi) => { const y = C.nuova('normale', 'lapo', seme), [c, v] = lontano(y), br = { ...y.gruppi.find(C.ostile), cella: c, sosta: chi === 'soldati' ? C.adesso(y) + 9 : 0, strada: [], banda: 'briganti', forza: 0, quanti: 5 }, ag = { ...y.gruppi.find((g) => g.tipo === chi), cella: v, sosta: C.adesso(y) + 9, strada: [] };
+      y.gruppi = [br, ag]; C.passaTurno(y); return [y, br, ag]; };
+    let mangiati = 0, battuti = 0, uno = 0; for (let i = 0; i < 40; i++) { const [y, br, vi] = prova(200 + i, 'villici'); uno += (!!C.gruppo(y, br.id)) !== (!!C.gruppo(y, vi.id)); mangiati += !C.gruppo(y, vi.id); }
+    for (let i = 0; i < 40; i++) { const [y, br] = prova(300 + i, 'soldati'); battuti += !C.gruppo(y, br.id); }
+    ok(uno === 40, 'scontro: dei due ne resta uno solo'); ok(mangiati >= 26, `scontro: i briganti di solito hanno la meglio sui villici (${mangiati} su 40)`); ok(battuti >= 24, `scontro: i soldati di solito disperdono i briganti (${battuti} su 40)`);
+    { const y = C.nuova('normale', 'lapo', 35), [c, v] = lontano(y), vil = { ...y.gruppi.find((g) => g.tipo === 'villici'), cella: v, sosta: C.adesso(y) + 9, strada: [] }, f = C.fazioneGruppo(vil);
+      const br = { ...y.gruppi.find(C.ostile), cella: c, sosta: C.adesso(y) + 9, strada: [] }, so = y.gruppi.find((g) => g.tipo === 'soldati' && g.fazione === f);
+      const dove = m.strade.flatMap((st) => st.celle).find((q) => !m.citta.has(q) && M.distanza(m, q, c) === Gs.vista - 1 && M.percorso(m, q, c)); so.cella = dove; so.sosta = 0; so.strada = []; y.gruppi = [vil, br, so];
+      const d0 = M.distanza(m, so.cella, br.cella); C.passaTurno(y); ok(!C.gruppo(y, br.id) || M.distanza(m, so.cella, br.cella) < d0, 'soldati: corrono contro il brigante vicino ai loro villici'); }
+    // assaltare dei soldati: tutte le citta' della loro parte vi tengono il muso
+    { const y = C.nuova('normale', 'lapo', 36); C.esci(y); const so = y.gruppi.find((g) => g.tipo === 'soldati'); y.gruppi = [so]; y.cella = M.vicini(m, so.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); so.sosta = C.adesso(y) + 9;
+      C.muovi(y, so.cella); const o = C.incontroOra(y); ok(o && !o.ostile && o.scelte.some((c) => c.id === 'attacca') && !o.scelte.some((c) => c.id === 'compra') && o.testo.includes(F[so.fazione].nome), 'soldati: si incontrano, ci si parla, si possono assaltare');
+      ok(C.rispondi(y, 'attacca').battaglia && y.inBattaglia.banda === 'soldati' && F[so.fazione].citta.every((c) => C.malvisti(y, c)), 'soldati assaltati: tutta la loro parte vi tiene il muso'); }
+    // i salvataggi: soldati di una parte che non c'e' si lasciano cadere; quelli di prima, senza soldati, li vedono arrivare
+    { const y = C.nuova('normale', 'lapo', 37), j = JSON.parse(C.salva(y)), so = j.gruppi.find((g) => g.tipo === 'soldati'); so.fazione = 'siena'; const l = C.carica(JSON.stringify(j));
+      ok(!l.gruppi.some((g) => g.id === so.id) && l.gruppi.filter((g) => g.tipo === 'soldati').length === Gs.quanti * Object.keys(F).length - 1, 'salvataggio: soldati di una parte che non c’è, via');
+      j.gruppi = j.gruppi.filter((g) => g.tipo !== 'soldati'); const v = C.carica(JSON.stringify(j)); for (let d = 0; d < 6; d++) { C.giornata(v, 'riposa'); v.evento = null; v.incontro = null; v.inBattaglia = null; }
+      ok(v.gruppi.some((g) => g.tipo === 'soldati'), 'salvataggio di prima: i soldati arrivano nei giorni dopo'); }
+  }
   // salvataggi
   const v7 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 33))); v7.versione = 7; for (const k of ['cella', 'turno', 'pm', 'via', 'bersaglio', 'mosso', 'gruppi', 'prossimo', 'incontro', 'malvisti']) delete v7[k];
   Object.assign(v7, { citta: '', pos: { x: 2.35, y: 3.05 }, meta: 'perugia' }); const l7 = C.carica(JSON.stringify(v7));

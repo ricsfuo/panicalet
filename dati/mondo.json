@@ -17,10 +17,17 @@
   "notizie": 6,
   "malvisti": 10,
   "carovana_viveri": {"quanti": 10, "prezzo": 3},
+  "fazioni": {
+    "perugia": {"nome": "Perugia", "colore": "#8e5aa8", "citta": ["perugia", "panicale", "citta_castello", "marsciano", "todi", "orvieto"]},
+    "assisi":  {"nome": "Assisi", "colore": "#3f78b5", "citta": ["assisi", "gubbio", "foligno", "spoleto", "narni"]}
+  },
+  "tetto_gruppi": 16,
+  "scontro": {"perdite": 1, "sosta": 2},
   "gruppi": {
-    "briganti": {"nome": "Briganti", "ostile": true, "quanti": 4, "movimento": 5, "vista": 8, "attira": 4, "vagare": 6, "bande": ["predoni", "predoni", "briganti", "disertori", "masnada"]},
-    "mercanti": {"nome": "Carovana di mercanti", "quanti": 3, "movimento": 4, "banda": "carovana", "bottino": [70, 130], "viveri": [10, 20]},
-    "villici":  {"nome": "Villici in cammino", "quanti": 3, "movimento": 3, "banda": "villici", "bottino": [10, 30], "viveri": [4, 10]}
+    "briganti": {"nome": "Briganti", "ostile": true, "quanti": 5, "movimento": 5, "vista": 8, "attira": 4, "vagare": 6, "bande": ["predoni", "predoni", "briganti", "disertori", "masnada"]},
+    "mercanti": {"nome": "Carovana di mercanti", "quanti": 3, "movimento": 4, "banda": "carovana", "preda": true, "bottino": [70, 130], "viveri": [10, 20]},
+    "villici":  {"nome": "Villici in cammino", "quanti": 3, "movimento": 3, "banda": "villici", "preda": true, "bottino": [10, 30], "viveri": [4, 10]},
+    "soldati":  {"nome": "Soldati", "per_fazione": true, "quanti": 2, "movimento": 5, "vista": 8, "protegge": 6, "banda": "soldati", "bottino": [40, 80], "viveri": [6, 12]}
   },
   "caccia": [5, 12],
   "addestramento": 8,

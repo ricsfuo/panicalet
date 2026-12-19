@@ -5,5 +5,6 @@
   "masnada":   {"nome": "Masnada armata",    "pericolo": "Gente pericolosa",     "uomini": ["razziatore", "razziatore", "masnadiero", "picchiere", "balestriere"], "rinforzi": ["razziatore", "picchiere", "balestriere", "masnadiero"], "forza": 6},
   "carovana":  {"nome": "Carovana di mercanti", "pericolo": "Guardie a pagamento", "uomini": ["guardia", "guardia", "guardia_balestra", "guardia"], "rinforzi": ["guardia", "guardia_balestra"], "forza": 0},
   "villici":   {"nome": "Villici",           "pericolo": "Contadini con le roncole", "uomini": ["villano", "villano", "boscaiolo", "villano"], "rinforzi": ["villano", "boscaiolo", "villano"], "forza": -2},
-  "taglia":    {"nome": "Gli uomini del bandito", "pericolo": "Gente con una taglia sulla testa", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "rinforzi": ["razziatore", "balestriere", "picchiere"], "forza": 2}
+  "taglia":    {"nome": "Gli uomini del bandito", "pericolo": "Gente con una taglia sulla testa", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "rinforzi": ["razziatore", "balestriere", "picchiere"], "forza": 2},
+  "soldati":   {"nome": "Soldati del comune", "pericolo": "Gente d'arme, ben pagata", "uomini": ["guardia", "picchiere", "guardia", "guardia_balestra", "guardia", "picchiere"], "rinforzi": ["guardia_balestra", "guardia", "picchiere"], "forza": 4}
 }
