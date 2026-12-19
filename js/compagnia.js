@@ -53,7 +53,7 @@ export function nuova(difficolta = 'normale', eroe = {}, seme = (Math.random() *
 function mondoNuovo() {
   const W = DATI.mondo;
   return { viveri: W.viveri_iniziali, cella: M.regione().dove[W.partenza], citta: W.partenza, turno: 0, pm: W.movimento, via: null, bersaglio: null, mosso: false, gruppi: [], prossimo: 1, incontro: null, malvisti: {},
-    contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [], seguiti: [] };
+    contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [], seguiti: [], rinascite: [] };
 }
 
 // ---------------------------------------------------------------- uomini
@@ -419,6 +419,8 @@ const nuovoEsito = () => ({ righe: [], passi: [], gruppi: [], evento: false, bat
 export const gruppo = (s, id) => s.gruppi.find((g) => g.id === id) || null;
 const gruppoIn = (s, c, tranne = null) => s.gruppi.find((g) => g.cella === c && g !== tranne) || null;
 export const ostile = (g) => !!DATI.mondo.gruppi[g.tipo]?.ostile;
+/** Un gruppo che non si muove: l'accampamento dei briganti. Non va in giro, non tende agguati, non si scontra con gli altri e non conta nel tetto. */
+export const fisso = (g) => !!DATI.mondo.gruppi[g.tipo]?.fermo;
 /** La fazione di una citta' (perugia, assisi), o '' se non sta con nessuno. */
 export const fazioneDi = (c) => Object.keys(DATI.mondo.fazioni || {}).find((f) => DATI.mondo.fazioni[f].citta.includes(c)) || '';
 /** La fazione di un gruppo: i soldati la portano con se', i viaggiatori sono della citta' da cui sono partiti, i briganti di nessuno. */
@@ -433,7 +435,13 @@ export const nomeGruppo = (g) => (g.capo ? `${g.capo} e i suoi` : ostile(g) ? DA
 /** I gruppi che la compagnia vede: i vicini, quelli di cui ha avuto notizia, la banda del contratto. */
 /** Fin dove vede la compagnia, in celle: di piu' con gli esploratori. */
 export const vista = (s) => DATI.mondo.vista + dono(s, 'esploratori');
-export function visibili(s) { const m = M.regione(), t = adesso(s); return s.gruppi.filter((g) => g.contratto || (g.svelato || 0) > t || M.distanza(m, g.cella, s.cella) <= vista(s)); }
+export function visibili(s) { const m = M.regione(), t = adesso(s); return s.gruppi.filter((g) => (fisso(g) ? g.visto : g.contratto || (g.svelato || 0) > t || M.distanza(m, g.cella, s.cella) <= vista(s))); }
+/** Da quanto vicino si scopre un accampamento, nascosto nel bosco: poche celle, qualcuna in piu' con gli esploratori. */
+export const vistaCampi = (s) => DATI.mondo.gruppi.accampamento.vista + Math.floor(dono(s, 'esploratori') / 3);
+/** Gli accampamenti che la compagnia ha a tiro di vista si segnano sulla mappa, per sempre. */
+function scopri(s, r) {
+  const m = M.regione(); for (const g of s.gruppi) if (fisso(g) && !g.visto && M.distanza(m, g.cella, s.cella) <= vistaCampi(s)) { g.visto = true; r.righe.push(`Tra gli alberi, il fumo di un accampamento di briganti, ${M.verso(m, s.cella, g.cella)}.`); }
+}
 
 function nuovoGruppo(s, tipo, cella, extra = {}) { const g = { id: s.prossimo++, tipo, cella, calma: 0, svelato: 0, strada: [], ...extra }; g.quanti = quantiBanda(s, g.banda || DATI.mondo.gruppi[tipo].banda, g.id); s.gruppi.push(g); return g; }
 /** Dove va un viaggiatore arrivato in citta': i mercanti ovunque, i villici in una citta' vicina, lungo una strada, i soldati in un'altra citta' della loro fazione. */
@@ -444,6 +452,14 @@ function nuovaMeta(s, g) {
 /** Nasce un gruppo: i briganti in un covo lontano dalla compagnia, i viaggiatori in una citta' (all'inizio, gia' per strada); i soldati in una citta' della loro fazione. */
 function nasce(s, tipo, sparsi = false, fazione = null) {
   const m = M.regione(), G = DATI.mondo.gruppi[tipo];
+  // l'accampamento: in un bosco lontano dalle citta', dalle strade, dalla compagnia e dagli altri accampamenti
+  if (G.fermo) {
+    const bosco = M.TERRENI.indexOf('bosco'), altri = s.gruppi.filter(fisso), v = [];
+    for (let i = 0; i < m.n; i++) if (m.terreno[i] === bosco && m.passo[i] < Infinity && !m.zona[i] && !m.citta.has(i) && !m.strada[i] && !m.fiume[i] && !gruppoIn(s, i) && M.distanza(m, i, s.cella) >= 12
+      && Object.values(m.dove).every((c) => M.distanza(m, c, i) >= G.lontano) && altri.every((x) => M.distanza(m, x.cella, i) >= G.distanti)) v.push(i);
+    if (!v.length) return null; const c = v[caso(s, 0, v.length - 1)];
+    return nuovoGruppo(s, tipo, c, { banda: G.banda, forza: forzaNemici(s, G.banda), tana: c, meta: null, pronto: s.giorno + G.ogni, visto: false });
+  }
   if (G.ostile) {
     const v = m.tane.filter((i) => M.distanza(m, i, s.cella) >= 12 && !gruppoIn(s, i)); if (!v.length) return null;
     const tana = v[caso(s, 0, v.length - 1)], banda = scegli(s, G.bande);
@@ -458,12 +474,29 @@ function mancanti(s, tipo) {
   const G = DATI.mondo.gruppi[tipo], v = s.gruppi.filter((g) => g.tipo === tipo && !g.contratto);
   return G.per_fazione ? Object.keys(DATI.mondo.fazioni).filter((f) => v.filter((g) => g.fazione === f).length < G.quanti) : v.length < G.quanti ? [null] : [];
 }
-/** La mappa e' piena: oltre il tetto non nasce nessuno (la banda del contratto non conta). */
-const piena = (s) => s.gruppi.filter((g) => !g.contratto).length >= DATI.mondo.tetto_gruppi;
+/** La mappa e' piena: oltre il tetto non nasce nessuno (la banda del contratto e gli accampamenti non contano). */
+const piena = (s) => s.gruppi.filter((g) => !g.contratto && !fisso(g)).length >= DATI.mondo.tetto_gruppi;
 /** All'inizio della campagna: tutti i gruppi previsti dai dati, fino al tetto. */
 function popola(s) { for (const tipo of Object.keys(DATI.mondo.gruppi)) for (let k = 0; k < 20 && !piena(s) && mancanti(s, tipo).length; k++) nasce(s, tipo, true, mancanti(s, tipo)[0]); }
-/** Ogni giorno, al posto di chi manca (sconfitto, assaltato) ne arriva uno nuovo per tipo, se la mappa non e' piena. */
-function ripopola(s) { for (const tipo of Object.keys(DATI.mondo.gruppi)) if (!piena(s) && mancanti(s, tipo).length) nasce(s, tipo, false, mancanti(s, tipo)[0]); }
+/** Una banda esce dall'accampamento c, da una cella libera accanto, e va a battere le strade attorno a uno dei covi della regione. */
+function dalCampo(s, c, tipo) {
+  const m = M.regione(), G = DATI.mondo.gruppi[tipo], v = M.vicini(m, c.cella).filter((i) => m.passo[i] < Infinity && !m.zona[i] && !m.citta.has(i) && !gruppoIn(s, i) && i !== s.cella); if (!v.length) return null;
+  const banda = scegli(s, G.bande); return nuovoGruppo(s, tipo, v[caso(s, 0, v.length - 1)], { banda, forza: forzaNemici(s, banda), tana: m.tane[caso(s, 0, m.tane.length - 1)], campo: c.cella, meta: null });
+}
+/** Ogni giorno, al posto di chi manca (sconfitto, assaltato) ne arriva uno nuovo per tipo, se la mappa non e' piena. I briganti escono solo dagli
+ *  accampamenti, uno ogni pochi giorni ciascuno; un accampamento distrutto rinasce altrove dopo un po'. */
+function ripopola(s) {
+  const W = DATI.mondo;
+  for (const tipo of Object.keys(W.gruppi)) {
+    const G = W.gruppi[tipo];
+    if (G.fermo) { s.rinascite = s.rinascite.filter((d) => d > s.giorno); for (let k = 0; k < G.quanti && s.gruppi.filter((g) => g.tipo === tipo).length + s.rinascite.length < G.quanti; k++) nasce(s, tipo); continue; }
+    if (Object.values(W.gruppi).some((x) => x.manda === tipo)) {
+      for (const c of s.gruppi.filter((g) => fisso(g) && W.gruppi[g.tipo].manda === tipo)) if ((c.pronto ?? 0) <= s.giorno && !piena(s) && mancanti(s, tipo).length && dalCampo(s, c, tipo)) c.pronto = s.giorno + W.gruppi[c.tipo].ogni;
+      continue;
+    }
+    if (!piena(s) && mancanti(s, tipo).length) nasce(s, tipo, false, mancanti(s, tipo)[0]);
+  }
+}
 /** La banda del contratto: si accampa in un covo nei dintorni della citta' meta; quella della taglia parte da li' e poi gira per la regione. */
 function covo(s, k) {
   const m = M.regione(), c = m.dove[k.meta], v = m.tane.filter((i) => M.distanza(m, c, i) <= 10 && !gruppoIn(s, i));
@@ -493,12 +526,12 @@ function predaDi(s, g) {
 function briganteDa(s, g) {
   const m = M.regione(), W = DATI.mondo, G = W.gruppi[g.tipo], mie = W.fazioni[g.fazione].citta.map((c) => m.dove[c]), miei = s.gruppi.filter((x) => W.gruppi[x.tipo].preda && fazioneGruppo(x) === g.fazione);
   const minaccia = (b) => miei.some((x) => M.distanza(m, x.cella, b.cella) <= G.protegge) || mie.some((c) => M.distanza(m, c, b.cella) <= G.protegge);
-  return s.gruppi.filter((b) => ostile(b) && !b.contratto && M.distanza(m, g.cella, b.cella) <= G.vista && minaccia(b)).sort((a, b) => M.distanza(m, g.cella, a.cella) - M.distanza(m, g.cella, b.cella))[0] || null;
+  return s.gruppi.filter((b) => ostile(b) && !fisso(b) && !b.contratto && M.distanza(m, g.cella, b.cella) <= G.vista && minaccia(b)).sort((a, b) => M.distanza(m, g.cella, a.cella) - M.distanza(m, g.cella, b.cella))[0] || null;
 }
 /** Un turno di un gruppo: i briganti inseguono la compagnia se la vedono, se no girano attorno al covo; i viaggiatori vanno di citta' in citta'. */
 function passiGruppo(s, g, r) {
   const m = M.regione(), G = DATI.mondo.gruppi[g.tipo], t = adesso(s), fuori = !s.citta, occupata = (c) => !m.citta.has(c) && (gruppoIn(s, c, g) || (fuori && c === s.cella));
-  if ((g.sosta || 0) > t) return;
+  if ((g.sosta || 0) > t || G.fermo) return;
   let celle, caccia = false, dove = s.cella;
   if (G.ostile && fuori && !calmo(s, g) && !m.zona[s.cella] && M.distanza(m, g.cella, s.cella) <= G.vista + (s.contratto?.tipo === 'scorta' ? G.attira : 0)) {
     const vietate = new Set(s.gruppi.filter((x) => x !== g && !m.citta.has(x.cella)).map((x) => x.cella)), p = M.percorso(m, g.cella, s.cella, vietate, prezzoBriganti(m));
@@ -539,7 +572,7 @@ function passiGruppo(s, g, r) {
 /** La compagnia incontra il gruppo g: loro = sono loro ad averla raggiunta. */
 function incontra(s, g, loro, r) { s.incontro = { gruppo: g.id, loro }; s.via = null; s.bersaglio = null; g.svelato = Math.max(g.svelato || 0, adesso(s) + 1); r.incontro = true; }
 /** Un brigante accanto alla compagnia, fuori dalle zone sorvegliate, che non e' stato pagato o battuto da poco. */
-function agguato(s, c = s.cella, tranne = null) { const m = M.regione(); return m.zona[c] ? null : s.gruppi.find((g) => g !== tranne && ostile(g) && !calmo(s, g) && M.distanza(m, g.cella, c) <= 1) || null; }
+function agguato(s, c = s.cella, tranne = null) { const m = M.regione(); return m.zona[c] ? null : s.gruppi.find((g) => g !== tranne && ostile(g) && !fisso(g) && !calmo(s, g) && M.distanza(m, g.cella, c) <= 1) || null; }
 
 /** Quanto pesa un gruppo in uno scontro sulla mappa: i suoi uomini (vita, mischia due volte, difesa, tiro), di piu' con la forza della banda. */
 function potenza(s, g) {
@@ -561,7 +594,7 @@ function scontro(s, a, b, r) {
  *  non la banda del contratto, non chi e' in un incontro o in battaglia con la compagnia. */
 function scontri(s, r) {
   const m = M.regione(), W = DATI.mondo, t = adesso(s), presi = new Set([s.incontro?.gruppo, s.inBattaglia?.motivo?.gruppo].filter((x) => x != null));
-  const libero = (x) => s.gruppi.includes(x) && !x.contratto && !presi.has(x.id) && !m.citta.has(x.cella);
+  const libero = (x) => s.gruppi.includes(x) && !x.contratto && !fisso(x) && !presi.has(x.id) && !m.citta.has(x.cella);
   for (const a of [...s.gruppi]) {
     const G = W.gruppi[a.tipo]; if (!libero(a) || (G.ostile && (a.sosta || 0) > t)) continue; // i briganti che si spartiscono il bottino stanno fermi un poco
     const b = s.gruppi.find((x) => x !== a && libero(x) && M.distanza(m, a.cella, x.cella) <= 1 && (G.ostile ? W.gruppi[x.tipo].preda && !m.zona[x.cella] : G.per_fazione && ostile(x)));
@@ -571,6 +604,7 @@ function scontri(s, r) {
 /** Un turno passa: gli altri si muovono, e a fine giornata si mangia, si paga e si guarisce (riposo: quanto piu' in fretta). */
 function turno(s, r, riposo = 1) {
   for (const g of [...s.gruppi]) passiGruppo(s, g, r);
+  if (!s.citta) scopri(s, r);
   if (!s.citta && !fermo(s)) { const g = agguato(s); if (g) incontra(s, g, true, r); }
   scontri(s, r);
   s.turno++;
@@ -697,7 +731,7 @@ export function incontroOra(s) {
   const W = DATI.mondo, G = W.gruppi[g.tipo], bd = DATI.bande[g.banda || G.banda], n = quantiGruppo(s, g), nessuno = pronti(s).length ? '' : 'Nessuno è in grado di combattere', v = [];
   let testo;
   if (G.ostile) {
-    testo = `${bd.pericolo}, ${n} uomini. ${i.loro ? 'Vi sbarrano la strada.' : 'Sono a un tiro di balestra, e non vi hanno ancora visti.'}${g.capo ? ` Li guida ${g.capo}: è lui quello della taglia.` : g.contratto ? ' È la banda del contratto.' : ''}`;
+    testo = G.fermo ? `Tra gli alberi le capanne e i fuochi di un accampamento: ${n} uomini, e altri vanno e vengono. Se lo distruggete, da qui non partiranno più bande.` : `${bd.pericolo}, ${n} uomini. ${i.loro ? 'Vi sbarrano la strada.' : 'Sono a un tiro di balestra, e non vi hanno ancora visti.'}${g.capo ? ` Li guida ${g.capo}: è lui quello della taglia.` : g.contratto ? ' È la banda del contratto.' : ''}`;
     v.push({ id: 'combatti', testo: i.loro ? 'Combattere' : 'Attaccare', no: i.loro ? '' : nessuno });
     if (i.loro) v.push({ id: 'fuggi', testo: `Fuggire (${fuga(s, g)}%)`, no: '' });
     if (i.loro && !g.contratto) v.push({ id: 'paga', testo: `Pagare ${pedaggio(g, s)} fiorini`, no: s.fiorini < pedaggio(g, s) ? 'Non bastano i fiorini' : '' });
@@ -715,7 +749,7 @@ export function incontroOra(s) {
 function notizie(s) {
   const m = M.regione(), t = adesso(s), v = s.gruppi.filter(ostile).map((x) => [x, M.distanza(m, x.cella, s.cella)]).filter(([, d]) => d <= 40).sort((a, b) => a[1] - b[1]).slice(0, 2);
   if (!v.length) return '«Strade tranquille, di questi tempi.»';
-  for (const [x] of v) x.svelato = Math.max(x.svelato || 0, t + DATI.mondo.notizie);
+  for (const [x] of v) { x.svelato = Math.max(x.svelato || 0, t + DATI.mondo.notizie); if (fisso(x)) x.visto = true; } // un accampamento, una volta saputo dov'e', resta segnato
   return `«${v.map(([x, d]) => `${DATI.bande[x.banda].nome} ${M.verso(m, s.cella, x.cella)}, ${d <= 9 ? 'a poche ore di cammino' : d <= 20 ? 'a una giornata' : 'a un paio di giorni'}`).join('; ')}.»`;
 }
 /** Ci si allontana di corsa da g: un paio di celle, senza spendere punti. */
@@ -732,7 +766,7 @@ export function rispondi(s, id) {
   const W = DATI.mondo, g = o.gruppo, G = W.gruppi[g.tipo], t = adesso(s), r = { ...nuovoEsito(), testo: '' };
   const battaglia = (tipo) => {
     s.incontro = null; s.pm = 0;
-    if (preparaBattaglia(s, campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda), quantiGruppo(s, g))) { r.battaglia = true; return; }
+    if (preparaBattaglia(s, G.fermo ? 'selva' : campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda), quantiGruppo(s, g))) { r.battaglia = true; return; }
     s.viveri = Math.floor(s.viveri / 2); g.calma = t + W.calma.pagati; r.testo += ' Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro metà dei viveri.';
   };
   const tipo = g.contratto ? 'contratto' : 'gruppo';
@@ -904,6 +938,10 @@ export function dopoBattaglia(s, b) {
   const g = motivo.gruppo != null ? gruppo(s, motivo.gruppo) : null;
   if (g && vinta) {
     s.gruppi = s.gruppi.filter((x) => x !== g); const G = DATI.mondo.gruppi[g.tipo];
+    if (G.fermo) { // l'accampamento distrutto: il suo bottino, molta fama, e uno nuovo nascera' altrove fra un po'
+      const f = caso(s, ...G.bottino), v = caso(s, ...G.viveri); s.fiorini += f; s.viveri += v; r.fiorini += f; s.fama += G.fama; r.fama += G.fama; s.rinascite.push(s.giorno + G.rinasce);
+      r.righe.push(`L’accampamento brucia. Nelle capanne: ${f} fiorini e ${v} razioni. Da qui non partiranno più bande.`); scrivi(s, `Giorno ${s.giorno}: distrutto un accampamento di briganti.`);
+    }
     if (motivo.tipo === 'assalto') { const f = caso(s, ...G.bottino), v = caso(s, ...G.viveri); s.fiorini += f; s.viveri += v; r.fiorini += f; r.righe.push(`${G.per_fazione ? 'Addosso a loro' : 'Nei carri'}: ${f} fiorini e ${v} razioni.`); }
   } else if (g) g.calma = adesso(s) + DATI.mondo.calma.vinti; // vi hanno battuti: si prendono quel che vogliono e vi lasciano stare
   const k = s.contratto;
@@ -972,6 +1010,7 @@ export function carica(testo) {
   if (!Number.isFinite(s.pm)) s.pm = movimento(s);
   if (!(s.via == null || cella(s.via))) s.via = null;
   s.mosso = s.mosso === true; if (!s.malvisti || typeof s.malvisti !== 'object') s.malvisti = {};
+  s.rinascite = Array.isArray(s.rinascite) ? s.rinascite.filter(Number.isInteger) : []; // i giorni in cui nascera' un accampamento al posto di uno distrutto
   // quello che dipende dai dati (bande, citta', eventi) si lascia cadere se nel frattempo e' sparito
   const k = s.contratto; if (k && !(W.contratti[k.tipo] && W.citta[k.meta] && W.citta[k.da] && DATI.bande[k.banda] && Number.isFinite(k.premio) && Number.isFinite(k.scadenza))) s.contratto = null;
   if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && DATI.bande[o.banda]))) s.offerte = null;
@@ -980,7 +1019,8 @@ export function carica(testo) {
   s.gruppi = (Array.isArray(s.gruppi) ? s.gruppi : []).filter((g) => g && Number.isInteger(g.id) && W.gruppi[g.tipo] && cella(g.cella) && (W.gruppi[g.tipo].ostile ? DATI.bande[g.banda] && cella(g.tana) && Number.isFinite(g.forza) : W.citta[g.da] && W.citta[g.a]) && (!W.gruppi[g.tipo].per_fazione || (W.fazioni?.[g.fazione] && W.fazioni[g.fazione].citta.includes(g.a))));
   // quanti uomini: fra i suoi e tutti i rinforzi; se no (salvataggi di prima, dati cambiati) si rifa' dal numero del gruppo
   const giusti = (n, banda) => Number.isInteger(n) && n >= 1 && n <= uominiBanda(banda, 99).length;
-  for (const g of s.gruppi) { if (!Array.isArray(g.strada) || !g.strada.every(cella)) g.strada = []; if (g.meta != null && !cella(g.meta)) g.meta = null; if ('quanti' in g && !giusti(g.quanti, g.banda || W.gruppi[g.tipo].banda)) delete g.quanti; }
+  for (const g of s.gruppi) { if (!Array.isArray(g.strada) || !g.strada.every(cella)) g.strada = []; if (g.meta != null && !cella(g.meta)) g.meta = null; if ('quanti' in g && !giusti(g.quanti, g.banda || W.gruppi[g.tipo].banda)) delete g.quanti;
+    if (fisso(g)) { g.visto = g.visto === true; if (!Number.isInteger(g.pronto)) g.pronto = s.giorno; } }
   if (!Number.isInteger(s.prossimo) || s.gruppi.some((g) => g.id >= s.prossimo)) s.prossimo = Math.max(0, ...s.gruppi.map((g) => g.id)) + 1;
   if (s.incontro && !gruppo(s, s.incontro.gruppo)) s.incontro = null;
   if (s.bersaglio != null && !gruppo(s, s.bersaglio)) s.bersaglio = null;

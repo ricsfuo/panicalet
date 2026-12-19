@@ -141,7 +141,7 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(C.azioni(s).some((a) => a.id === 'locanda') && C.azioni(s).some((a) => a.id === 'esci') && !C.azioni(s).some((a) => a.id === 'caccia') && !C.giornata(s, 'caccia') && !C.giornata(s, 'volare') && !C.muovi(s, M.regione().dove.perugia), 'in citta’ si fa quel che si fa in citta’, e per muoversi si esce');
   const v0 = s.viveri, f0 = s.fiorini, p0 = C.pagaTotale(s); C.giornata(s, 'riposa'); calma(s); ok(s.viveri === v0 - 5 && s.fiorini === f0 - p0 && s.giorno === 2, 'ogni giorno si mangia e si paga');
   ok(C.compra(s, 10) && s.viveri === v0 - 5 + 10 && !C.compra(s, 100000), 'al mercato');
-  const gg = C.giorniPer(s, 'perugia'), g0 = s.giorno; C.esci(s); const an = C.strada(s, M.regione().dove.perugia), tt = viaggia(s, 'perugia');
+  const gg = C.giorniPer(s, 'perugia'), g0 = s.giorno; C.esci(s); s.gruppi = []; const an = C.strada(s, M.regione().dove.perugia), tt = viaggia(s, 'perugia');
   ok(an && an.entra === 'perugia' && an.turni.every((x, i) => !i || x >= an.turni[i - 1]), 'l’anteprima del cammino, turno per turno');
   ok(s.citta === 'perugia' && tt === an.turni.at(-1) && s.giorno - g0 <= gg && C.offerte(s).every((o) => o.da === 'perugia'), `il viaggio dura i turni dell’anteprima (${tt}), entro i giorni detti (${gg})`);
   { // le offerte si rinnovano anche restando fermi, e ricaricare la pagina non cambia la partita
@@ -372,7 +372,7 @@ console.log(`${n} controlli, ${no} falliti`);
     const kf = { tipo: 'briganti', da: 'panicale', meta: 'panicale', banda: 'briganti', forza: 0, premio: 100, scadenza: f.giorno + 5 }; f.contratto = { ...kf }; r = batti(true, { tipo: 'contratto' }); ok(r.fama === F.vittoria + F.contratto && f.fama === r.fama, 'un contratto compiuto ne porta di piu’');
     f.contratto = { ...kf, scadenza: f.giorno - 1 }; f.citta = 'panicale'; const fa = f.fama; C.giornata(f, 'riposa'); ok(!f.contratto && f.fama === Math.max(0, fa + F.fallito), 'un contratto scaduto la fa calare');
     f.fama = F.ogni * 3; ok(C.forzaNemici(f, 'briganti') === b0 + 3, 'con la fama i nemici si fanno piu’ duri'); f.fama = 100000; ok(C.forzaNemici(f, 'briganti') === b0 + F.massimo && C.fama(f).titolo === F.titoli.at(-1)[1], 'fino a un tetto');
-    f.offerte = null; f.evento = null; f.inBattaglia = null; C.giornata(f, 'riposa'); ok(C.offerte(f).every((o) => o.forza === DATI.bande[o.banda].forza + F.massimo), 'anche i contratti nuovi sentono la fama');
+    f.offerte = null; f.evento = null; f.inBattaglia = null; C.giornata(f, 'riposa'); ok(C.offerte(f).every((o) => o.forza === DATI.bande[o.banda].forza + F.massimo + (DATI.mondo.contratti[o.tipo].forza_extra || 0)), 'anche i contratti nuovi sentono la fama');
     const v4 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 2))); v4.versione = 4; delete v4.fama; v4.battaglie = 10; v4.vinte = 7; const n4 = C.carica(JSON.stringify(v4));
     ok(n4.versione === C.VERSIONE && n4.fama === 7 * F.vittoria + 3 * F.sconfitta, 'salvataggio della versione 4: la fama stimata dalle battaglie');
   }
@@ -634,7 +634,7 @@ console.log(`${n} controlli, ${no} falliti`);
     // tanti giorni: mai oltre il tetto, i soldati sempre fra le loro citta', e qualche viaggiatore finisce male
     const z = C.nuova('normale', 'lapo', 34); let sopra = 0, storti = 0, spariti = 0;
     for (let d = 0; d < 60; d++) { const prima = new Set(z.gruppi.filter((g) => W.gruppi[g.tipo].preda).map((g) => g.id)); C.giornata(z, 'riposa'); z.evento = null; z.incontro = null; z.inBattaglia = null;
-      if (z.gruppi.filter((g) => !g.contratto).length > W.tetto_gruppi) sopra++; if (z.gruppi.some((g) => g.tipo === 'soldati' && !(F[g.fazione].citta.includes(g.a) && F[g.fazione].citta.includes(g.da)))) storti++;
+      if (z.gruppi.filter((g) => !g.contratto && !C.fisso(g)).length > W.tetto_gruppi) sopra++; if (z.gruppi.some((g) => g.tipo === 'soldati' && !(F[g.fazione].citta.includes(g.a) && F[g.fazione].citta.includes(g.da)))) storti++;
       spariti += [...prima].filter((id) => !C.gruppo(z, id)).length; }
     ok(!sopra && !storti, 'mappa: mai più gruppi del tetto, i soldati restano fra le loro città'); ok(spariti > 0, `briganti: qualche viaggiatore assalito (${spariti} in 60 giorni)`);
     // uno scontro: un brigante accanto a dei villici fermi, fuori dalle zone sorvegliate; e dei soldati che gli danno la caccia
@@ -657,6 +657,32 @@ console.log(`${n} controlli, ${no} falliti`);
       ok(!l.gruppi.some((g) => g.id === so.id) && l.gruppi.filter((g) => g.tipo === 'soldati').length === Gs.quanti * Object.keys(F).length - 1, 'salvataggio: soldati di una parte che non c’è, via');
       j.gruppi = j.gruppi.filter((g) => g.tipo !== 'soldati'); const v = C.carica(JSON.stringify(j)); for (let d = 0; d < 6; d++) { C.giornata(v, 'riposa'); v.evento = null; v.incontro = null; v.inBattaglia = null; }
       ok(v.gruppi.some((g) => g.tipo === 'soldati'), 'salvataggio di prima: i soldati arrivano nei giorni dopo'); }
+    // gli accampamenti dei briganti: nascosti nei boschi, fermi, mandano fuori le bande; distrutti, rinascono altrove
+    const Ga = W.gruppi.accampamento, bosco = M.TERRENI.indexOf('bosco'), passa = (x, n) => { for (let d = 0; d < n; d++) { C.giornata(x, 'riposa'); x.evento = null; x.incontro = null; x.inBattaglia = null; } };
+    { const y = C.nuova('normale', 'lapo', 40), cc = y.gruppi.filter(C.fisso);
+      ok(cc.length === Ga.quanti && cc.every((c) => m.terreno[c.cella] === bosco && !m.strada[c.cella] && !m.zona[c.cella] && Object.values(m.dove).every((d) => M.distanza(m, d, c.cella) >= Ga.lontano))
+        && cc.every((c) => cc.every((e) => e === c || M.distanza(m, e.cella, c.cella) >= Ga.distanti)), 'accampamenti: nei boschi, lontani dalle città, dalle strade e fra loro');
+      ok(!C.visibili(y).some(C.fisso), 'accampamenti: all’inizio nessuno sa dove sono');
+      const celle = cc.map((c) => c.cella).join(); y.gruppi = y.gruppi.filter((g) => g.tipo !== 'briganti'); passa(y, 2 * Ga.ogni + 1); const bb = y.gruppi.filter((g) => g.tipo === 'briganti');
+      ok(y.gruppi.filter(C.fisso).map((c) => c.cella).join() === celle, 'accampamenti: non si muovono');
+      ok(bb.length > 0 && bb.every((b) => cc.some((c) => c.cella === b.campo) && m.tane.includes(b.tana)), `accampamenti: le bande di briganti escono da lì (${bb.length} in ${2 * Ga.ogni + 1} giorni)`);
+      y.gruppi = y.gruppi.filter((g) => g.tipo !== 'briganti' && !C.fisso(g)); y.rinascite = cc.map(() => y.giorno + 100); passa(y, 5);
+      ok(!y.gruppi.some((g) => g.tipo === 'briganti' || C.fisso(g)), 'senza accampamenti non nascono briganti, finché non ne rinasce uno'); }
+    { const y = C.nuova('normale', 'lapo', 41); C.esci(y); const c = y.gruppi.find(C.fisso); y.gruppi = [c];
+      y.cella = M.vicini(m, c.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); y.via = null; const r = C.passaTurno(y);
+      ok(c.visto && C.visibili(y).includes(c) && !y.incontro && r.righe.some((t) => t.includes('accampamento')), 'accampamenti: si scoprono da vicino, e non tendono agguati');
+      const qui = y.cella; y.cella = m.dove.perugia === qui ? m.dove.assisi : M.vicini(m, m.dove.perugia).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); C.passaTurno(y);
+      ok(C.visibili(y).includes(c), 'accampamenti: una volta scoperti restano sulla mappa');
+      y.cella = qui; C.muovi(y, c.cella); const o = C.incontroOra(y);
+      ok(o && o.ostile && o.scelte.some((x) => x.id === 'combatti') && o.scelte.some((x) => x.id === 'lascia') && !o.scelte.some((x) => x.id === 'paga' || x.id === 'fuggi'), 'accampamenti: si attaccano o si lasciano stare');
+      ok(C.rispondi(y, 'combatti').battaglia && y.inBattaglia.banda === 'accampamento' && C.nemici(y).length >= DATI.bande.accampamento.uomini.length, 'accampamenti: la battaglia, contro tutti quelli del covo');
+      const fa = y.fama, f0 = y.fiorini, b = new R.Battaglia(y.inBattaglia.mappa, 1, 'normale', C.schieramento(y, y.inBattaglia.mappa), C.nemici(y)); b.vincitore = 0; const rb = C.dopoBattaglia(y, b);
+      ok(!C.gruppo(y, c.id) && y.fama >= fa + Ga.fama && y.fiorini - f0 === rb.fiorini && rb.fiorini >= Ga.bottino[0] && y.rinascite.includes(y.giorno + Ga.rinasce), 'accampamenti: distrutti, bottino e fama; ne rinascerà un altro');
+      const l = C.carica(C.salva(y)); ok(JSON.stringify(l.rinascite) === JSON.stringify(y.rinascite), 'salvataggio: si ricorda quando rinascono gli accampamenti');
+      y.citta = 'panicale'; y.cella = m.dove.panicale; y.inBattaglia = null; y.bottino = null; passa(y, Ga.rinasce + 1);
+      ok(y.gruppi.filter(C.fisso).length === Ga.quanti && !y.rinascite.length, 'accampamenti: dopo un po’ ne nasce uno nuovo'); }
+    { const y = C.nuova('normale', 'lapo', 42), j = JSON.parse(C.salva(y)); j.gruppi = j.gruppi.filter((g) => !C.fisso(g)); delete j.rinascite; const v = C.carica(JSON.stringify(j));
+      ok(Array.isArray(v.rinascite) && !v.gruppi.some(C.fisso), 'salvataggio di prima: senza accampamenti'); passa(v, 1); ok(v.gruppi.filter(C.fisso).length === Ga.quanti, 'salvataggio di prima: gli accampamenti nascono il giorno dopo'); }
   }
   // salvataggi
   const v7 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 33))); v7.versione = 7; for (const k of ['cella', 'turno', 'pm', 'via', 'bersaglio', 'mosso', 'gruppi', 'prossimo', 'incontro', 'malvisti']) delete v7[k];

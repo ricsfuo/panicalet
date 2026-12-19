@@ -105,6 +105,20 @@ function bandierina(g, x, y, s, colore) {
   g.strokeStyle = D.INCH; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9 * s); g.stroke();
   g.fillStyle = colore; g.beginPath(); g.moveTo(x, y - 9 * s); g.lineTo(x + 8 * s, y - 7.2 * s); g.lineTo(x, y - 5 * s); g.closePath(); g.fill(); g.lineWidth = 1; g.stroke();
 }
+/** L'accampamento dei briganti: due tende e un fuoco, in un cerchio rosso. */
+function campoDisegnato(g, x, y, s) {
+  g.fillStyle = '#cdbd8a'; g.beginPath(); g.ellipse(x + 1 * s, y + 4 * s, 16 * s, 10 * s, 0, 0, 7); g.fill(); // la radura
+  g.fillStyle = 'rgba(20,15,5,.3)'; g.beginPath(); g.ellipse(x + 2, y + 8 * s, 14 * s, 4 * s, 0, 0, 7); g.fill();
+  g.lineJoin = 'round'; g.strokeStyle = D.INCH; g.lineWidth = 1.4;
+  for (const [dx, dy, w, h, tela] of [[-10, 4, 11, 11, '#8a6a45'], [1, 6, 12, 12, '#7a2c22']]) {
+    g.fillStyle = tela; g.beginPath(); g.moveTo(x + dx * s, y + dy * s); g.lineTo(x + (dx + w / 2) * s, y + (dy - h) * s); g.lineTo(x + (dx + w) * s, y + dy * s); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#2b2a25'; g.beginPath(); g.moveTo(x + (dx + w / 2 - 1.6) * s, y + dy * s); g.lineTo(x + (dx + w / 2) * s, y + (dy - h * 0.45) * s); g.lineTo(x + (dx + w / 2 + 1.6) * s, y + dy * s); g.closePath(); g.fill();
+  }
+  g.fillStyle = '#5a4128'; g.beginPath(); g.ellipse(x - 1 * s, y + 9 * s, 4.5 * s, 1.8 * s, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#e8902e'; g.beginPath(); g.moveTo(x - 4 * s, y + 8.5 * s); g.quadraticCurveTo(x - 3 * s, y + 2 * s, x - 1 * s, y + 0.5 * s); g.quadraticCurveTo(x + 0.5 * s, y + 4 * s, x + 2 * s, y + 8.5 * s); g.closePath(); g.fill(); g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#f6d55c'; g.beginPath(); g.moveTo(x - 2.4 * s, y + 8.3 * s); g.quadraticCurveTo(x - 1.6 * s, y + 4.5 * s, x - 1 * s, y + 3.5 * s); g.quadraticCurveTo(x, y + 6 * s, x + 0.6 * s, y + 8.3 * s); g.closePath(); g.fill();
+  g.strokeStyle = '#b8352a'; g.lineWidth = 2.2; g.setLineDash([5, 3]); g.beginPath(); g.ellipse(x + 1 * s, y + 2 * s, 18 * s, 14 * s, 0, 0, 7); g.stroke(); g.setLineDash([]);
+}
 function cittaDisegnata(g, x, y, s, nome, qui, colore = '') {
   g.fillStyle = 'rgba(20,15,5,.3)'; g.beginPath(); g.ellipse(x + 2, y + 9 * s, 13 * s, 4 * s, 0, 0, 7); g.fill();
   g.lineJoin = 'round'; g.strokeStyle = D.INCH; g.lineWidth = 1.5;
@@ -155,6 +169,7 @@ function disegnaCarta() {
   for (const gr of camp.gruppi) {
     const p = ct.pos.get(gr.id); if (!p || (!vis.has(gr.id) && !ct.moti.some((x) => x.k === gr.id))) continue;
     const [x, y] = alloSchermo(p.x, p.y), r = 12 * s, nemico = C.ostile(gr); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+    if (C.fisso(gr)) { campoDisegnato(g, x, y - 3 * s, s * 1.5); continue; }
     if (gr.contratto) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.stroke(); g.setLineDash([]); }
     const fz = gr.fazione && RG.DATI.mondo.fazioni[gr.fazione]?.colore; // i soldati: col colore della fazione, e la sua bandierina
     medaglione(g, x, y, r, voltoGruppo(gr), nemico ? '#b8352a' : fz || (gr.tipo === 'mercanti' ? '#d9c38a' : '#8fae6a'), fz ? 3.2 : 2.5);
