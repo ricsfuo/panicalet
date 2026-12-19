@@ -207,7 +207,7 @@ export function bivacco(avviso = '') {
   const n = camp.uomini.length, k = camp.contratto, of = C.offerte(camp), rc = C.reclute(camp), campo = C.schierati(camp, C.postiIn(camp));
   const lavoro = k ? `<p class="contratto"><b>${html(C.testoContratto(k).titolo)}</b> · ${segno('fiorini')}${k.premio} · ${k.scadenza - camp.giorno >= 0 ? `scade tra ${k.scadenza - camp.giorno === 0 ? 'oggi' : k.scadenza - camp.giorno === 1 ? '1 giorno' : `${k.scadenza - camp.giorno} giorni`}` : 'scaduto'}<button data-lascia>Lascia</button></p>` : '';
   const inv = { id: 'inventario', nome: 'Inventario', descr: `${camp.bagagli.length === 1 ? '1 pezzo' : `${camp.bagagli.length} pezzi`} nei bagagli` };
-  const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: C.carico(camp) ? `Merci sui carri: ${C.carico(camp)} su ${C.caricoMax(camp)}` : `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione, e merci da portare altrove` }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
+  const az = C.azioni(camp), citta = camp.citta ? [{ id: 'lavoro', nome: 'Cercare lavoro', descr: k ? 'Avete già un contratto' : of.length ? `${of.length === 1 ? 'Un’offerta' : `${of.length} offerte`} in città` : 'Nessuno cerca soldati, per ora', no: k ? 'x' : '' }, { id: 'mercato', nome: 'Mercato', descr: C.carico(camp) ? `Merci sui carri: ${C.carico(camp)} su ${C.caricoMax(camp)}` : `Viveri a ${RG.DATI.mondo.prezzo_viveri} fiorini la razione, merci e pozioni` }, { id: 'fabbro', nome: 'Fabbro', descr: C.bottega(camp).length ? `${C.bottega(camp).length === 1 ? 'Un pezzo' : `${C.bottega(camp).length} pezzi`} tra armi e protezioni` : 'Venduto tutto, per ora' }, { id: 'reclute', nome: 'Reclute', descr: n >= C.massimo() ? `Siete al completo: ${C.massimo()} uomini` : rc.length ? `${rc.length === 1 ? 'Un uomo cerca' : `${rc.length} uomini cercano`} ingaggio` : 'Nessuno cerca ingaggio, per ora' }] : [];
   const f = foglio(`${testataCompagnia('oggi')}
     ${avviso ? `<p>${html(avviso)}</p>` : camp.registro[0] ? `<p class="spento">${html(camp.registro[0])}</p>` : ''}${lavoro}
     <div class="scelte eroi gente" style="--n:${Math.max(5, n)}">${C.inFila(camp).map((sc) => { const st = sc.letto ? 'a-letto' : campo.has(sc.id) ? 'in-campo' : 'riserva'; return `<button data-u="${sc.id}" class="${sc.id === camp.eroe ? 'eroe ' : ''}${st}"><i></i><span>${html(primo(sc.nome))}</span><small class="${sc.letto ? 'male' : ''}">${html(st === 'riserva' ? 'In riserva' : sc.riserva && !sc.letto ? 'Riserva, ma serve' : C.salute(sc))}</small>${sc.scelte.length ? `<em class="segno" aria-label="${sc.scelte.length} da scegliere">${sc.scelte.length}</em>` : ''}</button>`; }).join('')}</div>
@@ -216,7 +216,7 @@ export function bivacco(avviso = '') {
     <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'esci' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => avanti(() => uomo(sc)); });
   // le azioni che prendono la giornata chiedono un secondo tocco, come tutto il resto
-  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a, va = { lavoro: lavori, mercato, reclute, inventario: () => inventario() }[a]; x.onclick = () => {
+  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a, va = { lavoro: lavori, mercato, fabbro, reclute, inventario: () => inventario() }[a]; x.onclick = () => {
     if (va) return avanti(va); if (a === 'esci') return esci(); if (x.classList.contains('scelta')) return giornata(a);
     f.querySelectorAll('[data-a]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
     x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', `<em>${html(az.find((y) => y.id === a)?.conferma || 'Tocca ancora: ci va il resto della giornata')}</em>`);
@@ -301,10 +301,20 @@ function evento(righe = [], prima = '') {
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
 }
+/** Un pezzo in vendita (al mercato o dal fabbro): nome, cosa fa, prezzo, e a chi andrebbe meglio. */
+function voceBottega(p, k, i) { const x = C.pezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id);   return `<button data-${k}="${i}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${p.tipo === 'pozione' ? html(x.descr) : `${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}`}</small><span class="spento">${segno('fiorini')}${p.prezzo}${!chi.length ? '' : chi.length === camp.uomini.length ? (p.tipo === 'pozione' ? ' · nessuno ne porta una' : ' · meglio per tutti') : ` · ${p.tipo === 'pozione' ? 'senza pozione' : 'meglio per'} ${html(chi.map(primo).join(', '))}`}</span></button>`;
+}
+/** Primo tocco: si vede perche' non si puo', o si chiede conferma; secondo tocco: si compra. */
+function dueTocchi(f, x, no, fa) {
+  if (x.classList.contains('scelta')) { if (!no) fa(); return; }
+  f.querySelectorAll('[data-p], [data-v]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+  x.classList.add('scelta');
+  x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprare</em>');
+}
+/** Il mercato della citta': viveri, merci da portare altrove, pozioni. */
 function mercato(avviso = '') {
   segnaQui(() => mercato());
-  const P = RG.DATI.mondo.prezzo_viveri, n = C.consumo(camp), pacchi = [n * 3, n * 7, n * 14], bt = C.bottega(camp), pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;
-  const voce = (p, k, i) => { const x = C.pezzo(p.tipo, p.id), chi = C.aChiServe(camp, p.tipo, p.id); return `<button data-${k}="${i}"><i data-pz="${p.tipo}:${p.id}"></i><b>${html(x.nome)}</b><small>${p.tipo === 'pozione' ? html(x.descr) : `${C.NOMI_TIPI[p.tipo]} · ${cifre(p.tipo, p.id)}`}</small><span class="spento">${segno('fiorini')}${p.prezzo}${!chi.length ? '' : chi.length === camp.uomini.length ? (p.tipo === 'pozione' ? ' · nessuno ne porta una' : ' · meglio per tutti') : ` · ${p.tipo === 'pozione' ? 'senza pozione' : 'meglio per'} ${html(chi.map(primo).join(', '))}`}</span></button>`; };
+  const P = RG.DATI.mondo.prezzo_viveri, n = C.consumo(camp), pacchi = [n * 3, n * 7, n * 14], pz = C.pozioni(camp), EQ = RG.DATI.compagnia.equipaggiamento;
   const f = foglio(`<div class="testata"><div><h2>Mercato di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri}, ogni giorno se ne mangiano ${n} · ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max}</p></div>${indietroHtml}</div>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}
     <h3>Viveri</h3><div class="scelte oggi">${pacchi.map((q) => `<button data-q="${q}" ${camp.fiorini < q * P ? 'disabled' : ''}><b>${q} razioni</b><span class="spento">${segno('fiorini')}${q * P} · ${Math.round(q / n)} giorni</span></button>`).join('')}</div>
@@ -312,9 +322,8 @@ function mercato(avviso = '') {
     <div class="merci">${Object.keys(RG.DATI.mondo.merci).map((m) => { const x = RG.DATI.mondo.merci[m], n = camp.merci[m] || 0, qui = C.citta(camp.citta), dove = C.doveSiVende(camp, m).filter((c) => c !== camp.citta).map((c) => C.citta(c).nome);
       return `<div class="merce"><div><b>${html(x.nome)}</b>${qui.produce?.includes(m) ? ' <small class="buono">si fa qui</small>' : qui.chiede?.includes(m) ? ' <small class="buono">qui la cercano</small>' : ''}<small>${n ? `ne avete ${n}, pagati in media ${segno('fiorini')}${Math.round(camp.pagato[m] / n)}` : 'non ne avete'}${dove.length ? ` · si vende bene a ${html(dove.join(', '))}` : ''}</small></div>
         <button data-cm="${m}" ${C.noMerce(camp, m) ? 'disabled' : ''}>Compra<span class="spento">${segno('fiorini')}${C.prezzoMerce(camp, camp.citta, m)}</span></button><button data-vm="${m}" ${C.noMerce(camp, m, true) ? 'disabled' : ''}>Vendi<span class="${n && C.prezzoVendo(camp, camp.citta, m) > camp.pagato[m] / n ? 'buono' : 'spento'}">${segno('fiorini')}${C.prezzoVendo(camp, camp.citta, m)}</span></button></div>`; }).join('')}</div>
-    <h3>Pozioni</h3><div class="scelte pezzi">${pz.map((p) => voce(p, 'p', p.id)).join('')}</div>
-    <h3>Armi e protezioni</h3>${bt.length ? `<div class="scelte pezzi">${bt.map((p, i) => voce(p, 'v', i)).join('')}</div>` : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}
-    <p class="spento">Quello che si compra va nei bagagli: dall’Inventario lo si dà a chi lo deve portare, e lì si vende quello che non serve.</p>`);
+    <h3>Pozioni</h3><div class="scelte pezzi">${pz.map((p) => voceBottega(p, 'p', p.id)).join('')}</div>
+    <p class="spento">Le pozioni vanno nei bagagli: dall’Inventario le si dà a chi le deve portare. Armi e protezioni le vende il fabbro.</p>`);
   legaIndietro(f); disegniIn(f);
   f.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { if (C.compra(camp, +x.dataset.q)) { salvaCamp(); mercato(`Comprate ${x.dataset.q} razioni.`); } }; });
   // le merci come i viveri: un tocco, un carico (e la pagina resta dov'era)
@@ -322,15 +331,18 @@ function mercato(avviso = '') {
   const resta = () => { const v = f.parentElement, y = v.scrollTop; salvaCamp(); mercato(); v.scrollTop = y; };
   f.querySelectorAll('[data-cm]').forEach((x) => { const m = x.dataset.cm; x.onclick = () => { if (C.compraMerce(camp, m)) resta(); }; });
   f.querySelectorAll('[data-vm]').forEach((x) => { const m = x.dataset.vm; x.onclick = () => { if (C.vendiMerce(camp, m)) resta(); }; });
-  // primo tocco: si vede perche' non si puo' o si chiede conferma; secondo tocco: si compra
-  const due = (x, no, fa) => {
-    if (x.classList.contains('scelta')) { if (!no) fa(); return; }
-    f.querySelectorAll('[data-p], [data-v]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
-    x.classList.add('scelta');
-    x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per comprare</em>');
-  };
-  f.querySelectorAll('[data-p]').forEach((x) => { const id = x.dataset.p; x.onclick = () => due(x, C.noPozione(camp, id), () => { if (C.compraPozione(camp, id)) { salvaCamp(); mercato(`Comprata: ${C.pezzo('pozione', id).nome.toLowerCase()}, nei bagagli.`); } }); });
-  f.querySelectorAll('[data-v]').forEach((x) => { const i = +x.dataset.v, p = bt[i]; x.onclick = () => due(x, C.noCompra(camp, i), () => { if (C.compraPezzo(camp, i)) { salvaCamp(); mercato(`Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } }); });
+  f.querySelectorAll('[data-p]').forEach((x) => { const id = x.dataset.p; x.onclick = () => dueTocchi(f, x, C.noPozione(camp, id), () => { if (C.compraPozione(camp, id)) { salvaCamp(); mercato(`Comprata: ${C.pezzo('pozione', id).nome.toLowerCase()}, nei bagagli.`); } }); });
+}
+/** Il fabbro della citta': armi, scudi, corazze ed elmi. */
+function fabbro(avviso = '') {
+  segnaQui(() => fabbro());
+  const bt = C.bottega(camp), EQ = RG.DATI.compagnia.equipaggiamento, TITOLI = { arma: 'Armi', scudo: 'Scudi', corpo: 'Corazze', elmo: 'Elmi' }, tipi = Object.keys(TITOLI).filter((t) => bt.some((p) => p.tipo === t));
+  const f = foglio(`<div class="testata"><div><h2>Fabbro di ${html(C.citta(camp.citta).nome)}</h2><p class="spento">${segno('fiorini')}${camp.fiorini} · ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max}</p></div>${indietroHtml}</div>
+    ${avviso ? `<p>${html(avviso)}</p>` : ''}
+    ${bt.length ? tipi.map((t) => `<h3>${TITOLI[t]}</h3><div class="scelte pezzi">${bt.map((p, i) => p.tipo === t ? voceBottega(p, 'v', i) : '').join('')}</div>`).join('') : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}
+    <p class="spento">Quello che si compra va nei bagagli: dall’Inventario lo si dà a chi lo deve portare, e lì si vende quello che non serve.</p>`);
+  legaIndietro(f); disegniIn(f);
+  f.querySelectorAll('[data-v]').forEach((x) => { const i = +x.dataset.v, p = bt[i]; x.onclick = () => dueTocchi(f, x, C.noCompra(camp, i), () => { if (C.compraPezzo(camp, i)) { salvaCamp(); fabbro(`Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } }); });
 }
 /** Le offerte di lavoro della citta': primo tocco per leggere, secondo per firmare. */
 function lavori() {

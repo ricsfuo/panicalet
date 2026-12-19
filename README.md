@@ -35,7 +35,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 | `js/disegno.js` | Terreno e pedine composte a strati; le tabarde, disegnate col loro stemma sul pannello della sopravveste (per i nemici, che si specchiano, lo stemma si disegna già rovesciato e torna giusto) |
 | `js/gioco.js` | Il campo di battaglia: tocchi, animazioni, pannelli; l'avvio del gioco, le impostazioni e la pausa |
 | `js/mondo.js` | La mappa della regione costruita dai dati: celle esagonali, terreno, fiumi, strade, covi, percorsi. Senza pagina |
-| `js/accampamento.js` | La compagnia tra le battaglie: il menu principale (all'avvio), fondare la compagnia e creare l'eroe, città, foglio Compagnia (oggi e migliorie), incontri col ritratto, bottino dopo la vittoria, mercato, inventario (col bordo della rarità), reclute, scheda dell'uomo |
+| `js/accampamento.js` | La compagnia tra le battaglie: il menu principale (all'avvio), fondare la compagnia e creare l'eroe, città, foglio Compagnia (oggi e migliorie), incontri col ritratto, bottino dopo la vittoria, mercato (viveri, merci, pozioni), fabbro (armi e protezioni), inventario (col bordo della rarità), reclute, scheda dell'uomo |
 | `js/carta.js` | La mappa della regione sullo schermo: disegno, anteprima del cammino, turni, gruppi che si muovono |
 | `js/testi.js` | La tipografia dei testi: apostrofi curvi e trattini lunghi tra i numeri |
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti, e dove si torna con Indietro (anche col gesto del telefono o con Esc): una schermata aperta con `avanti()` va in pila, quelle da cui si riparte (mappa, città, battaglia) la svuotano con `daCapo()`, e il tasto che chiude si segna con `data-indietro` |
@@ -48,7 +48,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 
 - **Un segno nuovo** (le icone al posto delle parole: vita, fiorini, viveri...): disegnalo in `grafica/icone/<nome>.svg`, bianco su trasparente in un quadrato di 128, e aggiungi il nome a `SEGNI` in `js/schermi.js`. Nelle schermate si scrive `segno('nome')`. Poi `node strumenti/elenco.mjs`.
 - **Apostrofi e trattini:** scrivili come vengono (`d'acqua`, `32-42`): ogni testo che va sullo schermo passa da `tipografia` in `js/testi.js`, che li fa curvi e lunghi.
-- **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo al mercato è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
+- **Un'arma più forte:** modifica `danno` in `dati/armi.json`. Il prezzo dal fabbro è `prezzo`, lo stesso per le protezioni; `descr` è il testo che si legge toccando il pezzo.
 - **Gradi e leggendari:** ogni famiglia d'armi e ogni classe di protezione (leggera, media, pesante; scudi piccolo, medio, grande) ha tre gradi (`grado` 1-3) e un pezzo leggendario (`grado` 4). I pezzi nuovi usano il disegno del pezzo indicato in `base`. In bottega i gradi arrivano con la fama (`gradi_fama` in `dati/compagnia.json`), i leggendari solo dal bottino (`leggendario`); i nemici forti portano pezzi migliori (`gradi_nemici`).
 - **Un mestiere per l'eroe:** aggiungilo in `eroe.tipi` di `dati/compagnia.json`, con valori e pezzi. Un volto in più va in `eroe.volti` (deve esserci un uomo con quel volto).
 - **Un uomo nuovo:** aggiungilo in `dati/unita.json`, poi mettilo in una mappa. I nomi di `corpo`, `elmo`, `scudo` e `volto` corrispondono ai file in `grafica/pedine/`.
