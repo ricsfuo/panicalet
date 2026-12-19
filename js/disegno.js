@@ -10,10 +10,12 @@ export const centro = (c, alt = 0) => [40 + COL * c[0], 40 + RIGA * c[1] + (c[0]
 const IMG = {};
 /** Nella versione in un solo file (strumenti/unico.mjs) i disegni sono gia' dentro la pagina. */
 const dove = (p) => globalThis.PACCO?.[p] ?? p;
+/** I capelli di un volto: di solito i suoi. La testa di Berto porta i capelli corti di Duccio: quelli lunghi erano di Berta, e per ora non ci sono donne. */
+const CAPELLI = { berta: 'duccio' }, capelli = (v) => CAPELLI[v] || v;
 export const icona = (n) => dove(`grafica/icone/${n}${n.includes('.') ? '' : '.webp'}`);
 export async function carica(avanti) {
   const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
-  for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${d.volto}`); }
+  for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${capelli(d.volto)}`); }
   for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${figura('arma', k)}`);
   for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${figura(f, k)}`);
   for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci'); n.add('pedine/cappuccio_losco');
@@ -93,7 +95,7 @@ export function pedina(u, v, armi = true) {
   const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0), f = (t) => figura(t, d[t]);
   g.drawImage(strato('corpo', d.corpo, !!u.squadra), 0, 0); if (rotta) m('danni');
   if (!(elmo && f('elmo') === 'elmo')) m('testa_' + d.volto);
-  m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + d.volto); if (ferito) m('sangue');
+  m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + capelli(d.volto)); if (ferito) m('sangue');
   if (armi) { m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + f('scudo')); }
   memoria.set(k, c); return c;
 }

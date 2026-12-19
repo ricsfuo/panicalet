@@ -248,8 +248,9 @@ function migliorie(avviso = '') {
   }; });
 }
 /** Il resto della giornata a fare una cosa, poi quello che capita (un evento, un incontro, una battaglia o solo il resoconto). */
-function giornata(azione) {
-  const r = C.giornata(camp, azione);
+function giornata(azione) { esitoGiornata(C.giornata(camp, azione)); }
+/** Com'e' andata una giornata (di riposo, di caccia, di lavoro): un evento, una battaglia, un incontro, o si torna alla compagnia. */
+function esitoGiornata(r) {
   if (!r) return;
   salvaCamp();
   if (camp.evento) evento(r.righe);
@@ -331,14 +332,15 @@ function lavori() {
   segnaQui(lavori);
   const of = C.offerte(camp);
   const f = foglio(`<div class="testata"><div><h2>Lavoro a ${html(C.citta(camp.citta).nome)}</h2><p class="spento">Si firma un contratto alla volta. Le offerte cambiano ogni pochi giorni.</p></div>${indietroHtml}</div>
-    ${of.length ? `<div class="scelte offerte">${of.map((o, i) => { const t = C.testoContratto(o); return `<button data-o="${i}"><b>${html(t.titolo)}</b><small>${html(t.descr)}</small><span class="spento">${segno('fiorini')}${o.premio} · entro ${o.scadenza - camp.giorno} giorni · ${html(t.banda.pericolo.toLowerCase())}, ${C.quantiDetto(camp, o.banda)}</span></button>`; }).join('')}</div>` : '<p>Nessuno, oggi, cerca soldati.</p>'}`);
+    ${of.length ? `<div class="scelte offerte">${of.map((o, i) => { const t = C.testoContratto(o); return `<button data-o="${i}"><b>${html(t.titolo)}</b><small>${html(t.descr)}</small><span class="spento">${segno('fiorini')}${o.premio} · ${t.banda ? `entro ${o.scadenza - camp.giorno} giorni · ${html(t.banda.pericolo.toLowerCase())}, ${C.quantiDetto(camp, o.banda)}` : 'oggi, in città · non si combatte'}</span></button>`; }).join('')}</div>` : '<p>Nessuno, oggi, cerca soldati.</p>'}`);
   legaIndietro(f);
   f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
     const no = C.noAccetta(camp, +x.dataset.o);
+    if (x.classList.contains('scelta') && !no && RG.DATI.mondo.contratti[of[+x.dataset.o].tipo].in_citta) { esitoGiornata(C.lavora(camp, +x.dataset.o)); return; }
     if (x.classList.contains('scelta')) { if (!no && C.accetta(camp, +x.dataset.o)) { salvaCamp(); accampamento(`Contratto firmato. ${C.testoContratto(camp.contratto).titolo}.`); } return; }
     f.querySelectorAll('[data-o]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
     x.classList.add('scelta');
-    x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : '<em>Tocca ancora per firmare</em>');
+    x.insertAdjacentHTML('beforeend', no ? `<em class="male">${html(no)}</em>` : RG.DATI.mondo.contratti[of[+x.dataset.o].tipo].in_citta ? '<em>Tocca ancora: una giornata di lavoro</em>' : '<em>Tocca ancora per firmare</em>');
   }; });
 }
 /** Un pezzo in poche parole: cosa fa e quanto pesa. */

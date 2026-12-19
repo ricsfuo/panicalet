@@ -14,7 +14,7 @@
     "marcia": { "nome": "Assalto", "noi": [{ "x": [2, 7], "y": "bordo", "n": 5 }], "loro": [{ "x": [5, 13], "y": [4, 4], "n": 5, "strada": true }] }
   },
   "uomini": {
-    "noi": ["lapo", "duccio", "berta", "ubaldo", "vanni"],
+    "noi": ["lapo", "duccio", "berto", "ubaldo", "vanni"],
     "loro": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"]
   },
   "tipi": {
