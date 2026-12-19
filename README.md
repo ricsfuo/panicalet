@@ -41,6 +41,7 @@ npx serve .            # oppure: python -m http.server 8000, oppure un server qu
 | `js/schermi.js` | Le parti in comune tra le schermate: fogli, ricordi nel browser, ritratti, e dove si torna con Indietro (anche col gesto del telefono o con Esc): una schermata aperta con `avanti()` va in pila, quelle da cui si riparte (mappa, città, battaglia) la svuotano con `daCapo()`, e il tasto che chiude si segna con `data-indietro` |
 | `grafica/` | Disegni in pezzi: corpi, teste, elmi, armi, scudi, alberi |
 | `test/regole.mjs` | Controlli automatici e simulazioni |
+| `test/schermate.mjs` | Prova delle schermate in un Chrome o Edge nascosto |
 | `test/campi-prova.json` | Due campi fissi disegnati a mano (il guado e il poggio), solo per i controlli e le simulazioni: nel gioco i campi sono tutti generati |
 
 ## Cambiare il gioco
@@ -57,11 +58,14 @@ Dopo ogni modifica:
 
 ```sh
 node test/regole.mjs 300     # controlla le regole e simula 300 battaglie per campo di prova e difficoltà
+node test/schermate.mjs      # dopo una modifica alle schermate: le percorre in un browser nascosto
 node strumenti/elenco.mjs    # solo se hai aggiunto file: aggiorna la copia fuori linea
 node strumenti/unico.mjs     # impacchetta tutto in un solo file, che si apre anche con un doppio clic
 ```
 
 La simulazione fa giocare il computer contro se stesso: dice quante volte vince la compagnia e chi cade di più.
+
+La prova delle schermate apre il gioco in un Chrome o Edge nascosto (lo cerca da solo; se no `BROWSER=percorso`), in verticale e in orizzontale, e percorre: la fondazione, la città, un incontro fino alla battaglia vinta e ritorno sulla mappa, un evento. Fallisce se una pagina va in errore o se una schermata attesa non arriva; elenca anche i tasti sotto i 44px. Con una parola fa solo i percorsi che la contengono: `node test/schermate.mjs evento`.
 
 ## Metterlo in linea con GitHub Pages
 
