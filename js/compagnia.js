@@ -742,7 +742,7 @@ function fineGiorno(s, r, riposo, pasto) {
   if (!s.uomini.length) { s.finita = 'Della compagnia non resta nessuno.'; return; }
   if (!s.citta && s.mosso && !fermo(s)) {
     const pa = k?.tipo === 'scorta' ? P.agguato_scorta : W.contratti[k?.tipo]?.agguato || 0;
-    if (pa && caso(s, 1, 100) <= pa && preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push(W.contratti[k.tipo].agguato_testo || (k.tipo === 'scorta' ? 'Un agguato al carro del mercante!' : 'Vi tendono un agguato: vogliono la lettera.')); r.battaglia = true; s.via = null; s.bersaglio = null; }
+    if (pa && caso(s, 1, 100) <= pa && preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push(W.contratti[k.tipo].agguato_testo || (k.tipo === 'scorta' ? 'Un agguato al carro del mercante!' : 'Vi tendono un agguato: vogliono la lettera.')); r.battaglia = true; } // la meta resta: vinto lo scontro, il carro riprende la strada
     else if (caso(s, 1, 100) <= P.cammino) capita(s, 'cammino', r); // la meta resta: finito l'evento, si riprende il cammino
   }
   s.mosso = false;
@@ -1119,7 +1119,7 @@ export function dopoBattaglia(s, b) {
     const T = DATI.mondo.contratti[k.tipo]; if (!vinta) libera(s);
     if (T.pezzo_raro && caso(s, 1, 100) <= T.pezzo_raro) { const id = superiore('arma', DATI.unita.capobanda.arma, 3); r.bottino.unshift({ tipo: 'arma', id }); s.bottino = { pezzi: r.bottino, fiorini: r.fiorini, viveri: r.viveri }; r.righe.push(`Addosso a ${k.capo} c'è ${pezzo('arma', id).nome.toLowerCase()}.`); }
     r.premio = k.premio; s.fiorini += k.premio; s.contratto = null; r.fama += rinomanza(s, 'contratto'); r.righe.push(`Contratto compiuto: ${k.premio} fiorini dal consiglio di ${citta(k.da).nome}.`); scrivi(s, `Giorno ${s.giorno}: contratto compiuto, ${minuscola(testoContratto(k).titolo)}.`); }
-  if (!vinta && k && (motivo.tipo === 'scorta' || (motivo.tipo === 'contratto' && k.tipo === 'difesa') || DATI.mondo.contratti[k.tipo].carico)) { libera(s); perdi(s, r); r.fama += rinomanza(s, 'fallito'); }
+  if (!vinta && k && (motivo.tipo === 'scorta' || (motivo.tipo === 'contratto' && k.tipo === 'difesa') || DATI.mondo.contratti[k.tipo].carico)) { libera(s); perdi(s, r); r.fama += rinomanza(s, 'fallito'); s.via = null; s.bersaglio = null; } // perso il carico, la meta non conta piu'
   // battuti: nella rotta si lascia indietro una parte delle merci
   if (!vinta && Object.keys(s.merci).length) {
     const q = DATI.mondo.commercio.perdita / 100, via = [];
