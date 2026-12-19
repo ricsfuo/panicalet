@@ -207,7 +207,17 @@ export class Battaglia {
   aPortata(u, id, b, da = u.cella) {
     const a = DATI.abilita[id];
     if (!a.portata || b.squadra === u.squadra || !b.inCampo || (a.tipo === 'spezza' && b.scudo <= 0)) return false;
-    const d = distanza(da, b.cella); return d >= a.portata[0] && d <= a.portata[1];
+    const d = distanza(da, b.cella); return d >= a.portata[0] && d <= a.portata[1] && (a.tipo !== 'carica' || !!this.lineaCarica(u, b, da));
+  }
+  /** Le caselle che la carica attraversa fino al nemico b, in linea retta da da: tutte libere e percorribili. Null se la strada non c'e'. */
+  lineaCarica(u, b, da = u.cella) {
+    const n = distanza(da, b.cella);
+    for (let d = 0; d < 6; d++) {
+      const v = []; let c = da; for (let i = 1; i < n; i++) { c = vicino(c, d); v.push(c); }
+      if (!uguali(vicino(c, d), b.cella)) continue;
+      return v.every((x) => this.libera(x) || uguali(x, u.cella)) ? v : null;
+    }
+    return null;
   }
   probabilita(u, id, b, da = u.cella) {
     const a = DATI.abilita[id], motivi = [];
@@ -281,7 +291,10 @@ export class Battaglia {
       case 'incita': this.ev('stato', { u, testo: 'Tenete duro!' }); for (const x of this.vivi(u.squadra)) if (x !== u && distanza(u.cella, x.cella) <= a.raggio && x.morale < 4) this.prova(x, 1, x.inFuga ? DATI.morale.incita + 10 : DATI.morale.incita); break;
       case 'ricarica': u.carica = true; this.ev('stato', { u, testo: 'Balestra carica' }); break;
       case 'bevi': this._bevi(u); break;
-      default: this._colpisci(u, id, b);
+      case 'carica': { u.fatti.passi += this.lineaCarica(u, b).length; for (const c of this.lineaCarica(u, b)) { const da = u.cella; u.cella = c; this.ev('muovi', { u, da, a: c }); } u.muro = false; // si corre senza fermarsi: chi sta di lato non fa in tempo a colpire, ma un muro di lance ferma la carica
+        let fermo = false; for (const m of this.minacce(u.cella, u)) if (!fermo && m.muro && u.vivo && this._colpisci(m, m.colpoBase, u, true)) fermo = true;
+        if (!fermo && u.vivo && !u.inFuga && b.vivo) this._colpisci(u, id, b); break; }
+      default: for (let i = 0; i < (a.colpi || 1) && b.vivo && u.vivo; i++) this._colpisci(u, id, b); // la raffica: piu' colpi, finche' il nemico e' in piedi
     }
     return true;
   }
@@ -309,7 +322,7 @@ export class Battaglia {
     b.vita = Math.max(0, b.vita - ferita);
     Object.assign(e, { armatura: tolta, vita: ferita, rotta: arm > 0 && !resta });
     if (!b.vivo) { this._muore(b, u); return true; }
-    if (a.tipo === 'stordisci') { b.stordito = true; b.scudoAlto = b.muro = false; this.ev('stato', { u: b, testo: 'Stordito' }); }
+    if (a.tipo === 'stordisci' || a.stordisce) { b.stordito = true; b.scudoAlto = b.muro = false; this.ev('stato', { u: b, testo: 'Stordito' }); }
     if (ferita >= DATI.morale.ferita_minima) this.prova(b, -1, Math.round(30 * (b.vita / b.vitaMax)) - 14);
     return true;
   }
@@ -426,7 +439,8 @@ export const IA = {
     if (a.tipo === 'spinta') { const d = vicino(n.cella, direzione(da, n.cella)); return b.libera(d) ? p * (b.cas(n.cella).alt > b.cas(d).alt ? 22 : 3) : 0; }
     const [x, y] = b.danno(u, id), f = (x + y) / 2, arm = n.corpo * 0.75 + n.testa * 0.25, carne = f * w.ignora + Math.max(0, f * w.contro_armatura - arm) * 0.8;
     let v = p * (carne * 1.3 + Math.min(arm, f * w.contro_armatura) * 0.35) + (carne >= n.vita ? p * 30 : 0) + p * 12 * (1 - n.vita / n.vitaMax);
-    if (a.tipo === 'stordisci' && !n.stordito) v += p * 16;
+    if ((a.tipo === 'stordisci' || a.stordisce) && !n.stordito) v += p * 16;
+    if (a.colpi) v *= 0.85 * a.colpi; // piu' colpi, piu' danno (un po' meno, perche' i pugni si fermano quando il nemico cade)
     if (a.tipo === 'arco' && uguali(da, u.cella)) v *= 0.75 * b.bersagliArco(u, n).length;
     if (n.inFuga) v *= 0.4;
     return (v * 4) / a.pa + 4;

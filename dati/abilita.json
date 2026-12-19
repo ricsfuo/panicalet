@@ -9,6 +9,8 @@
   "tiro":       {"nome": "Tira", "icona": "balestra", "tipo": "tiro", "pa": 4, "fatica": 5, "mira": 5, "portata": [2, 7], "descr": "Dopo il tiro bisogna ricaricare."},
   "ricarica":   {"nome": "Ricarica", "icona": "ricarica", "tipo": "ricarica", "pa": 4, "fatica": 12, "descr": "Prepara la balestra al prossimo tiro."},
   "stordisci":  {"nome": "Stordisci", "icona": "stordisci", "tipo": "stordisci", "pa": 5, "fatica": 22, "mira": 0, "portata": [1, 1], "danno": 0.5, "descr": "Metà del danno, ma il nemico salta il turno."},
+  "raffica": {"nome": "Raffica", "icona": "raffica", "tipo": "colpo", "pa": 5, "fatica": 16, "mira": 5, "portata": [1, 1], "colpi": 3, "descr": "Tre pugni uno dopo l’altro: ognuno può andare a segno."},
+  "carica": {"nome": "Carica", "icona": "carica", "tipo": "carica", "pa": 6, "fatica": 24, "mira": 10, "portata": [2, 4], "danno": 1.5, "stordisce": true, "descr": "Corre dritto fino al nemico, a due, tre o quattro caselle, e lo travolge: più danno, e se va a segno lo stordisce. Serve la strada libera."},
   "spezza":     {"nome": "Spezza scudo", "icona": "spezza", "tipo": "spezza", "pa": 4, "fatica": 15, "portata": [1, 1], "descr": "Colpisce sempre, ma solo lo scudo."},
   "muro_lance": {"nome": "Muro di lance", "icona": "muro_lance", "tipo": "muro", "pa": 4, "fatica": 18, "descr": "Colpisce chi si avvicina, fino al prossimo turno."},
   "spinta":     {"nome": "Spinta", "icona": "spinta", "tipo": "spinta", "pa": 4, "fatica": 14, "mira": 10, "portata": [1, 1], "descr": "Spinge via il nemico di una casella."},

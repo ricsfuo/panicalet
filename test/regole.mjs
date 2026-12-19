@@ -16,7 +16,7 @@ for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']])
 { // tre gradi e un leggendario per ogni famiglia d'armi e per ogni classe di protezione, sempre piu' cari
   const fam = (v, chiave) => { const m = {}; for (const [k, x] of Object.entries(v)) (m[chiave(k, x)] ||= []).push(x); return m; };
   const controlla = (m, nome) => { for (const [k, v] of Object.entries(m)) { const g = (n) => v.filter((x) => x.grado === n); ok([1, 2, 3, 4].every((n) => g(n).length) && g(4).length === 1, `${nome} ${k}: gradi I-III e un leggendario`); ok([1, 2, 3].every((n) => Math.max(...g(n).map((x) => x.prezzo)) < Math.min(...g(n + 1).map((x) => x.prezzo))), `${nome} ${k}: più cari a ogni grado`); } };
-  controlla(fam(DATI.armi, (k, x) => x.base || k), 'armi'); for (const g of ['corpi', 'elmi', 'scudi']) controlla(fam(DATI.protezioni[g], (k, x) => x.classe), g);
+  controlla(fam(Object.fromEntries(Object.entries(DATI.armi).filter(([, x]) => !x.unica)), (k, x) => x.base || k), 'armi'); for (const g of ['corpi', 'elmi', 'scudi']) controlla(fam(DATI.protezioni[g], (k, x) => x.classe), g);
 }
 for (const a of Object.values(DATI.abilita)) ok(c_('icone/' + a.icona), 'icona ' + a.icona);
 const mappe = Object.keys(DATI.mappe).filter((k) => k !== 'leggenda');
@@ -104,7 +104,7 @@ for (const [k, f] of Object.entries(DATI.compagnia.ferite_permanenti)) ok(Object
 { // esperienza, arti e talenti
   const FATTI = Object.keys(new R.Uomo('lapo', 0, [0, 0]).fatti), ids = new Set();
   for (const [k, a] of Object.entries(DATI.arti)) {
-    ok(a.nome && a.ogni > 0 && Object.keys(a.pratica).every((x) => FATTI.includes(x)) && Object.keys(a.effetto).every((x) => C.NOMI[x]) && (a.armi || []).every((x) => DATI.armi[x]), 'arte ' + k);
+    ok(a.nome && a.ogni > 0 && Object.keys(a.pratica).every((x) => FATTI.includes(x)) && Object.keys(a.effetto).every((x) => C.NOMI[x]) && (a.armi || []).every((x) => Object.keys(DATI.armi).some((w) => R.figura('arma', w) === x)), 'arte ' + k);
     for (const [so, v] of Object.entries(a.talenti)) { ok(+so > 0 && v.length === 2 && v.every((t) => t.id && t.nome && Object.keys(t.effetto).every((x) => C.NOMI[x])), `talenti ${k} ${so}`); v.forEach((t) => { ok(!ids.has(t.id), 'talento unico ' + t.id); ids.add(t.id); }); }
   }
   ok(Object.keys(DATI.armi).every((w) => Object.values(DATI.arti).some((a) => a.armi?.includes(R.figura('arma', w)))), 'ogni arma ha la sua arte');
@@ -551,6 +551,18 @@ console.log(`${n} controlli, ${no} falliti`);
   ok(P.aura === 15 && P.aura_raggio === 1 && cA && m1 && !m2 && (lontano.p - vicinoP.p === 15 || vicinoP.p === 5 || lontano.p === 95), 'l’aura di Phil: chi gli sta accanto ha 15 punti in meno per colpire chiunque, chi è lontano no');
   ph.cella = cA; ph.vita = 0; ok(!b.probabilita(n, id, amico, n.cella).motivi.some((x) => x.includes('abbagliato')), 'Phil caduto non abbaglia più');
   ok(!P.elmo && P.senza_elmo && P.dote, 'Phil non porta elmi, e la sua dote si legge');
+  // i pugni ferrati: la raffica tira tre pugni, la carica corre dritta fino al nemico e lo travolge
+  { const z = new R.Battaglia('poggio', 7, 'normale', [{ ...P, id: 'phil' }], [{ ...DATI.unita.razziatore, id: 'r1' }]), f = tocca(z, 'phil'), r = z.uomini.find((u) => u.squadra === 1);
+    const buona = (c) => z.cas(c) && R.passabile(z.cas(c)); let riga = null;
+    for (let x = 1; x < 13 && !riga; x++) for (let y = 1; y < 8 && !riga; y++) for (let d = 0; d < 6 && !riga; d++) { const v = [[x, y]]; for (let i = 0; i < 3; i++) v.push(R.vicino(v[i], d)); if (v.every(buona) && v.every((c) => !z.cas(c).alt === !z.cas(v[0]).alt)) riga = v; }
+    for (const u of z.uomini) if (u !== f && u !== r) u.cella = [99, 99];
+    f.cella = riga[0]; r.cella = riga[3]; r.vita = r.vitaMax = 999; const e0 = z.eventi.length;
+    ok(riga && z.aPortata(f, 'carica', r) && z.usa(f, 'carica', r) && R.uguali(f.cella, riga[2]) && f.pa === 9 - DATI.abilita.carica.pa && z.eventi.slice(e0).filter((e) => e.t === 'muovi').length === 2 && z.eventi.slice(e0).filter((e) => e.t === 'colpo').length === 1 && (!z.eventi.slice(e0).find((e) => e.t === 'colpo').preso || r.stordito), 'carica: corre dritto, colpisce e stordisce');
+    f.pa = 9; f.fatica = 0; r.stordito = false; const e1 = z.eventi.length; z.usa(f, 'raffica', r); ok(z.eventi.slice(e1).filter((e) => e.t === 'colpo' && e.u === f).length === 3, 'raffica: tre pugni');
+    f.cella = riga[0]; const prima = z.cas(riga[1]).tipo; z.cas(riga[1]).tipo = 'masso'; ok(!z.aPortata(f, 'carica', r), 'carica: con la strada chiusa non si carica'); z.cas(riga[1]).tipo = prima;
+    { f.pa = 9; f.fatica = 0; f.vita = f.vitaMax = 999; r.muro = true; const e2 = z.eventi.length; z.usa(f, 'carica', r); const cc = z.eventi.slice(e2).filter((e) => e.t === 'colpo'), m = cc.findIndex((e) => e.u === r);
+      ok(m === 0 && (cc[0].preso ? !cc.some((e) => e.u === f) : cc.some((e) => e.u === f)), 'carica: il muro di lance colpisce per primo e, se prende, la ferma'); r.muro = false; f.cella = riga[0]; }
+    ok(!z.aPortata(f, 'carica', r, riga[2]) && DATI.armi.pugni_ferrati.abilita.includes('carica'), 'carica: da vicino non si carica'); }
   const s = C.nuova('normale', {}, 70); s.uomini.push({ ...C.eroe(s), ...P, id: 'phil' }); s.bagagli.push({ tipo: 'elmo', id: 'celata' });
   ok(C.noEquipaggia(s, 'phil', 0) && !C.equipaggia(s, 'phil', 0) && !C.aChiServe(s, 'elmo', 'celata').includes(P.nome), 'a Phil un elmo non si mette');
   const v = JSON.parse(C.salva(s)); v.uomini.at(-1).elmo = 'celata'; const w = C.carica(JSON.stringify(v)); ok(!w.uomini.at(-1).elmo && w.bagagli.filter((x) => x.id === 'celata').length === 2, 'un elmo in testa a Phil, nel salvataggio, torna nei bagagli');
@@ -564,7 +576,7 @@ console.log(`${n} controlli, ${no} falliti`);
   { const z = C.carica(C.salva(s)); ok(JSON.stringify(z.uomini) === JSON.stringify(s.uomini) && z.visti.includes('phil'), 'l’incontro resta nel salvataggio'); }
   tappa(s); s.citta = ''; s.cella = m.dove.perugia; let k = 0; while (!s.citta && k++ < 60) { s.pm = 99; C.muovi(s, m.dove.marsciano); tappa(s); } ok(s.citta === 'marsciano' && !s.uomini.filter((u) => u.id === 'phil')[1], 'la seconda volta niente incappucciato: si entra a Marsciano');
   { const z = vai(74, 0); ok(!z.visti.includes('phil') && z.evento?.id !== 'phil' && E.vicino.fama >= 20, 'senza fama Phil non si fa vedere'); }
-  ok(DATI.unita.phil.arma === 'martello_arme' && DATI.protezioni.corpi[DATI.unita.phil.corpo].armatura > DATI.protezioni.corpi.saio.armatura, 'Phil ha un martello e un saio ferrato');
+  ok(DATI.unita.phil.arma === 'pugni_ferrati' && DATI.armi.pugni_ferrati.unica && DATI.protezioni.corpi[DATI.unita.phil.corpo].armatura > DATI.protezioni.corpi.saio.armatura, 'Phil ha i pugni ferrati e un saio ferrato');
   const no = vai(72); C.scegliEvento(no, 2); C.scegliEvento(no, 1); ok(!no.uomini.some((u) => u.id === 'phil') && !no.evento, 'si può anche lasciarlo andare');
   const pieno = vai(73); while (pieno.uomini.length < C.massimo()) pieno.uomini.push({ ...pieno.uomini[1], id: 'x' + pieno.uomini.length }); C.scegliEvento(pieno, 1);
   ok(C.eventoOra(pieno).scelte[0].no && !C.scegliEvento(pieno, 0) && !pieno.uomini.some((u) => u.id === 'phil'), 'a compagnia piena Phil non entra');

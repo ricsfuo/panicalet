@@ -477,11 +477,11 @@ export const gradoPezzo = (tipo, id) => pezzo(tipo, id)?.grado || 1;
 export const RARITA = ['', 'Comune', 'Non comune', 'Raro', 'Leggendario'];
 export const rarita = (tipo, id) => (tipo === 'pozione' ? '' : RARITA[gradoPezzo(tipo, id)]);
 /** Tutti i pezzi leggendari. */
-const leggendari = () => [...Object.keys(DATI.armi).map((id) => ({ tipo: 'arma', id })), ...['corpo', 'elmo', 'scudo'].flatMap((t) => Object.keys(DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).map((id) => ({ tipo: t, id })))].filter((p) => gradoPezzo(p.tipo, p.id) >= 4 && !riservato(p.tipo, p.id));
+const leggendari = () => [...Object.keys(DATI.armi).map((id) => ({ tipo: 'arma', id })), ...['corpo', 'elmo', 'scudo'].flatMap((t) => Object.keys(DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).map((id) => ({ tipo: t, id })))].filter((p) => gradoPezzo(p.tipo, p.id) >= 4 && !riservato(p.tipo, p.id) && !pezzo(p.tipo, p.id).unica); // i pezzi unici (i pugni di Phil) non si trovano
 /** Lo stesso pezzo, di grado g: della stessa famiglia d'armi o della stessa classe di protezione. Se non c'e', il pezzo com'era. */
 export function superiore(tipo, id, g) {
   const x = pezzo(tipo, id); if (!x || tipo === 'pozione') return id; const v = tipo === 'arma' ? DATI.armi : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]];
-  const stessa = (k) => (tipo === 'arma' ? (v[k].base || k) === (x.base || id) : v[k].classe === x.classe) && (v[k].grado || 1) === g && !v[k].riservata;
+  const stessa = (k) => (tipo === 'arma' ? (v[k].base || k) === (x.base || id) : v[k].classe === x.classe) && (v[k].grado || 1) === g && !v[k].riservata && !v[k].unica;
   return Object.keys(v).find((k) => stessa(k) && figura(tipo, k) === figura(tipo, id)) || Object.keys(v).find(stessa) || id;
 }
 /** Il bottino in attesa dopo una vittoria: i pezzi da scegliere, i fiorini e le razioni gia' presi, il posto nei bagagli. */

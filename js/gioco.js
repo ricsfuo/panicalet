@@ -250,7 +250,7 @@ async function avvicinati(u, n, p) {
 }
 function testoColpo(u, n, da) {
   const a = RG.DATI.abilita[scelta], { p, motivi } = b.probabilita(u, scelta, n, da), [x, y] = b.danno(u, scelta);
-  return `<div><span>${html(n.nome)}</span><strong>${p}%</strong></div>${a.tipo === 'spinta' ? 'Lo spinge via di una casella' : a.tipo === 'spezza' ? `Scudo: ${n.scudo} di ${n.scudoMax}` : `Danni ${x}-${y}`}${motivi.length ? `<br>${motivi.map(html).join(', ')}` : ''}`;
+  return `<div><span>${html(n.nome)}</span><strong>${p}%</strong></div>${a.tipo === 'spinta' ? 'Lo spinge via di una casella' : a.tipo === 'spezza' ? `Scudo: ${n.scudo} di ${n.scudoMax}` : `Danni ${x}-${y}${a.colpi ? ` per ${a.colpi} colpi` : ''}`}${motivi.length ? `<br>${motivi.map(html).join(', ')}` : ''}`;
 }
 function togli() { ante = null; nota(); sporco = true; }
 
