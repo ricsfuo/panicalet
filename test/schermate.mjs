@@ -73,7 +73,9 @@ const apri = async (salvataggio) => {
 // ---------------------------------------------------------------- i percorsi
 const percorsi = {
   'fondazione': async () => { await apri(null); await tocca('Fonda una compagnia'); await aspetta('«Fonda la compagnia»', vede('Fonda la compagnia')); await misura('fondazione'); },
-  'città': async () => { await apri(salvataggi.citta()); await misura('menù'); await tocca('Continua'); await aspetta('il foglio della città', vede('In città')); await misura('città'); },
+  'città': async () => { await apri(salvataggi.citta()); await misura('menù'); await tocca('Continua'); await aspetta('il foglio della città', vede('In città')); await misura('città');
+    await aspetta('la città senza i riquadri degli uomini', `!document.querySelector('.gente') && !document.querySelector('[data-scheda]')`);
+    await tocca('Inventario'); await aspetta('l’inventario', vede('Inventario')); await misura('inventario in città'); await tocca('Indietro'); await aspetta('il ritorno in città', vede('In città')); },
   'incontro, battaglia, vittoria': async () => {
     await apri(salvataggi.incontro()); await tocca('Continua'); await aspetta('l’incontro', vede('Attaccare')); await misura('incontro');
     await tocca('Attaccare'); await aspetta('«Alle armi!»', vede('Alle armi!')); await misura('alle armi');
