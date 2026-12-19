@@ -222,34 +222,27 @@ console.log(`${n} controlli, ${no} falliti`);
     }
     ok(!storti, 'schieramenti: cinque per parte, su erba o altura, nessuno attaccato al nemico'); ok(!fianco, 'agguato: due nemici dal fianco'); ok(R.generaCampo(2, 'selva', 'marcia').nome === 'Assalto nella selva' && R.generaCampo(2, 'aperto', 'agguato').nome === 'Agguato in campo aperto' && R.generaCampo(2, 'colli').nome === 'Scontro sui colli', 'schieramenti: il nome del campo dice la situazione'); ok(!colonna, 'marcia: loro in colonna, noi da un bordo');
     ok(R.generaCampo(4, 'fiume', 'agguato').come === 'fronte' && R.generaCampo(4, 'selva', 'boh').come === 'fronte', 'schieramenti: col fiume e se sconosciuto, di fronte');
-    // la strada va da un bordo all'altro senza buchi; il borgo ha le sue case; assaltando sulla strada, loro sono in colonna sulla strada
-    let rotta = 0, senzaCase = 0, fuoriStrada = 0, muriStorti = 0;
-    for (let i = 1; i <= 120; i++) { const tipo = i % 2 ? 'strada' : 'villaggio', c = R.generaCampo(i, tipo, i % 3 ? 'fronte' : 'difesa'), g = c.righe, at = ([x, y]) => g[y]?.[x];
+    // la strada va da un bordo all'altro senza buchi; assaltando sulla strada, loro sono in colonna sulla strada
+    let rotta = 0, fuoriStrada = 0;
+    for (let i = 1; i <= 120; i++) { const c = R.generaCampo(i, 'strada'), g = c.righe, at = ([x, y]) => g[y]?.[x];
       const vis = new Set(), coda = []; for (let y = 0; y < H; y++) if (at([0, y]) === 's') { vis.add('0,' + y); coda.push([0, y]); }
       while (coda.length) for (const q of R.vicini(coda.pop())) if (at(q) === 's' && !vis.has(q.join())) { vis.add(q.join()); coda.push(q); }
       if (![...vis].some((k) => k.startsWith(W - 1 + ','))) rotta++;
-      if (tipo === 'villaggio' && (g.join('').split('c').length - 1 < DATI.campi.borgo.case[0] - 1)) senzaCase++;
-      if ([...c.noi, ...c.loro].some((u) => 'mc'.includes(at([u[1], u[2]])))) muriStorti++;
-      const mc = R.generaCampo(i, tipo, 'marcia'); if (mc.loro.some((u) => mc.righe[u[2]][u[1]] !== 's')) fuoriStrada++; }
-    ok(!rotta, 'strada: da un bordo all’altro, senza buchi'); ok(!senzaCase, 'borgo: ci sono le case'); ok(!muriStorti, 'borgo: nessuno parte su un muretto o in una casa'); ok(!fuoriStrada, 'strada: assaltando, loro sono in colonna sulla strada');
-    { const bv = new R.Battaglia(R.generaCampo(3, 'villaggio', 'difesa'), 3); bv.inizia(); const [u, n] = [bv.uomini.find((x) => !x.squadra && !x.daTiro), bv.uomini.find((x) => x.squadra)];
-      const q = bv.cas(n.cella), prima = bv.probabilita(u, u.colpoBase, n, n.cella).p, t0 = q.tipo; q.tipo = 'muretto'; const dopo = bv.probabilita(u, u.colpoBase, n, n.cella).p; q.tipo = t0;
-      const [a, s] = [[2, 0], [2, 1]]; bv.cas(a).tipo = 'erba'; bv.cas(s).tipo = 'strada'; bv.cas(a).alt = bv.cas(s).alt = 0;
-      ok(prima - dopo === 10 || dopo <= 5, 'muretto: chi ci sta dietro è colpito il 10% in meno'); ok(bv.stanca(a, s) < bv.stanca(s, a) && bv.costo(a, s) === bv.costo(s, a), 'strada: costa come l’erba, ma stanca meno');
-      const [u2, n2] = [bv.uomini.find((x) => !x.squadra && x.daTiro), bv.uomini.find((x) => x.squadra)], cn = bv.cas(n2.cella), tn = cn.tipo;
-      const lontano = (dd) => { u2.cella = [n2.cella[0] - dd, n2.cella[1]]; return bv.aPortata(u2, 'tiro', n2); }, l0 = lontano(4); cn.tipo = 'casa'; const l1 = lontano(4), v1 = lontano(2); const pc = bv.probabilita(u, u.colpoBase, n, n.cella).p; cn.tipo = tn;
-      ok(R.passabile({ tipo: 'casa', alt: 0 }) && bv.costo([2, 1], [2, 1]) >= 0, 'casa: ci si entra');
-      ok(l0 && !l1 && v1, 'casa: chi è dentro, i tiratori lo colpiscono solo da due passi'); }
+      const mc = R.generaCampo(i, 'strada', 'marcia'); if (mc.loro.some((u) => mc.righe[u[2]][u[1]] !== 's')) fuoriStrada++; }
+    ok(!rotta, 'strada: da un bordo all’altro, senza buchi'); ok(!fuoriStrada, 'strada: assaltando, loro sono in colonna sulla strada');
+    { const bv = new R.Battaglia(R.generaCampo(3, 'strada'), 3), [a, s] = [[2, 0], [2, 1]]; bv.cas(a).tipo = 'erba'; bv.cas(s).tipo = 'strada'; bv.cas(a).alt = bv.cas(s).alt = 0;
+      ok(bv.stanca(a, s) < bv.stanca(s, a) && bv.costo(a, s) === bv.costo(s, a), 'strada: costa come l’erba, ma stanca meno'); }
+    { const zz = C.nuova('normale', 'lapo', 91); C.preparaBattaglia(zz, 'aperto', 'predoni'); const j = JSON.parse(C.salva(zz)); Object.assign(j.inBattaglia, { mappa: 'villaggio', come: 'difesa' });
+      const l = C.carica(JSON.stringify(j)); ok(l.inBattaglia?.mappa === 'aperto' && !('come' in l.inBattaglia), 'salvataggio: una battaglia al borgo (tolto) si combatte in campo aperto'); }
     // nella compagnia: il campo viene dal posto della regione, nel salvataggio va solo il suo tipo (col seme della battaglia)
     const z = C.nuova('normale', 'lapo', 87), [c0, ci0] = [z.cella, z.citta], m = M.regione(), vicinoFiume = (i) => [i, ...M.vicini(m, i)].some((j) => m.fiume[j]), campi = {}, vicinoCitta = (i) => [i, ...M.vicini(m, i)].some((j) => m.citta.has(j));
     for (const t of ['prato', 'colle', 'bosco']) { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] === t && !vicinoFiume(j) && !m.strada[j] && !vicinoCitta(j)); z.cella = i; z.citta = null; campi[t] = new Set(); for (let n = 0; n < 60; n++) campi[t].add(C.campoPer(z)); }
     const fi = m.terreno.findIndex((x, j) => vicinoFiume(j) && M.TERRENI[x] !== 'lago' && !vicinoCitta(j)); z.cella = fi; campi.fiume = new Set(); for (let n = 0; n < 60; n++) campi.fiume.add(C.campoPer(z));
     const su = (f) => { const i = m.terreno.findIndex((x, j) => M.TERRENI[x] !== 'lago' && f(j)); z.cella = i; return C.campoPer(z); };
-    ok(su((j) => m.citta.has(j)) === 'villaggio' && su((j) => vicinoCitta(j) && !m.citta.has(j)) === 'villaggio' && su((j) => m.strada[j] && !vicinoCitta(j) && !vicinoFiume(j)) === 'strada', 'campo: in città e appena fuori il borgo, sulla strada la strada');
+    ok(su((j) => m.strada[j] && !m.citta.has(j) && !vicinoFiume(j)) === 'strada', 'campo: sulla strada si combatte sulla strada');
     z.cella = c0; z.citta = ci0;
     ok([...campi.prato].join() === 'aperto' && [...campi.bosco].join() === 'selva' && [...campi.colle].join() === 'colli' && [...campi.fiume].join() === 'fiume', 'campo: dal posto della regione');
     const p = C.preparaBattaglia(z, 'selva', 'predoni'), b1 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z)), b2 = new R.Battaglia(p.mappa, p.seme, 'normale', C.schieramento(z, p.mappa), C.nemici(z));
-    const pz = z.inBattaglia; ok(C.preparaBattaglia(z, 'villaggio', 'predoni', { tipo: 'contratto' }).come === 'difesa' && !C.preparaBattaglia(z, 'aperto', 'predoni', { tipo: 'contratto' }).come && C.preparaBattaglia(z, 'villaggio', 'predoni', { tipo: 'scorta' }).come === 'agguato', 'borgo: difendendo una città per contratto, si sta nel borgo'); z.inBattaglia = pz;
     ok(b1.righe.join() === b2.righe.join() && b1.nome === DATI.campi.tipi.selva.nome && b1.uomini.filter((u) => !u.squadra).length === 5, 'campo: la battaglia preparata si rifà uguale');
     ok(C.carica(C.salva(z)).inBattaglia?.mappa === 'selva' && !C.carica({ ...JSON.parse(C.salva(z)), inBattaglia: { ...p, mappa: 'boh' } }).inBattaglia, 'campo: il tipo resta nel salvataggio, uno sconosciuto si scarta');
     z.inBattaglia = null; ok(Object.keys(DATI.campi.tipi).includes(C.preparaBattaglia(z, null, 'predoni').mappa), 'campo: senza posto, un tipo a caso');
