@@ -1,11 +1,11 @@
 {
-  "massimo": 8,
+  "massimo": 10,
   "in_citta": [2, 3],
   "ogni_giorni": 5,
   "per_livello": 20,
   "per_punto": 1,
   "variazione": {"vita": 6, "fatica": 6, "iniziativa": 6, "mischia": 4, "tiro": 4, "difesa": 3, "coraggio": 5},
-  "volti": ["duccio", "vanni", "orso", "picca", "arco"],
+  "volti": ["duccio", "vanni", "orso", "picca", "arco", "mazza", "capo", "ubaldo"],
   "nomi": ["Cecco", "Meo", "Nanni", "Bindo", "Ghino", "Lippo", "Puccio", "Tano", "Gherardo", "Neri", "Bartolo", "Tura", "Mone", "Vieri", "Corso",
            "Nuccio", "Simone", "Andreuccio", "Masetto", "Fazio", "Taddeo", "Guccio", "Agnolo", "Dino", "Biagio", "Iacopo", "Ciapo", "Benci", "Matteo", "Ruggero"],
   "mestieri": {

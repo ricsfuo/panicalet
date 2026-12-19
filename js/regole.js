@@ -86,7 +86,7 @@ export const semeCampo = (seme) => (seme ^ 0x2545f491) >>> 0;
 /** Un campo nuovo dal seme, con le righe e i posti come in mappe.json: qualche altura (a volte col bosco in cima), macchie di bosco
  *  e fango, i posti dei due schieramenti ai lati (su erba o altura, i primi davanti), poi massi sparsi che non chiudono mai il passo.
  *  Il tipo pesa il terreno (i numeri in campi.json). Stesso seme e stesso tipo, stesso campo. */
-export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
+export function generaCampo(seme, tipo = 'aperto', come = 'fronte', quanti = null) {
   const D = DATI.campi, T = D.tipi[tipo] || D.tipi.aperto, r = dado(seme), caso = (a, b) => a + Math.floor(r() * (b - a + 1));
   const W = D.larghezza, H = D.altezza, g = Array.from({ length: H }, () => Array(W).fill('.'));
   const dentro = ([x, y]) => x >= 0 && y >= 0 && x < W && y < H, at = ([x, y]) => g[y][x], metti = ([x, y], t) => { g[y][x] = t; };
@@ -132,7 +132,9 @@ export function generaCampo(seme, tipo = 'aperto', come = 'fronte') {
     return scelti;
   };
   const centro = (v) => [v.reduce((s, q) => s + q[0], 0) / v.length, v.reduce((s, q) => s + q[1], 0) / v.length];
-  const noi = SC.noi.flatMap(gruppo), loro = SC.loro.flatMap(gruppo), [nx, ny] = centro(noi), [lx, ly] = centro(loro);
+  // quanti = [noi, loro]: i posti si dividono fra i gruppi dello schieramento in proporzione (5 e 5 se non si dice)
+  const conta = (v, n) => { if (!n) return v; const t = v.reduce((s, x) => s + x.n, 0); let resto = n; return v.map((x, i) => { const k = i === v.length - 1 ? resto : Math.round((x.n * n) / t); resto -= k; return { ...x, n: k }; }); };
+  const noi = conta(SC.noi, quanti?.[0]).flatMap(gruppo), loro = conta(SC.loro, quanti?.[1]).flatMap(gruppo), [nx, ny] = centro(noi), [lx, ly] = centro(loro);
   // i primi posti sono i piu' vicini al nemico: li' va chi combatte da vicino, i tiratori prendono gli ultimi e restano dietro
   noi.sort((p, q) => Math.hypot(p[0] - lx, p[1] - ly) - Math.hypot(q[0] - lx, q[1] - ly) || p[1] - q[1]);
   loro.sort((p, q) => Math.hypot(p[0] - nx, p[1] - ny) - Math.hypot(q[0] - nx, q[1] - ny) || p[1] - q[1]);
@@ -150,7 +152,8 @@ export class Battaglia {
    *  noi e loro: schede (con id) messe nei posti della mappa in ordine. Senza, scendono in campo gli uomini della mappa. */
   constructor(mappa, seme = (Math.random() * 2 ** 32) >>> 0, difficolta = 'normale', noi = null, loro = null) {
     // un tipo di campo procedurale (selva, colli...) si fa dal seme: un altro numero, cosi' il campo non dipende dai dadi della battaglia
-    const m = typeof mappa !== 'string' ? mappa : DATI.mappe[mappa] || generaCampo(semeCampo(seme), mappa);
+    // un tipo di campo procedurale si fa con tanti posti quanti sono gli uomini delle due parti
+    const m = typeof mappa !== 'string' ? mappa : DATI.mappe[mappa] || generaCampo(semeCampo(seme), mappa, 'fronte', noi && loro ? [noi.length, loro.length] : null);
     this.mappa = typeof mappa === 'string' ? mappa : 'campo'; this.righe = m.righe; this.nome = m.nome; this.seme = seme; this.rnd = dado(seme); this.caselle = new Map(); this.round = 0; this.vincitore = -1; this.eventi = []; this.ordine = [];
     // le stesse caselle in una griglia per colonne: cas() le trova senza comporre la chiave "x,y"
     this.griglia = [];
