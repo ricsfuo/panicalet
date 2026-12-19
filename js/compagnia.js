@@ -607,8 +607,7 @@ export function esci(s) {
 /** Il campo di battaglia che somiglia al posto: un fiume vicino, un colle. Altrimenti a caso. */
 export function campoPer(s) {
   const m = M.regione(), F = DATI.campi; if (s.cella == null) return null;
-  const attorno = [s.cella, ...M.vicini(m, s.cella)]; // in citta' o appena fuori dalle mura si combatte nel borgo; vicino al fiume, al guado
-  const dove = attorno.some((i) => m.citta.has(i)) ? 'citta' : attorno.some((i) => m.fiume[i]) ? 'fiume' : m.strada[s.cella] ? 'strada' : M.TERRENI[m.terreno[s.cella]];
+  const dove = [s.cella, ...M.vicini(m, s.cella)].some((i) => m.fiume[i]) ? 'fiume' : m.strada[s.cella] && !m.citta.has(s.cella) ? 'strada' : M.TERRENI[m.terreno[s.cella]]; // vicino al fiume, al guado
   return F.per_terreno[dove] || null;
 }
 /** Il campo esiste: un tipo di campo procedurale (o un campo fisso, che nel gioco non ci sono piu' ma i controlli usano). */
@@ -799,9 +798,8 @@ export function giornata(s, azione) {
 export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
   if (s.finita || !pronti(s).length || (mappa && !campoValido(mappa)) || !DATI.bande[banda]) return null;
   // come ci si schiera: nell'agguato (al carro, o quando ci assalgono loro) i nemici arrivano anche dal fianco; assaltando dei viaggiatori, li si sorprende in colonna
-  // difendendo una citta' per contratto, la compagnia sta nel borgo tra case e muretti e la banda arriva da un lato
   const campo = mappa || scegli(s, Object.keys(DATI.campi.tipi));
-  const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : motivo?.tipo === 'contratto' && DATI.campi.tipi[campo]?.borgo ? 'difesa' : '';
+  const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : '';
   s.inBattaglia = { mappa: campo, seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
 }
 /** Il campo della battaglia preparata p: un campo generato (col suo schieramento), o il nome di un campo fisso. */
@@ -938,6 +936,7 @@ export function carica(testo) {
   for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
   for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
   const tr = Object.keys(TRUCCHI).filter((k) => s.trucchi?.[k] === true); delete s.trucchi; if (tr.length) { s.trucchi = Object.fromEntries(tr.map((k) => [k, true])); trucca(s); }
+  if (s.inBattaglia?.mappa === 'villaggio') s.inBattaglia.mappa = 'aperto'; // il borgo con case e muretti c'e' stato per poco: la battaglia si combatte in campo aperto
   if (s.inBattaglia && (!campoValido(s.inBattaglia.mappa) || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
   if (s.inBattaglia && 'come' in s.inBattaglia && !DATI.campi.schieramenti[s.inBattaglia.come]) delete s.inBattaglia.come;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
