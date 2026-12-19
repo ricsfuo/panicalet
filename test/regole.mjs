@@ -739,6 +739,27 @@ console.log(`${n} controlli, ${no} falliti`);
       ok(C.nemici(y).every((d) => d.corpo === 'tabarda_perugia'), 'tabarde: anche la guarnigione sulle mura'); }
     { const y = C.nuova('normale', 'lapo', 57), j = JSON.parse(C.salva(y)); j.uomini[0].corpo = TB[0]; j.bagagli.push({ tipo: 'corpo', id: TB[1] }); const l = C.carica(JSON.stringify(j));
       ok(l && !l.uomini.some((u) => C.riservato('corpo', u.corpo)) && !l.bagagli.some((p) => C.riservato(p.tipo, p.id)), 'salvataggio: le tabarde dei soldati non restano alla compagnia'); }
+    // il commercio: si compra dove una merce si fa, si vende dove la cercano
+    const ME = W.merci, CI = W.citta;
+    ok(Object.values(ME).every((x) => x.prezzo > 0 && x.nome && x.detto) && Object.values(CI).every((c) => [...c.produce, ...c.chiede].every((m) => ME[m]) && !c.produce.some((m) => c.chiede.includes(m))), 'commercio: ogni città fa e cerca merci che ci sono');
+    ok(Object.keys(ME).every((m) => Object.values(CI).some((c) => c.chiede.includes(m))), 'commercio: ogni merce si vende bene da qualche parte');
+    { const y = C.nuova('normale', 'lapo', 60); y.fiorini = 2000; const fa = Object.keys(CI).find((c) => CI[c].produce.includes('vino')), cerca = Object.keys(CI).find((c) => CI[c].chiede.includes('vino'));
+      ok([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((g) => { y.giorno = 1 + g * 3; return C.prezzoMerce(y, fa, 'vino') < C.prezzoVendo(y, cerca, 'vino'); }), 'commercio: comprare dove si fa e vendere dove la cercano rende, ogni giorno');
+      y.giorno = 5; y.citta = fa; const p0 = C.prezzoMerce(y, fa, 'vino'), f0 = y.fiorini; ok(C.compraMerce(y, 'vino') && y.merci.vino === 1 && y.fiorini === f0 - p0 && C.carico(y) === 1, 'commercio: si compra un carico');
+      for (let i = 0; i < 5; i++) C.compraMerce(y, 'vino'); ok(C.prezzoMerce(y, fa, 'vino') > p0, 'commercio: a comprarne tanto, il prezzo sale');
+      const f1 = y.fiorini; C.vendiMerce(y, 'vino'); ok(y.fiorini - f1 < p0 && y.merci.vino === 5, 'commercio: rivenderla dove la si è comprata non rende');
+      for (let i = 0; i < 6; i++) C.passaGiorno(y); ok(!y.spaccio[fa], 'commercio: coi giorni il prezzo torna al solito');
+      while (C.compraMerce(y, 'vino')); ok(C.carico(y) === C.caricoMax(y) && C.noMerce(y, 'vino') === 'I carri sono pieni', 'commercio: i carri hanno un limite');
+      y.citta = null; ok(!C.compraMerce(y, 'vino') && !C.vendiMerce(y, 'vino'), 'commercio: fuori città non si compra né si vende');
+      y.citta = cerca; const f2 = y.fiorini, n = y.merci.vino, pm = y.pagato.vino / n; ok(C.vendiMerce(y, 'vino') && y.fiorini - f2 > pm && y.merci.vino === n - 1 && Math.abs(y.pagato.vino / (n - 1) - pm) < 1, 'commercio: venduta dove la cercano, si guadagna; il prezzo medio pagato resta');
+      const j = JSON.parse(C.salva(y)); j.merci.zafferano = 3; j.merci.vino = -2; j.spaccio.siena = { vino: 2 }; const l = C.carica(JSON.stringify(j)); ok(l && !l.merci.zafferano && !l.merci.vino && !l.spaccio.siena && !l.pagato.vino, 'salvataggio: merci e prezzi strani, via'); }
+    // il carico: un contratto che occupa i carri, e si perde con la battaglia
+    { let y = C.nuova('normale', 'lapo', 61), k = null; for (let g = 0; g < 60 && !k; g++) { y.giorno = 1 + g; y.offerte = null; y = C.carica(C.salva(y)); k = C.offerte(y).find((o) => o.tipo === 'carico'); }
+      ok(k && ME[k.merce] && CI[k.meta].chiede.includes(k.merce) && C.testoContratto(k).titolo.includes(ME[k.merce].detto), 'carico: un contratto per portare una merce dove la cercano');
+      if (k) { const i = C.offerte(y).indexOf(k); y.merci = { sale: C.caricoMax(y) - 2 }; ok(C.noAccetta(y, i) && !C.accetta(y, i), 'carico: se i carri sono pieni non si firma');
+        y.merci = { sale: 4 }; y.pagato = { sale: 40 }; ok(C.accetta(y, i) && C.carico(y) === 4 + W.contratti.carico.carico, 'carico: firmato, occupa i carri');
+        C.esci(y); const mc = y.gruppi.find((g) => g.tipo === 'mercanti'); y.gruppi = [mc]; y.cella = M.vicini(m, mc.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); mc.sosta = C.adesso(y) + 9;
+        C.muovi(y, mc.cella); C.rispondi(y, 'attacca'); battiQui(y, 1); ok(!y.contratto && y.merci.sale === 2 && y.pagato.sale === 20, 'carico: battuti, si perde il contratto e metà delle merci'); } }
   }
   // salvataggi
   const v7 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 33))); v7.versione = 7; for (const k of ['cella', 'turno', 'pm', 'via', 'bersaglio', 'mosso', 'gruppi', 'prossimo', 'incontro', 'malvisti']) delete v7[k];

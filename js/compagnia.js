@@ -53,7 +53,7 @@ export function nuova(difficolta = 'normale', eroe = {}, seme = (Math.random() *
 function mondoNuovo() {
   const W = DATI.mondo;
   return { viveri: W.viveri_iniziali, cella: M.regione().dove[W.partenza], citta: W.partenza, turno: 0, pm: W.movimento, via: null, bersaglio: null, mosso: false, gruppi: [], prossimo: 1, incontro: null, malvisti: {},
-    contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [], seguiti: [], rinascite: [], guerra: null, trionfo: false };
+    contratto: null, offerte: null, evento: null, fame: 0, senzaPaga: 0, disertori: [], seguiti: [], rinascite: [], guerra: null, trionfo: false, merci: {}, pagato: {}, spaccio: {} };
 }
 
 // ---------------------------------------------------------------- uomini
@@ -218,7 +218,7 @@ export function nemici(s) {
 }
 /** Un contratto in parole: titolo e descrizione. */
 export function testoContratto(k) {
-  const t = DATI.mondo.contratti[k.tipo], m = (x) => x.replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome).replace(/\{capo\}/g, k.capo || 'il bandito');
+  const t = DATI.mondo.contratti[k.tipo], m = (x) => x.replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome).replace(/\{capo\}/g, k.capo || 'il bandito').replace(/\{merce\}/g, DATI.mondo.merci[k.merce]?.detto || 'il carico').replace(/\{carico\}/g, t.carico || 0);
   return { titolo: m(k.reliquia && t.titolo_dopo ? t.titolo_dopo : t.titolo), descr: m(t.descr), banda: DATI.bande[k.banda] };
 }
 /** Dove porta il contratto, come cella: la banda da cercare, la citta' dove arrivare (o dove riportare la reliquia). Null senza contratto. */
@@ -236,7 +236,7 @@ function nuoveOfferte(s) {
   for (let i = caso(r, 2, 3); i > 0 && vicine.length && tipi.length; i--) {
     const tipo = tipi.splice(caso(r, 0, tipi.length - 1), 1)[0], t = C[tipo], meta = vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
     const premio = Math.round(Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg) * (1 + dono(s, 'trattativa', 2) / 100));
-    lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}) });
+    lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}), ...(t.carico ? { merce: scegli(r, DATI.mondo.citta[meta].chiede || Object.keys(DATI.mondo.merci)) } : {}) });
   }
   s.offerte = { citta: qui, giorno: s.giorno, lista };
 }
@@ -245,9 +245,52 @@ function aggiornaOfferte(s) { if (s.citta && (!s.offerte || s.offerte.citta !== 
 /** Dopo un assalto a viaggiatori della citta', per qualche giorno nessuno vi da' lavoro ne' si fa ingaggiare. */
 export const malvisti = (s, id = s.citta) => (s.malvisti?.[id] || 0) >= s.giorno;
 export const offerte = (s) => (s.citta && !malvisti(s) && s.offerte?.citta === s.citta ? s.offerte.lista : []);
+/** Perche' un'offerta non si puo' firmare: un contratto gia' in corso, o un carico che non entra nei carri. */
+export function noAccetta(s, i) {
+  const k = offerte(s)[i], T = k && DATI.mondo.contratti[k.tipo]; if (!k) return 'Non c’è più';
+  if (s.contratto) return 'Avete già un contratto';
+  return T.carico && carico(s) + T.carico > caricoMax(s) ? `Il carico vuole ${T.carico} posti sui carri, ne avete ${caricoMax(s) - carico(s)} liberi` : '';
+}
 export function accetta(s, i) {
-  const k = offerte(s)[i]; if (!k || s.contratto) return false;
+  const k = offerte(s)[i]; if (!k || noAccetta(s, i)) return false;
   s.offerte.lista.splice(i, 1); s.contratto = k; if (DATI.mondo.contratti[k.tipo].sul_posto) k.gruppo = covo(s, k).id; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${testoContratto(k).titolo.toLowerCase()} (${k.premio} fiorini).`); return true;
+}
+// ---------------------------------------------------------------- commercio
+/** Quanto si carica sui carri: qualcosa di base e qualcosa per ogni uomo. */
+export const caricoMax = (s) => { const K = DATI.mondo.commercio; return K.carico_base + K.carico_per_uomo * s.uomini.length; };
+/** Quanto e' gia' caricato: le merci, e il carico del contratto se ne ha uno. */
+export const carico = (s) => Object.values(s.merci || {}).reduce((a, n) => a + n, 0) + ((s.contratto && DATI.mondo.contratti[s.contratto.tipo]?.carico) || 0);
+/** Un'onda tra -1 e 1 per merce e citta', che cambia ogni pochi giorni ed e' diversa da una campagna all'altra. */
+function onda(s, c, m) { let h = s.dado ^ 0x811c9dc5; for (const ch of `${c}:${m}:${(s.giorno / DATI.mondo.commercio.periodo) | 0}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193); return ((h >>> 0) % 2001) / 1000 - 1; }
+/** Il prezzo di una merce in una citta', per chi compra: basso dove la fanno, alto dove la cercano; oscilla ogni pochi giorni,
+ *  in guerra ferro e grano rincarano, e si muove con quello che la compagnia vi ha comprato (sale) o venduto (scende) di recente. */
+export function prezzoMerce(s, c, m, vendo = false) {
+  const K = DATI.mondo.commercio, C = DATI.mondo.citta[c], sp0 = s.spaccio?.[c]?.[m] || 0, sp = vendo ? Math.max(0, sp0) : sp0; // a chi vende conta solo quanto vi si e' gia' venduto
+  const f = (C.produce?.includes(m) ? K.produce : C.chiede?.includes(m) ? K.chiede : 1) * (1 + (K.oscilla / 100) * onda(s, c, m)) * (s.guerra ? K.guerra[m] || 1 : 1) * Math.min(1.6, Math.max(0.5, 1 - (K.satura / 100) * sp));
+  return Math.max(1, Math.round(DATI.mondo.merci[m].prezzo * f));
+}
+/** Quanto pagano a chi vende: un po' meno di quanto chiedono a chi compra (e comprare tanto non alza quel che pagano a voi). */
+export const prezzoVendo = (s, c, m) => Math.max(1, Math.round(prezzoMerce(s, c, m, true) * DATI.mondo.commercio.vendita));
+/** Perche' non si puo' comprare (o vendere) una merce qui; vuoto se si puo'. */
+export function noMerce(s, m, vendo = false) {
+  if (!s.citta || s.inBattaglia || s.finita || !DATI.mondo.merci[m]) return 'Solo in città';
+  if (vendo) return (s.merci[m] || 0) > 0 ? '' : 'Non ne avete';
+  return s.fiorini < prezzoMerce(s, s.citta, m) ? 'Non bastano i fiorini' : carico(s) >= caricoMax(s) ? 'I carri sono pieni' : '';
+}
+const spaccio = (s, m, d) => { const v = (s.spaccio[s.citta] ||= {}); v[m] = (v[m] || 0) + d; };
+/** Compra un carico di merce, al prezzo di oggi: si ricorda quanto si e' speso, per sapere poi se si guadagna. */
+export function compraMerce(s, m) { if (noMerce(s, m)) return false; const p = prezzoMerce(s, s.citta, m); s.fiorini -= p; s.merci[m] = (s.merci[m] || 0) + 1; s.pagato[m] = (s.pagato[m] || 0) + p; spaccio(s, m, -1); return true; }
+/** Vende un carico di merce. */
+export function vendiMerce(s, m) {
+  if (noMerce(s, m, true)) return false; const p = prezzoVendo(s, s.citta, m), n = s.merci[m];
+  s.fiorini += p; s.pagato[m] = Math.round(((s.pagato[m] || 0) * (n - 1)) / n); if (!(s.merci[m] = n - 1)) { delete s.merci[m]; delete s.pagato[m]; } spaccio(s, m, 1); return true;
+}
+/** Le citta' (aperte) che cercano una merce: li' si vende bene. */
+export const doveSiVende = (s, m) => Object.keys(DATI.mondo.citta).filter((c) => DATI.mondo.citta[c].chiede?.includes(m) && !chiusa(s, c));
+/** Ogni giorno i prezzi toccati dalla compagnia tornano un po' verso il solito. */
+function recuperaPrezzi(s) {
+  const R = DATI.mondo.commercio.recupera;
+  for (const c of Object.keys(s.spaccio)) { const v = s.spaccio[c]; for (const m of Object.keys(v)) { v[m] = Math.sign(v[m]) * Math.max(0, Math.abs(v[m]) - R); if (!v[m]) delete v[m]; } if (!Object.keys(v).length) delete s.spaccio[c]; }
 }
 /** Compra viveri al mercato: solo in citta' e se i fiorini bastano. */
 export function compra(s, n) { const c = n * DATI.mondo.prezzo_viveri; if (!s.citta || n <= 0 || s.fiorini < c) return false; s.fiorini -= c; s.viveri += n; return true; }
@@ -660,7 +703,7 @@ function fineGiorno(s, r, riposo) {
   if (!s.uomini.length) { s.finita = 'Della compagnia non resta nessuno.'; return; }
   if (!s.citta && s.mosso && !fermo(s)) {
     const pa = k?.tipo === 'scorta' ? P.agguato_scorta : W.contratti[k?.tipo]?.agguato || 0;
-    if (pa && caso(s, 1, 100) <= pa && preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push(k.tipo === 'scorta' ? 'Un agguato al carro del mercante!' : 'Vi tendono un agguato: vogliono la lettera.'); r.battaglia = true; s.via = null; s.bersaglio = null; }
+    if (pa && caso(s, 1, 100) <= pa && preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push(W.contratti[k.tipo].agguato_testo || (k.tipo === 'scorta' ? 'Un agguato al carro del mercante!' : 'Vi tendono un agguato: vogliono la lettera.')); r.battaglia = true; s.via = null; s.bersaglio = null; }
     else if (caso(s, 1, 100) <= P.cammino) { capita(s, 'cammino', r); s.via = null; s.bersaglio = null; }
   }
   s.mosso = false;
@@ -755,7 +798,8 @@ function entra(s, r) {
   const T = k && DATI.mondo.contratti[k.tipo];
   if (k && ((T.consegna && k.meta === s.citta) || (k.reliquia && k.da === s.citta))) {
     s.fiorini += k.premio; s.contratto = null; rinomanza(s, 'contratto');
-    const t = { scorta: `Il mercante arriva sano e salvo a ${c.nome} e paga ${k.premio} fiorini.`, messaggio: `La lettera arriva al consiglio di ${c.nome}, con il sigillo intatto: ${k.premio} fiorini.`, reliquia: `Il reliquiario torna nel duomo di ${c.nome}, tra le campane a festa: ${k.premio} fiorini.` }[k.tipo];
+    const dm = DATI.mondo.merci[k.merce]?.detto || 'il carico';
+    const t = { carico: `Scaricate ${dm} nei magazzini del comune di ${c.nome}: ${k.premio} fiorini.`, scorta: `Il mercante arriva sano e salvo a ${c.nome} e paga ${k.premio} fiorini.`, messaggio: `La lettera arriva al consiglio di ${c.nome}, con il sigillo intatto: ${k.premio} fiorini.`, reliquia: `Il reliquiario torna nel duomo di ${c.nome}, tra le campane a festa: ${k.premio} fiorini.` }[k.tipo];
     r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`);
   } else if (k && T.arrivo === 'battaglia' && k.meta === s.citta) {
     if (preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'contratto' }, k.forza)) { r.righe.push(`Arrivate appena in tempo: la banda è già sotto le mura di ${c.nome}.`); r.battaglia = true; }
@@ -895,7 +939,7 @@ export function trucca(s) {
 /** Passa un giorno: si mangia, si paga, le ferite si chiudono (k volte piu' in fretta riposando). Senza paga o senza cibo, dopo un po' qualcuno se ne va. */
 export function passaGiorno(s, riposo = false) {
   const C = DATI.compagnia, k = riposo === true ? C.riposo : riposo || 1, guariti = [], righe = [];
-  s.giorno++; trucca(s);
+  s.giorno++; trucca(s); recuperaPrezzi(s);
   const n = consumo(s); if (s.viveri >= n) { s.viveri -= n; s.fame = 0; } else { s.viveri = 0; s.fame++; righe.push('Non c’è abbastanza da mangiare: nessuno guarisce, e la fame logora.'); }
   const p = pagaTotale(s); if (s.fiorini >= p) { s.fiorini -= p; s.senzaPaga = 0; } else { s.fiorini = 0; s.senzaPaga++; righe.push('Non ci sono fiorini per la paga di oggi. Gli uomini mugugnano.'); }
   for (const u of s.uomini) {
@@ -1029,7 +1073,13 @@ export function dopoBattaglia(s, b) {
     const T = DATI.mondo.contratti[k.tipo];
     if (T.pezzo_raro && caso(s, 1, 100) <= T.pezzo_raro) { const id = superiore('arma', DATI.unita.capobanda.arma, 3); r.bottino.unshift({ tipo: 'arma', id }); s.bottino = { pezzi: r.bottino, fiorini: r.fiorini, viveri: r.viveri }; r.righe.push(`Addosso a ${k.capo} c'è ${pezzo('arma', id).nome.toLowerCase()}.`); }
     r.premio = k.premio; s.fiorini += k.premio; s.contratto = null; r.fama += rinomanza(s, 'contratto'); r.righe.push(`Contratto compiuto: ${k.premio} fiorini dal consiglio di ${citta(k.da).nome}.`); scrivi(s, `Giorno ${s.giorno}: contratto compiuto, ${testoContratto(k).titolo.toLowerCase()}.`); }
-  if (!vinta && k && (motivo.tipo === 'scorta' || (motivo.tipo === 'contratto' && k.tipo === 'difesa'))) { libera(s); perdi(s, r); r.fama += rinomanza(s, 'fallito'); }
+  if (!vinta && k && (motivo.tipo === 'scorta' || (motivo.tipo === 'contratto' && k.tipo === 'difesa') || DATI.mondo.contratti[k.tipo].carico)) { libera(s); perdi(s, r); r.fama += rinomanza(s, 'fallito'); }
+  // battuti: nella rotta si lascia indietro una parte delle merci
+  if (!vinta && Object.keys(s.merci).length) {
+    const q = DATI.mondo.commercio.perdita / 100, via = [];
+    for (const m of Object.keys(s.merci)) { const n = s.merci[m], x = Math.ceil(n * q); if (!x) continue; s.pagato[m] = Math.round(((s.pagato[m] || 0) * (n - x)) / n); if (!(s.merci[m] = n - x)) { delete s.merci[m]; delete s.pagato[m]; } via.push(`${x} di ${DATI.mondo.merci[m].nome.toLowerCase()}`); }
+    if (via.length) r.righe.push(`Nella rotta restano indietro delle merci: ${via.join(', ')}.`);
+  }
   if (vinta && motivo.tipo === 'evento') {
     if (motivo.premio) { r.premio = motivo.premio; s.fiorini += motivo.premio; r.righe.push(`Per ringraziarvi vi danno ${motivo.premio} fiorini.`); }
     if (motivo.esperienza) for (const v of r.uomini) { const sc = s.uomini.find((x) => x.id === v.id); if (sc) { v.livelli = (v.livelli || 0) + cresci(s, sc, motivo.esperienza); v.esperienza = (v.esperienza || 0) + motivo.esperienza; } }
@@ -1095,7 +1145,11 @@ export function carica(testo) {
   const Gu = s.guerra; s.guerra = Gu && W.fazioni[Gu.parte] && W.fazioni[Gu.nemico] && Gu.parte !== Gu.nemico && Number.isInteger(Gu.giorno) && Number.isInteger(Gu.riserve) && Gu.riserve >= 0 ? Gu : null; s.trionfo = s.trionfo === true;
   s.rinascite = Array.isArray(s.rinascite) ? s.rinascite.filter(Number.isInteger) : []; // i giorni in cui nascera' un accampamento al posto di uno distrutto
   // quello che dipende dai dati (bande, citta', eventi) si lascia cadere se nel frattempo e' sparito
-  const k = s.contratto; if (k && !(W.contratti[k.tipo] && W.citta[k.meta] && W.citta[k.da] && DATI.bande[k.banda] && Number.isFinite(k.premio) && Number.isFinite(k.scadenza))) s.contratto = null;
+  const k = s.contratto; if (k && !(W.contratti[k.tipo] && W.citta[k.meta] && W.citta[k.da] && DATI.bande[k.banda] && Number.isFinite(k.premio) && Number.isFinite(k.scadenza) && (!W.contratti[k.tipo].carico || W.merci[k.merce]))) s.contratto = null;
+  // le merci sui carri: solo quelle che ci sono nei dati, in numeri interi
+  const intero = (v) => Number.isInteger(v) && v > 0, mappa = (o, ok) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(ok));
+  s.merci = mappa(s.merci, ([m, n]) => W.merci[m] && intero(n)); s.pagato = mappa(s.pagato, ([m, n]) => s.merci[m] && Number.isFinite(n) && n >= 0);
+  s.spaccio = mappa(s.spaccio, ([c, v]) => W.citta[c] && v && typeof v === 'object'); for (const c in s.spaccio) s.spaccio[c] = mappa(s.spaccio[c], ([m, n]) => W.merci[m] && Number.isInteger(n) && n !== 0);
   if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && DATI.bande[o.banda]))) s.offerte = null;
   if (s.evento && !DATI.eventi[s.evento.id]) s.evento = null;
   // i gruppi in giro: chi non torna con i dati si lascia cadere; la banda del contratto, se manca, si riaccampa
