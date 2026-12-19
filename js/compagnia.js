@@ -234,9 +234,14 @@ function nuoveOfferte(s) {
   // ogni offerta di un tipo diverso, e nessuna verso la meta del contratto che si ha gia'
   const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && !chiusa(s, k) && k !== s.contratto?.meta && giorniPer(s, k, qui) <= 3), tipi = Object.keys(C), lista = [], r = dadoAParte(s, 'lavoro');
   for (let i = caso(r, 2, 3); i > 0 && vicine.length && tipi.length; i--) {
-    const tipo = tipi.splice(caso(r, 0, tipi.length - 1), 1)[0], t = C[tipo], meta = vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
+    const tipo = tipi.splice(caso(r, 0, tipi.length - 1), 1)[0], t = C[tipo];
+    // l'accampamento: quello libero piu' vicino a questa citta', e la meta e' la citta' aperta piu' vicina a lui
+    const Mr = M.regione(), campo = t.sul_posto === 'campo' ? s.gruppi.filter((g) => fisso(g) && !g.contratto).sort((a, b) => M.distanza(Mr, a.cella, Mr.dove[qui]) - M.distanza(Mr, b.cella, Mr.dove[qui]))[0] : null;
+    if (t.sul_posto === 'campo' && !campo) { i++; continue; }
+    const meta = campo ? Object.keys(DATI.mondo.citta).filter((c) => !chiusa(s, c)).sort((a, b) => M.distanza(Mr, Mr.dove[a], campo.cella) - M.distanza(Mr, Mr.dove[b], campo.cella))[0] : vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
+    if (campo && gg > 3) { i++; continue; } // un accampamento troppo lontano: non e' affare di questa citta'
     const premio = Math.round(Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg) * (1 + dono(s, 'trattativa', 2) / 100));
-    lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}), ...(t.carico ? { merce: scegli(r, DATI.mondo.citta[meta].chiede || Object.keys(DATI.mondo.merci)) } : {}) });
+    lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}), ...(campo ? { campo: campo.id } : {}), ...(t.carico ? { merce: scegli(r, DATI.mondo.citta[meta].chiede || Object.keys(DATI.mondo.merci)) } : {}) });
   }
   s.offerte = { citta: qui, giorno: s.giorno, lista };
 }
@@ -249,11 +254,14 @@ export const offerte = (s) => (s.citta && !malvisti(s) && s.offerte?.citta === s
 export function noAccetta(s, i) {
   const k = offerte(s)[i], T = k && DATI.mondo.contratti[k.tipo]; if (!k) return 'Non c’è più';
   if (s.contratto) return 'Avete già un contratto';
+  if (T.sul_posto === 'campo' && !gruppo(s, k.campo)) return 'L’accampamento non c’è più';
   return T.carico && carico(s) + T.carico > caricoMax(s) ? `Il carico vuole ${T.carico} posti sui carri, ne avete ${caricoMax(s) - carico(s)} liberi` : '';
 }
 export function accetta(s, i) {
   const k = offerte(s)[i]; if (!k || noAccetta(s, i)) return false;
-  s.offerte.lista.splice(i, 1); s.contratto = k; if (DATI.mondo.contratti[k.tipo].sul_posto) k.gruppo = covo(s, k).id; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${testoContratto(k).titolo.toLowerCase()} (${k.premio} fiorini).`); return true;
+  s.offerte.lista.splice(i, 1); s.contratto = k; const sp = DATI.mondo.contratti[k.tipo].sul_posto;
+  if (sp === 'campo') { const g = gruppo(s, k.campo); g.contratto = true; g.visto = true; k.gruppo = g.id; } // il consiglio vi dice dov'e': si segna sulla mappa
+  else if (sp) k.gruppo = covo(s, k).id; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${testoContratto(k).titolo.toLowerCase()} (${k.premio} fiorini).`); return true;
 }
 // ---------------------------------------------------------------- commercio
 /** Quanto si carica sui carri: qualcosa di base e qualcosa per ogni uomo. */
@@ -1162,7 +1170,7 @@ export function carica(testo) {
   if (s.incontro && !(s.incontro.assedio ? s.guerra && s.incontro.assedio === daPrendere(s) : gruppo(s, s.incontro.gruppo))) s.incontro = null;
   if (s.bersaglio != null && !gruppo(s, s.bersaglio)) s.bersaglio = null;
   if (!s.gruppi.length) popola(s);
-  if (s.contratto && W.contratti[s.contratto.tipo].sul_posto && !s.contratto.reliquia && !gruppo(s, s.contratto.gruppo)) s.contratto.gruppo = covo(s, s.contratto).id;
+  if (s.contratto && W.contratti[s.contratto.tipo].sul_posto && !s.contratto.reliquia && !gruppo(s, s.contratto.gruppo)) { if (W.contratti[s.contratto.tipo].sul_posto === 'campo') s.contratto = null; else s.contratto.gruppo = covo(s, s.contratto).id; }
   s.seguiti = Array.isArray(s.seguiti) ? s.seguiti.filter((x) => x && DATI.eventi[x.id] && Number.isFinite(x.giorno)) : [];
   if (!Array.isArray(s.disertori)) s.disertori = [];
   s.visti = Array.isArray(s.visti) ? s.visti.filter((x) => typeof x === 'string') : [];
