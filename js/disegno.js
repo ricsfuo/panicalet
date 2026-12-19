@@ -130,12 +130,18 @@ function fiasca(g, colore, lato) {
 }
 /** Il pezzo da solo, centrato in un quadrato di lato punti: ritagliato dal suo strato, o la fiaschetta per le pozioni. Ogni volta una tela nuova, che si puo' mettere dove si vuole. */
 const gradoDi = (tipo, id) => datiPezzo(tipo, id)?.grado || 1;
+/** Nell'inventario i pugni ferrati si mostrano vicini: il pugno destro della pedina, due volte, uno un po' davanti all'altro. */
+function coppia(i) {
+  if (!i) return i; if (corpi.has('pugni')) return corpi.get('pugni');
+  const c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 368, 384, 66, 102, 210, 200, 66, 102); g.drawImage(i, 368, 384, 66, 102, 252, 214, 66, 102);
+  corpi.set('pugni', c); return c;
+}
 export function pezzo(tipo, id, lato) {
   const k = [tipo, id, lato].join(), copia = (o) => { const c = tela(lato, lato); c.getContext('2d').drawImage(o, 0, 0); return c; };
   if (ritagli.has(k)) return copia(ritagli.get(k));
   const c = tela(lato, lato), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
   if (tipo === 'pozione') fiasca(g, DATI.pozioni[id]?.colore || '#888888', lato);
-  else { const i = strato(tipo, id); if (i) { const b = scatola(i), s = (lato * 0.9) / Math.max(b.w, b.h); if (gradoDi(tipo, id) >= 4) { g.shadowColor = '#f2c14e'; g.shadowBlur = lato * 0.12; } g.drawImage(i, b.x, b.y, b.w, b.h, (lato - b.w * s) / 2, (lato - b.h * s) / 2, b.w * s, b.h * s); } }
+  else { const i = tipo === 'arma' && figura(tipo, id) === 'pugni' ? coppia(strato(tipo, id)) : strato(tipo, id); if (i) { const b = scatola(i), s = (lato * 0.9) / Math.max(b.w, b.h); if (gradoDi(tipo, id) >= 4) { g.shadowColor = '#f2c14e'; g.shadowBlur = lato * 0.12; } g.drawImage(i, b.x, b.y, b.w, b.h, (lato - b.w * s) / 2, (lato - b.h * s) / 2, b.w * s, b.h * s); } }
   ritagli.set(k, c); return copia(c);
 }
 export const COL_MORALE = ['#ffffff', '#ff7a5c', '#e6ae3f', '#ece7da', '#9fd06a'];
