@@ -28,10 +28,10 @@ const tela = (w, h) => { const c = document.createElement('canvas'); c.width = M
 const RAMPANTE = [[36, 26], [46, 28], [56, 36], [66, 50], [74, 64], [72, 74], [64, 84], [70, 93], [79, 98], [60, 98], [53, 87], [46, 80], [36, 82], [28, 77], [33, 72], [46, 68], [47, 59], [38, 52], [27, 55], [15, 53], [15, 47], [25, 47], [33, 43], [25, 38], [14, 36], [15, 30], [26, 32], [32, 30]];
 const FIGURE = {
   grifo: { ala: [[44, 30], [60, 18], [84, 2], [82, 12], [95, 12], [84, 22], [97, 28], [82, 32], [91, 41], [66, 44], [56, 36]],
-    orecchio: [[33, 9], [39, 0], [40, 11]], testa: { centro: [30, 16], raggio: 10 }, becco: [[22, 11], [8, 15], [12, 23], [17, 19], [23, 22]], occhio: [28, 14], corona: [31, 6] },
+    orecchio: [[33, 9], [39, 0], [40, 11]], testa: { centro: [30, 16], raggio: 10 }, becco: [[22, 11], [8, 15], [12, 23], [17, 19], [23, 22]], occhio: [28, 14], corona: [31, 6], artigli: [[14, 33], [15, 50]] },
   leone: { criniera: { centro: [32, 18], raggio: 14 }, testa: [[22, 10], [30, 8], [38, 14], [36, 24], [26, 28], [16, 27], [12, 21], [16, 15]], lingua: [[13, 24], [6, 27], [10, 29], [15, 27]], occhio: [24, 16], ciuffo: true },
 };
-/** Una figura dello stemma nel rettangolo (x, y, w, h): bianca o d'oro, con l'inchiostro attorno; il grifo ha becco e zampe d'oro. */
+/** Una figura dello stemma nel rettangolo (x, y, w, h): bianca o d'oro, con l'inchiostro attorno; il grifo ha le zampe davanti d'aquila. */
 function figuraAraldica(g, f, x, y, w, h) {
   const F = FIGURE[f.tipo], p = ([a, b]) => [x + (a * w) / 100, y + (b * h) / 100], lw = Math.max(2.5, w * 0.03), u = w / 100;
   const poli = (pp, colore) => { g.fillStyle = colore; g.beginPath(); pp.forEach((q, i) => (i ? g.lineTo(...p(q)) : g.moveTo(...p(q)))); g.closePath(); g.fill(); g.stroke(); };
@@ -50,7 +50,8 @@ function figuraAraldica(g, f, x, y, w, h) {
   if (F.criniera) { const [cx, cy] = p(F.criniera.centro), r = F.criniera.raggio * u; g.fillStyle = f.colore; g.beginPath(); for (let k = 0; k <= 24; k++) { const a = (k / 24) * Math.PI * 2, q = r * (k % 2 ? 0.8 : 1.08); g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.closePath(); g.fill(); g.stroke(); }
   if (F.orecchio) poli(F.orecchio, f.colore);
   if (Array.isArray(F.testa)) poli(F.testa, f.colore); else { g.fillStyle = f.colore; g.beginPath(); g.arc(...p(F.testa.centro), F.testa.raggio * u, 0, 7); g.fill(); g.stroke(); }
-  if (F.becco) poli(F.becco, f.corona || '#e2b13c');
+  if (F.becco) poli(F.becco, f.colore);
+  for (const [a, b] of F.artigli || []) for (const d of [-4, 0, 4]) { g.beginPath(); g.moveTo(...p([a + 1, b + d])); g.quadraticCurveTo(...p([a - 6, b + d - 1]), ...p([a - 7, b + d + 3])); g.stroke(); } // gli artigli d'aquila
   if (F.lingua) poli(F.lingua, '#b3322b');
   g.fillStyle = INCH; g.beginPath(); g.arc(...p(F.occhio), 2.6 * u, 0, 7); g.fill();
   if (f.corona && F.corona) { const [cx, cy] = p(F.corona); g.fillStyle = f.corona; g.beginPath(); for (const [a, b] of [[-9, 3], [-9, -8], [-4, -2], [0, -10], [4, -2], [9, -8], [9, 3]]) g.lineTo(cx + a * u, cy + b * u); g.closePath(); g.fill(); g.stroke(); }
@@ -58,28 +59,29 @@ function figuraAraldica(g, f, x, y, w, h) {
 }
 /** Il pannello della sopravveste (in punti del suo strato), coperto dalla tabarda: il campo dello stemma, partito se ha due colori, e le figure. */
 const PANNELLO = { x0: 181, x1: 336, y0: 338, y1: 503 };
-function tabarda(g, st) {
+function tabarda(g, st, specchio) {
   const { x0, x1, y0, y1 } = PANNELLO, cx = (x0 + x1) / 2, forma = () => {
     g.beginPath(); g.moveTo(x0 - 1, y1 - 4); g.lineTo(x0 - 1, 382); g.quadraticCurveTo(x0 + 1, 348, x0 + 18, 340); g.lineTo(cx - 32, y0 - 3);
     g.quadraticCurveTo(cx, y0 + 24, cx + 32, y0 - 3); g.lineTo(x1 - 14, 340); g.quadraticCurveTo(x1 + 1, 348, x1 + 2, 382); g.lineTo(x1 + 2, y1 - 4); g.quadraticCurveTo(cx, y1 + 4, x0 - 1, y1 - 4); g.closePath();
   };
-  g.save(); forma(); g.clip();
+  g.save(); forma(); g.clip(); if (specchio) { g.translate(2 * cx, 0); g.scale(-1, 1); }
   const [a, b] = st.campo; g.fillStyle = a; g.fillRect(x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10); if (b) { g.fillStyle = b; g.fillRect(cx, y0 - 5, x1 - cx + 5, y1 - y0 + 10); }
   for (const f of st.figure) {
     const meta = f.lato === 0 || f.lato === 1, l = meta ? (f.lato ? cx : x0) : x0, w = meta ? cx - x0 : x1 - x0, alto = y1 - y0;
     if (f.terreno) { g.fillStyle = f.terreno; g.fillRect(l, y1 - alto * 0.12, w, alto * 0.2); g.strokeStyle = INCH; g.lineWidth = 3; g.beginPath(); g.moveTo(l, y1 - alto * 0.12); g.lineTo(l + w, y1 - alto * 0.12); g.stroke(); }
-    const lato = Math.min(w * (meta ? 0.98 : 0.8), alto * 0.72), fx = l + (w - lato) / 2, fy = y0 + 30 + (alto - 30 - lato - (f.terreno ? alto * 0.12 : 0)) / 2;
+    const lato = Math.min(w * (meta ? 0.98 : 0.8), alto * 0.72), fx = l + (w - lato) / 2, fy = f.terreno ? y1 - alto * 0.12 - lato * 0.975 : y0 + 30 + (alto - 30 - lato) / 2;
     if (f.tipo === 'croce') figuraAraldica(g, f, l + w * 0.2, y0 + 34, w * 0.6, alto * 0.62); else figuraAraldica(g, f, fx, fy, lato, lato);
   }
   if (b) { g.strokeStyle = INCH; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, y0); g.lineTo(cx, y1 + 5); g.stroke(); }
   g.restore(); g.strokeStyle = INCH; g.lineWidth = 7; g.lineJoin = 'round'; forma(); g.stroke();
 }
 const corpi = new Map();
-/** Lo strato del corpo: il disegno, e per le tabarde lo stemma sopra. */
-function strato(tipo, id) {
+/** Lo strato del corpo: il disegno, e per le tabarde lo stemma sopra (rovesciato per chi sara' specchiato, i nemici). */
+function strato(tipo, id, specchio = false) {
   const i = IMG[`pedine/${tipo}_${figura(tipo, id)}`], st = tipo === 'corpo' && datiPezzo('corpo', id)?.stemma; if (!st || !i) return i;
-  if (!corpi.has(id)) { const c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); tabarda(g, st); corpi.set(id, c); }
-  return corpi.get(id);
+  const k = id + (specchio ? '<' : '');
+  if (!corpi.has(k)) { const c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); tabarda(g, st, specchio); corpi.set(k, c); }
+  return corpi.get(k);
 }
 
 // ---------------------------------------------------------------- pedine a strati
@@ -87,9 +89,9 @@ const memoria = new Map();
 /** Compone la pedina dai pezzi, secondo lo stato mostrato v {vita, corpo, testa, scudo}. */
 export function pedina(u, v, armi = true) {
   const d = u.d, elmo = d.elmo && v.testa > 0, sc = d.scudo && v.scudo > 0, ferito = v.vita < u.vitaMax * 0.5, rotta = v.corpo < u.corpoMax * 0.35;
-  const k = [u.id, d.volto, d.pelle, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi].join(); if (memoria.has(k)) return memoria.get(k);
+  const k = [u.id, d.volto, d.pelle, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi, !!u.squadra].join(); if (memoria.has(k)) return memoria.get(k);
   const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0), f = (t) => figura(t, d[t]);
-  g.drawImage(strato('corpo', d.corpo), 0, 0); if (rotta) m('danni');
+  g.drawImage(strato('corpo', d.corpo, !!u.squadra), 0, 0); if (rotta) m('danni');
   if (!(elmo && f('elmo') === 'elmo')) m('testa_' + d.volto);
   m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + d.volto); if (ferito) m('sangue');
   if (armi) { m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (sc) m('scudo_' + f('scudo')); }
