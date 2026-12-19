@@ -83,7 +83,7 @@ function fondazione() {
   };
   const passi = [
     () => { // il volto
-      corpo.innerHTML = `<div class="passo"><div><p>Cinque uomini, poche monete e la strada davanti. Dopo ogni battaglia si torna all’accampamento, e quello che succede resta.</p>
+      corpo.innerHTML = `<div class="passo"><div><p>Cinque uomini, poche monete e la strada davanti. Tra una battaglia e l’altra si gira per le città e le strade della regione, e quello che succede resta.</p>
         <p class="spento">L’eroe lo guidi tu, e la compagnia lo segue. Prima di tutto, che faccia ha?</p></div>${giostra('<small data-conto></small>')}</div>`;
       const mostra = (verso = 0) => { const v = corpo.querySelector('.vetrina'); ritr(v.querySelector('i'), true); v.querySelector('[data-conto]').textContent = `Volto ${E.volti.indexOf(s.volto) + 1} di ${E.volti.length}`; scorri(v, verso); };
       sfoglia(corpo, (k) => { s.volto = E.volti[(E.volti.indexOf(s.volto) + k + E.volti.length) % E.volti.length]; mostra(k); }); mostra();
@@ -161,9 +161,9 @@ export function resoconto(r) {
   const colore = { morto: '#ff9c7c', segnato: '#ff9c7c', caduto: 'var(--oro)', scappato: 'var(--oro)' };
   const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini${r.viveri ? ` e ${r.viveri} razioni` : ''}.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}${r.bottino?.length ? `<p class="spento">Tra i caduti: ${html(r.bottino.map((p) => C.pezzo(p.tipo, p.id).nome.toLowerCase()).join(', '))}. Si danno agli uomini dall’Inventario.</p>` : ''}
     <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}${guadagni(v)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
-    ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno all’accampamento, toccando l’uomo.</p>' : ''}
+    ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno dal foglio della compagnia, toccando l’uomo.</p>' : ''}
     ${r.fine ? `<p class="${camp.trionfo ? 'bene' : 'male'}">${html(r.fine)}</p>` : ''}
-    <button class="oro grande" data-ok>${r.fine ? (camp.trionfo ? 'La vittoria' : 'Fine della compagnia') : C.bottinoOra(camp) ? 'Al bottino' : 'All’accampamento'}</button>`, true);
+    <button class="oro grande" data-ok>${r.fine ? (camp.trionfo ? 'La vittoria' : 'Fine della compagnia') : C.bottinoOra(camp) ? 'Al bottino' : 'Avanti'}</button>`, true);
   f.querySelector('[data-ok]').onclick = () => (r.fine ? sciolta() : accampamento());
 }
 function sciolta() {

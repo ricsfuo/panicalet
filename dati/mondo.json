@@ -71,7 +71,7 @@
     },
     "difesa": {
       "titolo": "Difendere {meta}",
-      "descr": "Una banda ha messo gli occhi sui casali attorno a {meta}, dove gli uomini sanno tenere in mano la zappa e poco altro. Il consiglio di {da} paga chi arriva in tempo: si combatterà sotto le mura, appena entrati.",
+      "descr": "Una banda ha messo gli occhi sui casali attorno a {meta}, dove gli uomini sanno tenere in mano la zappa e poco altro. Il consiglio di {da} paga chi arriva in tempo: si combatterà tra i casali, appena arrivati.",
       "premio": [120, 170], "per_forza": 14, "per_giorno": 6, "giorni_extra": 2, "bande": ["briganti", "disertori", "masnada"],
       "arrivo": "battaglia", "perso": "{meta} è stata saccheggiata, e là non vi perdonano di averla lasciata sola."
     },

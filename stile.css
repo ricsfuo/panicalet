@@ -401,3 +401,11 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 /* le cifre di un esito o di un bottino: una accanto all'altra, verdi se buone e rosse se cattive */
 .conti { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700 }
 .conti .buono { color: #9fd38a } .conti .male { color: #ff9c7c }
+/* menu tutti uguali: nessuna voce si allunga più delle altre.
+   I pezzi in elenco (bagagli, fabbro, mercato, bottino) hanno tre righe, ognuna su una riga sola; in verticale stanno uno per riga, così nulla si taglia.
+   I posti dell'uomo hanno sempre la stessa altezza, col nome al massimo su due righe; le voci di "oggi" hanno al massimo due righe di spiegazione. */
+.pezzi b, .pezzi small, .pezzi .spento { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+@media (orientation: portrait) { .pezzi { grid-template-columns: 1fr } }
+.foglio .cartellino { height: 52px; min-height: 0 }
+.cartellino b, .oggi button .spento { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.cartellino small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }

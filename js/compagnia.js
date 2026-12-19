@@ -84,7 +84,8 @@ export function perBattaglia(sc) {
 }
 /** Esperienza che serve per il prossimo livello. */
 export const serve = (sc) => DATI.compagnia.esperienza.base + DATI.compagnia.esperienza.per_livello * sc.livello;
-function aumenti(s) { const A = DATI.compagnia.aumenti, k = Object.keys(A), a = scegli(s, k); let b = a; while (b === a) b = scegli(s, k); return [a, b].map((x) => ({ [x]: caso(s, ...A[x]) })); }
+/** Le due proposte di un livello: due valori diversi da far crescere. A chi combatte da vicino non si propone il tiro, a chi tira la mischia (sc: l'uomo, se c'e'). */
+function aumenti(s, sc = null) { const A = DATI.compagnia.aumenti, fuori = sc && DATI.armi[sc.arma] ? (DATI.armi[sc.arma].distanza ? 'mischia' : 'tiro') : '', k = Object.keys(A).filter((x) => x !== fuori), a = scegli(s, k); let b = a; while (b === a) b = scegli(s, k); return [a, b].map((x) => ({ [x]: caso(s, ...A[x]) })); }
 /** Esperienza e arti da quello che l'uomo u ha fatto in battaglia; v e' la sua riga del resoconto. Livelli e soglie lasciano una scelta da fare. */
 function impara(s, sc, u, vinta, v) {
   const E = DATI.compagnia.esperienza, f = u.fatti;
@@ -103,7 +104,7 @@ function impara(s, sc, u, vinta, v) {
 /** Aggiunge esperienza; a ogni livello resta una scelta da fare. Restituisce quanti livelli ha preso. */
 function cresci(s, sc, xp) {
   let n = 0; sc.esperienza += xp;
-  while (sc.esperienza >= serve(sc)) { sc.esperienza -= serve(sc); sc.livello++; n++; sc.scelte.push({ tipo: 'livello', livello: sc.livello, opzioni: aumenti(s) }); }
+  while (sc.esperienza >= serve(sc)) { sc.esperienza -= serve(sc); sc.livello++; n++; sc.scelte.push({ tipo: 'livello', livello: sc.livello, opzioni: aumenti(s, sc) }); }
   return n;
 }
 /** La prossima scelta di un uomo, pronta da mostrare: titolo e due proposte. Null se non ce ne sono. */
@@ -769,9 +770,9 @@ function perdi(s, r, dire = true) {
   if (k.tipo === 'difesa') s.malvisti[k.meta] = s.giorno + DATI.mondo.malvisti;
   if (dire && t.perso) { const x = t.perso.replace(/\{meta\}/g, citta(k.meta).nome); r.righe.push(x); scrivi(s, `Giorno ${s.giorno}: ${x}`); }
 }
-/** Il seguito di un evento di qualche giorno fa (un debito, un nemico che si ricorda), se e' arrivato il suo giorno. */
+/** Il seguito di un evento di qualche giorno fa (un debito, un nemico che si ricorda), se e' arrivato il suo giorno. Quelli "fuori" (un posto da raggiungere) aspettano che si esca dalle mura. */
 function seguito(s, r) {
-  const i = (s.seguiti || []).findIndex((x) => x.giorno <= s.giorno); if (i < 0) return;
+  const i = (s.seguiti || []).findIndex((x) => x.giorno <= s.giorno && !(s.citta && DATI.eventi[x.id]?.fuori)); if (i < 0) return;
   s.evento = { id: s.seguiti[i].id }; s.seguiti.splice(i, 1); r.evento = true;
 }
 /** Il percorso della compagnia fino alla cella dest, girando attorno a chi sta li' vicino. */
@@ -948,7 +949,7 @@ export function rispondi(s, id) {
 /** Cosa si puo' fare: in citta' locanda, riposo, addestramento e l'uscita; fuori caccia, riposo, addestramento. Prendono il resto della giornata. */
 export function azioni(s) {
   const W = DATI.mondo, v = [], costo = W.locanda * s.uomini.length;
-  if (s.citta) v.push({ id: 'locanda', nome: 'Locanda', descr: `Letti e minestra: le ferite guariscono il triplo, e i viveri restano nei carri. ${costo} fiorini`, conferma: `Tocca ancora: ${costo} fiorini per la giornata`, no: s.fiorini < costo ? 'Non bastano i fiorini' : '' });
+  if (s.citta) v.push({ id: 'locanda', nome: 'Locanda', descr: `Letto e minestra, ferite curate il triplo: ${costo} fiorini`, conferma: `Tocca ancora: ${costo} fiorini per la giornata`, no: s.fiorini < costo ? 'Non bastano i fiorini' : '' });
   else v.push({ id: 'caccia', nome: 'Caccia', descr: 'Viveri per la compagnia, e qualche incontro' });
   v.push({ id: 'riposa', nome: 'Riposo', descr: 'Le ferite guariscono il doppio' }, { id: 'addestra', nome: 'Addestramento', descr: `+${W.addestramento + dono(s, 'addestratore')} esperienza a chi è in piedi` });
   if (s.citta) v.push({ id: 'esci', nome: 'Esci dalla città', descr: 'Sulla mappa, verso dove vuoi' });
@@ -1000,10 +1001,10 @@ function capita(s, dove, r) {
   let t = caso(s, 1, v.reduce((a, [, e]) => a + e.peso, 0)); const [id] = v.find(([, e]) => (t -= e.peso) <= 0);
   s.evento = { id }; r.evento = true; R[id] = s.giorno;
 }
-/** Gli eventi legati a una citta' capitano una volta sola: la prima volta che la compagnia ci passa vicino. */
+/** Gli eventi legati a una citta' capitano una volta sola: la prima volta che la compagnia ci passa vicino (alcuni solo quando ha abbastanza fama). */
 function vicinoA(s, c, r) {
   const m = M.regione(); if (!Array.isArray(s.visti)) s.visti = [];
-  const e = Object.entries(DATI.eventi).find(([id, x]) => x.vicino && !s.visti.includes(id) && m.dove[x.vicino.citta] != null && M.distanza(m, c, m.dove[x.vicino.citta]) <= x.vicino.celle);
+  const e = Object.entries(DATI.eventi).find(([id, x]) => x.vicino && !s.visti.includes(id) && s.fama >= (x.vicino.fama || 0) && m.dove[x.vicino.citta] != null && M.distanza(m, c, m.dove[x.vicino.citta]) <= x.vicino.celle);
   if (!e) return false;
   s.visti.push(e[0]); s.evento = { id: e[0] }; r.evento = true; return true;
 }
@@ -1031,7 +1032,7 @@ export function scegliEvento(s, i) {
   if (x.guerra) iniziaGuerra(s, x.guerra, r.righe);
   if (x.poi && DATI.eventi[x.poi[0]]) (s.seguiti || (s.seguiti = [])).push({ id: x.poi[0], giorno: s.giorno + x.poi[1] });
   if (x.battaglia) {
-    if (preparaBattaglia(s, campoPer(s), x.battaglia, { tipo: 'evento', premio: x.premio || 0, esperienza: x.esperienza || 0 })) r.battaglia = true;
+    if (preparaBattaglia(s, (DATI.campi.tipi[x.campo] && x.campo) || campoPer(s), x.battaglia, { tipo: 'evento', premio: x.premio || 0, esperienza: x.esperienza || 0 })) r.battaglia = true;
     else r.righe.push('Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro un po’ di roba.'), (s.viveri = Math.floor(s.viveri / 2));
   } else if (x.esperienza) { conto(x.esperienza, 'esperienza a testa'); for (const u of s.uomini) if (cresci(s, u, x.esperienza)) r.righe.push(`${u.nome} sale al livello ${u.livello}.`); }
   // chi si unisce per niente, e il seguito dell'evento
