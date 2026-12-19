@@ -215,7 +215,12 @@ export function bivacco(avviso = '') {
     <h3>${camp.citta ? 'Che si fa oggi?' : 'Il resto della giornata'}</h3>
     <div class="scelte oggi">${[...citta, inv, ...az].map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''} class="${a.id === 'esci' ? 'meta' : ''}"><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`);
   camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => avanti(() => uomo(sc)); });
-  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a; const va = { lavoro: lavori, mercato, reclute, inventario: () => inventario() }[a]; x.onclick = () => (va ? avanti(va) : a === 'esci' ? esci() : giornata(a)); });
+  // le azioni che prendono la giornata chiedono un secondo tocco, come tutto il resto
+  f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a, va = { lavoro: lavori, mercato, reclute, inventario: () => inventario() }[a]; x.onclick = () => {
+    if (va) return avanti(va); if (a === 'esci') return esci(); if (x.classList.contains('scelta')) return giornata(a);
+    f.querySelectorAll('[data-a]').forEach((y) => { y.classList.remove('scelta'); y.querySelector('em')?.remove(); });
+    x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', `<em>${html(az.find((y) => y.id === a)?.conferma || 'Tocca ancora: ci va il resto della giornata')}</em>`);
+  }; });
   // lasciare il contratto: il primo tocco avvisa, il secondo lo lascia
   const ls = f.querySelector('[data-lascia]'); if (ls) ls.onclick = () => { if (!ls.classList.contains('scelta')) { ls.classList.add('scelta'); ls.textContent = 'Tocca ancora: niente paga, e la voce gira'; return; } const x = C.lasciaContratto(camp); if (x) { salvaCamp(); bivacco(x.testo); } };
   legaTestata(f);
