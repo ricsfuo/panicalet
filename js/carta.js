@@ -163,6 +163,7 @@ function disegnaCarta() {
   const s = Math.max(0.75, Math.min(1.35, ct.z / 1.5));
   const metaK = camp.contratto && camp.contratto.gruppo == null ? C.metaContratto(camp) : null; // la citta' dove porta il contratto: un cerchio d'oro, come la banda
   for (const [id, c] of Object.entries(RG.DATI.mondo.citta)) { const [x, y] = alloSchermo(...pxCella(m, m.dove[id])); if (x > -80 && y > -60 && x < W + 80 && y < H + 60) {
+    if (id === C.daPrendere(camp)) { g.strokeStyle = '#b8352a'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.beginPath(); g.ellipse(x, y + 1 * s, 24 * s, 18 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); } // la citta' da prendere: un cerchio rosso
     if (m.dove[id] === metaK) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.beginPath(); g.ellipse(x, y + 1 * s, 22 * s, 16 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     cittaDisegnata(g, x, y, s, c.nome, camp.citta === id, RG.DATI.mondo.fazioni?.[C.fazioneDi(id)]?.colore); } }
   const vis = new Set(C.visibili(camp).map((x) => x.id));
@@ -174,6 +175,7 @@ function disegnaCarta() {
     const fz = gr.fazione && RG.DATI.mondo.fazioni[gr.fazione]?.colore; // i soldati: col colore della fazione, e la sua bandierina
     medaglione(g, x, y, r, voltoGruppo(gr), nemico ? '#b8352a' : fz || (gr.tipo === 'mercanti' ? '#d9c38a' : '#8fae6a'), fz ? 3.2 : 2.5);
     if (fz) bandierina(g, x + r * 0.7, y - r * 0.55, s * 1.1, fz);
+    if (C.nemicoDi(camp, gr)) { g.strokeStyle = '#b8352a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.stroke(); } // in guerra, i nemici: un anello rosso in piu'
     if (gr.tipo === 'mercanti') carro(g, x + r * 1.05, y + r * 0.55, 0.6 * s);
   }
   const pc = ct.pos.get('c'); if (pc) {
@@ -268,8 +270,8 @@ function mostraAnteprima(cella = null, p = null) {
   if (cella == null) { n.hidden = true; return; }
   n.hidden = false;
   if (!p) { n.innerHTML = `<b>${html(M.luogo(m, cella))}</b> · <span class="male">di qui non si passa</span>`; return; }
-  const turni = (p.turni.at(-1) ?? 0) + 1, quando = turni === 1 ? 'questo turno' : `${turni} turni`, chi = p.gruppo ? C.nomeGruppo(p.gruppo) : p.entra ? C.citta(p.entra).nome : M.luogo(m, cella);
-  n.innerHTML = `<b>${html(chi)}</b> · ${p.celle.length ? quando : 'qui'} · <span>${p.gruppo ? 'tocca ancora per raggiungerli' : p.entra ? 'tocca ancora per entrare' : 'tocca ancora per andare'}</span>`;
+  const turni = (p.turni.at(-1) ?? 0) + 1, quando = turni === 1 ? 'questo turno' : `${turni} turni`, chi = p.gruppo ? C.nomeGruppo(p.gruppo) : p.entra || p.assedio ? C.citta(p.entra || C.daPrendere(camp)).nome : M.luogo(m, cella);
+  n.innerHTML = `<b>${html(chi)}</b> · ${p.celle.length ? quando : 'qui'} · <span>${p.gruppo ? 'tocca ancora per raggiungerli' : p.assedio ? 'tocca ancora per andare sotto le mura' : p.entra ? 'tocca ancora per entrare' : 'tocca ancora per andare'}</span>`;
 }
 async function vai(cella) {
   const g0 = camp.giorno, r = C.muovi(camp, cella); ct.scelta = null; ct.via = null; mostraAnteprima(); if (!r) return; salvaCamp(); hudCarta();

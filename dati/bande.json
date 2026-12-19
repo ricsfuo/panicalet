@@ -7,5 +7,6 @@
   "villici":   {"nome": "Villici",           "pericolo": "Contadini con le roncole", "uomini": ["villano", "villano", "boscaiolo", "villano"], "rinforzi": ["villano", "boscaiolo", "villano"], "forza": -2},
   "taglia":    {"nome": "Gli uomini del bandito", "pericolo": "Gente con una taglia sulla testa", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere"], "rinforzi": ["razziatore", "balestriere", "picchiere"], "forza": 2},
   "soldati":   {"nome": "Soldati del comune", "pericolo": "Gente d'arme, ben pagata", "uomini": ["guardia", "picchiere", "guardia", "guardia_balestra", "guardia", "picchiere"], "rinforzi": ["guardia_balestra", "guardia", "picchiere"], "forza": 4},
-  "accampamento": {"nome": "L'accampamento dei briganti", "pericolo": "Il covo di una banda, ben difeso", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere", "razziatore", "masnadiero", "balestriere"], "rinforzi": ["picchiere"], "forza": 3}
+  "accampamento": {"nome": "L'accampamento dei briganti", "pericolo": "Il covo di una banda, ben difeso", "uomini": ["capobanda", "razziatore", "masnadiero", "picchiere", "balestriere", "razziatore", "masnadiero", "balestriere"], "rinforzi": ["picchiere"], "forza": 3},
+  "guarnigione": {"nome": "La guarnigione", "pericolo": "I difensori delle mura", "uomini": ["guardia", "picchiere", "guardia_balestra", "guardia", "picchiere"], "rinforzi": ["guardia_balestra", "guardia", "picchiere", "guardia_balestra"], "forza": 5}
 }

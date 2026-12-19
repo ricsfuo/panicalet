@@ -18,10 +18,11 @@
   "malvisti": 10,
   "carovana_viveri": {"quanti": 10, "prezzo": 3},
   "fazioni": {
-    "perugia": {"nome": "Perugia", "colore": "#8e5aa8", "citta": ["perugia", "panicale", "citta_castello", "marsciano", "todi", "orvieto"]},
-    "assisi":  {"nome": "Assisi", "colore": "#3f78b5", "citta": ["assisi", "gubbio", "foligno", "spoleto", "narni"]}
+    "perugia": {"nome": "Perugia", "capitale": "perugia", "colore": "#8e5aa8", "citta": ["perugia", "panicale", "citta_castello", "marsciano", "todi", "orvieto"]},
+    "assisi":  {"nome": "Assisi", "capitale": "assisi", "colore": "#3f78b5", "citta": ["assisi", "gubbio", "foligno", "spoleto", "narni"]}
   },
   "tetto_gruppi": 16,
+  "guerra": {"giorno": 30, "avviso": 5, "durata": 30, "pattuglie": 3, "riserve": 4, "mura": 5, "guarnigione": "guarnigione", "taglia": 40, "campo": "aperto"},
   "scontro": {"perdite": 1, "sosta": 2},
   "gruppi": {
     "briganti": {"nome": "Briganti", "ostile": true, "quanti": 5, "movimento": 5, "vista": 8, "attira": 4, "vagare": 6, "bande": ["predoni", "predoni", "briganti", "disertori", "masnada"]},

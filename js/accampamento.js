@@ -36,7 +36,7 @@ export function compagnia(avviso = '') {
   const f = foglio(`<div class="frontespizio"><h2>Compagnia di ventura</h2><p>Umbria, al tempo delle compagnie</p></div>${avviso ? `<p class="male">${html(avviso)}</p>` : ''}
     ${viva ? `<div class="stemma"><i></i><div><div class="nome-riga"><h3>${html(camp.nome)}</h3><button data-rinomina>Cambia nome</button></div>
       <p class="spento">Giorno ${camp.giorno}, ${html(C.dove(camp)).replace(/^./, (c) => c.toLowerCase())}. ${camp.uomini.length === 1 ? 'Un uomo' : camp.uomini.length + ' uomini'}, ${camp.fiorini} fiorini, fama ${camp.fama} (${html(C.fama(camp).titolo.toLowerCase())}). Difficoltà ${html(df.nome).toLowerCase()}.${Object.keys(camp.trucchi || {}).length ? ' Con i trucchi.' : ''}</p></div></div>`
-    : camp ? `<h3>${html(camp.nome)}</h3><p>La compagnia si è sciolta al giorno ${camp.giorno}. ${html(camp.finita)}</p>`
+    : camp ? `<h3>${html(camp.nome)}</h3><p>${camp.trionfo ? `Ha vinto la guerra al giorno ${camp.giorno}.` : `La compagnia si è sciolta al giorno ${camp.giorno}.`} ${html(camp.finita)}</p>`
     : '<p>Un eroe, quattro uomini e pochi fiorini: fonda la tua compagnia di ventura e fatti un nome tra le città dell’Umbria.</p>'}
     <button class="oro grande" data-via ${viva && !camp.inBattaglia ? 'data-indietro' : ''}>${!camp ? 'Fonda una compagnia' : camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button>
     <div class="scelte due"><button data-imp>Impostazioni</button><button data-regole>Come si gioca</button></div>
@@ -162,13 +162,13 @@ export function resoconto(r) {
   const f = foglio(`<h2>${r.vinta ? 'Vittoria' : 'Sconfitta'}</h2><p>${r.banda ? `${html(r.banda)}, ${html(r.campo).toLowerCase()}` : html(r.campo)}, giorno ${r.giorno}. ${r.fiorini > 0 ? `Bottino: ${r.fiorini} fiorini${r.viveri ? ` e ${r.viveri} razioni` : ''}.` : r.fiorini < 0 ? `Nella fuga si perdono ${-r.fiorini} fiorini.` : 'Non c’era niente da perdere.'}${r.fama ? ` Fama ${r.fama > 0 ? '+' : '−'}${Math.abs(r.fama)}.` : ''}</p>${r.righe.length ? `<p><b>${html(r.righe.join(' '))}</b></p>` : ''}${r.bottino?.length ? `<p class="spento">Tra i caduti: ${html(r.bottino.map((p) => C.pezzo(p.tipo, p.id).nome.toLowerCase()).join(', '))}. Si danno agli uomini dall’Inventario.</p>` : ''}
     <div class="bollettino">${r.uomini.map((v) => `<div><span>${html(v.nome)}${guadagni(v)}</span><b style="color:${colore[v.esito] || 'var(--testo)'}">${html(C.esito(v))}</b></div>`).join('')}</div>
     ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno all’accampamento, toccando l’uomo.</p>' : ''}
-    ${r.fine ? `<p class="male">${html(r.fine)}</p>` : ''}
-    <button class="oro grande" data-ok>${r.fine ? 'Fine della compagnia' : C.bottinoOra(camp) ? 'Al bottino' : 'All’accampamento'}</button>`, true);
+    ${r.fine ? `<p class="${camp.trionfo ? 'bene' : 'male'}">${html(r.fine)}</p>` : ''}
+    <button class="oro grande" data-ok>${r.fine ? (camp.trionfo ? 'La vittoria' : 'Fine della compagnia') : C.bottinoOra(camp) ? 'Al bottino' : 'All’accampamento'}</button>`, true);
   f.querySelector('[data-ok]').onclick = () => (r.fine ? sciolta() : accampamento());
 }
 function sciolta() {
   daCapo();
-  const f = foglio(`<h2>${html(camp.nome)} si scioglie</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fama</span><b>${camp.fama}, ${html(C.fama(camp).titolo.toLowerCase())}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
+  const f = foglio(`<h2>${html(camp.nome)} ${camp.trionfo ? 'vince la guerra' : 'si scioglie'}</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fama</span><b>${camp.fama}, ${html(C.fama(camp).titolo.toLowerCase())}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
   f.querySelector('[data-ok]').onclick = () => compagnia();
 }
 /** Il bottino dopo una vittoria: fiorini e razioni sono gia' presi; i pezzi si prendono uno alla volta (due tocchi) o tutti insieme,
@@ -222,7 +222,7 @@ export function bivacco(avviso = '') {
 function testataCompagnia(scheda) {
   const basta = Math.floor(camp.viveri / C.consumo(camp));
   const fm = C.fama(camp), conto = `${segno('giorno')}${camp.giorno} · ${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · ${segno('paga')}${C.pagaTotale(camp)} · ${segno('fama')}${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
-  return `<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Compagnia')}</h2><p class="spento">${camp.citta && C.fazioneDi(camp.citta) ? `<i class="parte" style="background:${RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].colore}"></i>Parte di ${html(RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].nome)}<br>` : ''}${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa data-indietro>Mappa</button>'}<button data-menu>Menu</button></div></div>
+  return `<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Compagnia')}</h2><p class="spento">${camp.citta && C.fazioneDi(camp.citta) ? `<i class="parte" style="background:${RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].colore}"></i>Parte di ${html(RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].nome)}<br>` : ''}${C.statoGuerra(camp) ? `${html(C.statoGuerra(camp))}<br>` : ''}${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa data-indietro>Mappa</button>'}<button data-menu>Menu</button></div></div>
     <div class="schede" role="tablist">${[['oggi', 'Oggi'], ['migliorie', 'Migliorie']].map(([k, t]) => `<button role="tab" data-scheda="${k}" aria-selected="${k === scheda}">${t}</button>`).join('')}</div>`;
 }
 function legaTestata(f) {
@@ -260,7 +260,7 @@ function esci() { const r = C.esci(camp); if (!r) return; salvaCamp(); carta(r.r
 /** Qualcuno sulla mappa: chi e', e cosa si fa. Assaltare dei viaggiatori chiede un secondo tocco. */
 function incontro(righe = [], esito = '') {
   const o = C.incontroOra(camp); if (!o) { accampamento(); return; } cartaDietro(); daCapo();
-  const titolo = o.ostile ? (C.fisso(o.gruppo) ? 'Un accampamento' : o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
+  const titolo = o.assedio ? 'Sotto le mura' : o.ostile ? (RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati nemici' : C.fisso(o.gruppo) ? 'Un accampamento' : o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
   const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
     ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
   const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
@@ -282,14 +282,14 @@ function allarme(righe = []) {
 function figuraEvento(f, nome) { const i = f.querySelector('.figura-evento'); if (!i) return; const u = new RG.Uomo('phil', 0, [0, 0]); i.append(D.busto(u, 240, nome === 'losco')); }
 function evento(righe = [], prima = '') {
   if (!camp.citta) cartaDietro(); daCapo(); const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
-  const f = foglio(`<h2>Un incontro</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}${e.figura ? '<div class="incontro"><i class="figura-evento"></i><div>' : ''}${prima ? `<p>${html(prima)}</p>` : ''}<p>${html(e.testo)}</p>${e.figura ? '</div></div>' : ''}<div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
+  const f = foglio(`<h2>${html(e.titolo)}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}${e.figura ? '<div class="incontro"><i class="figura-evento"></i><div>' : ''}${prima ? `<p>${html(prima)}</p>` : ''}<p>${html(e.testo)}</p>${e.figura ? '</div></div>' : ''}<div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
   figuraEvento(f, e.figura);
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const r = C.scegliEvento(camp, +x.dataset.s); if (!r) return; salvaCamp();
     if (camp.inBattaglia) { allarme([r.testo, ...r.righe]); return; }
     // l'evento continua: il seguito subito, con quello che e' appena successo in testa
     if (r.evento) { evento(r.righe, r.testo); return; }
-    const g = foglio(`<h2>Un incontro</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
+    const g = foglio(`<h2>${html(e.titolo)}</h2><p>${html(r.testo)}</p>${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
 }
