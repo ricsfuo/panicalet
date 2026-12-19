@@ -726,23 +726,23 @@ function scontri(s, r) {
   }
 }
 /** Un turno passa: gli altri si muovono, e a fine giornata si mangia, si paga e si guarisce (riposo: quanto piu' in fretta). */
-function turno(s, r, riposo = 1) {
+function turno(s, r, riposo = 1, pasto = false) {
   for (const g of [...s.gruppi]) passiGruppo(s, g, r);
   if (!s.citta) scopri(s, r);
   if (!s.citta && !fermo(s)) { const g = agguato(s); if (g) incontra(s, g, true, r); }
   scontri(s, r);
   s.turno++;
-  if (s.turno >= DATI.mondo.turni_al_giorno) { s.turno = 0; fineGiorno(s, r, riposo); }
+  if (s.turno >= DATI.mondo.turni_al_giorno) { s.turno = 0; fineGiorno(s, r, riposo, pasto); }
   s.pm = movimento(s);
   if (s.finita) { s.incontro = null; s.evento = null; } // la compagnia si e' sciolta: nessuno sbarra piu' la strada
 }
-function fineGiorno(s, r, riposo) {
-  const W = DATI.mondo, P = W.probabilita, k = s.contratto, g = passaGiorno(s, riposo); r.righe.push(...g.righe); r.giorno = true;
+function fineGiorno(s, r, riposo, pasto) {
+  const W = DATI.mondo, P = W.probabilita, k = s.contratto, g = passaGiorno(s, riposo, pasto); r.righe.push(...g.righe); r.giorno = true;
   if (!s.uomini.length) { s.finita = 'Della compagnia non resta nessuno.'; return; }
   if (!s.citta && s.mosso && !fermo(s)) {
     const pa = k?.tipo === 'scorta' ? P.agguato_scorta : W.contratti[k?.tipo]?.agguato || 0;
     if (pa && caso(s, 1, 100) <= pa && preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'scorta' }, k.forza)) { r.righe.push(W.contratti[k.tipo].agguato_testo || (k.tipo === 'scorta' ? 'Un agguato al carro del mercante!' : 'Vi tendono un agguato: vogliono la lettera.')); r.battaglia = true; s.via = null; s.bersaglio = null; }
-    else if (caso(s, 1, 100) <= P.cammino) { capita(s, 'cammino', r); s.via = null; s.bersaglio = null; }
+    else if (caso(s, 1, 100) <= P.cammino) capita(s, 'cammino', r); // la meta resta: finito l'evento, si riprende il cammino
   }
   s.mosso = false;
   if (s.contratto && s.giorno > s.contratto.scadenza && !(s.inBattaglia && s.inBattaglia.motivo?.tipo !== 'evento')) {
@@ -757,7 +757,7 @@ function fineGiorno(s, r, riposo) {
 function guerraDelGiorno(s, r) {
   const G = DATI.mondo.guerra;
   if (!s.guerra && s.giorno === G.giorno - G.avviso) r.righe.push(`Nelle osterie non si parla d'altro: Perugia e Assisi affilano le armi.`);
-  if (!s.guerra && s.giorno >= G.giorno && !fermo(s) && DATI.eventi.guerra) { s.evento = { id: 'guerra' }; s.via = null; s.bersaglio = null; r.evento = true; }
+  if (!s.guerra && s.giorno >= G.giorno && !fermo(s) && DATI.eventi.guerra) { s.evento = { id: 'guerra' }; s.via = null; s.bersaglio = null; r.evento = true; } // con la guerra cambiano le porte aperte: la meta si sceglie di nuovo
   if (s.guerra && s.giorno > fineGuerra(s) && !s.inBattaglia) {
     s.finita = `${DATI.mondo.fazioni[s.guerra.parte].nome} e ${DATI.mondo.fazioni[s.guerra.nemico].nome} fanno la pace senza di voi, e ${citta(daPrendere(s)).nome} resta in piedi. Nessuno paga una compagnia che non ha vinto: la compagnia si scioglie.`;
     r.righe.push(s.finita); scrivi(s, `Giorno ${s.giorno}: ${s.finita}`);
@@ -772,7 +772,7 @@ function perdi(s, r, dire = true) {
 /** Il seguito di un evento di qualche giorno fa (un debito, un nemico che si ricorda), se e' arrivato il suo giorno. */
 function seguito(s, r) {
   const i = (s.seguiti || []).findIndex((x) => x.giorno <= s.giorno); if (i < 0) return;
-  s.evento = { id: s.seguiti[i].id }; s.seguiti.splice(i, 1); s.via = null; s.bersaglio = null; r.evento = true;
+  s.evento = { id: s.seguiti[i].id }; s.seguiti.splice(i, 1); r.evento = true;
 }
 /** Il percorso della compagnia fino alla cella dest, girando attorno a chi sta li' vicino. */
 function percorsoDi(s, dest) {
@@ -948,7 +948,7 @@ export function rispondi(s, id) {
 /** Cosa si puo' fare: in citta' locanda, riposo, addestramento e l'uscita; fuori caccia, riposo, addestramento. Prendono il resto della giornata. */
 export function azioni(s) {
   const W = DATI.mondo, v = [], costo = W.locanda * s.uomini.length;
-  if (s.citta) v.push({ id: 'locanda', nome: 'Locanda', descr: `Al coperto, le ferite guariscono il triplo: ${costo} fiorini`, no: s.fiorini < costo ? 'Non bastano i fiorini' : '' });
+  if (s.citta) v.push({ id: 'locanda', nome: 'Locanda', descr: `Letti e minestra: le ferite guariscono il triplo, e i viveri restano nei carri. ${costo} fiorini`, conferma: `Tocca ancora: ${costo} fiorini per la giornata`, no: s.fiorini < costo ? 'Non bastano i fiorini' : '' });
   else v.push({ id: 'caccia', nome: 'Caccia', descr: 'Viveri per la compagnia, e qualche incontro' });
   v.push({ id: 'riposa', nome: 'Riposo', descr: 'Le ferite guariscono il doppio' }, { id: 'addestra', nome: 'Addestramento', descr: `+${W.addestramento + dono(s, 'addestratore')} esperienza a chi è in piedi` });
   if (s.citta) v.push({ id: 'esci', nome: 'Esci dalla città', descr: 'Sulla mappa, verso dove vuoi' });
@@ -975,10 +975,11 @@ export function trucca(s) {
   if (trucco(s, 'guarigione')) for (const u of s.uomini) { u.ferita = 0; u.letto = 0; }
 }
 /** Passa un giorno: si mangia, si paga, le ferite si chiudono (k volte piu' in fretta riposando). Senza paga o senza cibo, dopo un po' qualcuno se ne va. */
-export function passaGiorno(s, riposo = false) {
+export function passaGiorno(s, riposo = false, pasto = false) {
   const C = DATI.compagnia, k = riposo === true ? C.riposo : riposo || 1, guariti = [], righe = [];
   s.giorno++; trucca(s); recuperaPrezzi(s);
-  const n = consumo(s); if (s.viveri >= n) { s.viveri -= n; s.fame = 0; } else { s.viveri = 0; s.fame++; righe.push('Non c’è abbastanza da mangiare: nessuno guarisce, e la fame logora.'); }
+  const n = consumo(s); if (pasto) s.fame = 0; // alla locanda la minestra e' compresa
+  else if (s.viveri >= n) { s.viveri -= n; s.fame = 0; } else { s.viveri = 0; s.fame++; righe.push('Non c’è abbastanza da mangiare: nessuno guarisce, e la fame logora.'); }
   const p = pagaTotale(s); if (s.fiorini >= p) { s.fiorini -= p; s.senzaPaga = 0; } else { s.fiorini = 0; s.senzaPaga++; righe.push('Non ci sono fiorini per la paga di oggi. Gli uomini mugugnano.'); }
   for (const u of s.uomini) {
     const era = u.letto; u.letto = Math.max(0, u.letto - k); if (era && !u.letto) guariti.push(u.nome);
@@ -1003,7 +1004,7 @@ function vicinoA(s, c, r) {
   const m = M.regione(); if (!Array.isArray(s.visti)) s.visti = [];
   const e = Object.entries(DATI.eventi).find(([id, x]) => x.vicino && !s.visti.includes(id) && m.dove[x.vicino.citta] != null && M.distanza(m, c, m.dove[x.vicino.citta]) <= x.vicino.celle);
   if (!e) return false;
-  s.visti.push(e[0]); s.evento = { id: e[0] }; s.via = null; s.bersaglio = null; r.evento = true; return true;
+  s.visti.push(e[0]); s.evento = { id: e[0] }; r.evento = true; return true;
 }
 /** L'evento in sospeso, pronto da mostrare. */
 export function eventoOra(s) {
@@ -1044,7 +1045,7 @@ export function giornata(s, azione) {
   if (azione === 'esci') return esci(s);
   if (azione === 'locanda') s.fiorini -= W.locanda * s.uomini.length;
   const r = nuovoEsito(), g0 = s.giorno, riposo = { riposa: true, locanda: W.locanda_cura }[azione] || 1; s.via = null; s.bersaglio = null;
-  while (s.giorno === g0 && !s.finita) { turno(s, r, riposo); if (s.giorno === g0 && fermo(s)) break; }
+  while (s.giorno === g0 && !s.finita) { turno(s, r, riposo, azione === 'locanda'); if (s.giorno === g0 && fermo(s)) break; }
   if (s.finita) return r;
   if (s.giorno === g0) { r.righe.push('La giornata si interrompe.'); return r; }
   if (azione === 'caccia') { if (!fermo(s)) { if (caso(s, 1, 100) <= P.caccia) capita(s, 'caccia', r); else { const n = caso(s, ...W.caccia); s.viveri += n; r.righe.push(`La caccia porta ${n} razioni.`); } } }

@@ -783,6 +783,14 @@ console.log(`${n} controlli, ${no} falliti`);
       for (const c of Object.keys(W.citta)) for (let g = 0; g < 8; g++) { y.giorno = 1 + g * 3; y.citta = c; y.cella = m.dove[c]; y.offerte = null; y = C.carica(C.salva(y)); const of = C.offerte(y); if (!of.length) continue; giri++; if (!of.some((o) => W.contratti[o.tipo].in_citta || DATI.bande[o.banda].forza <= min)) tutte = false; }
       ok(giri > 20 && tutte, 'offerte: sempre un lavoro contro la banda più debole, o una giornata di lavoro in città');
       ok(/^\d+( o \d+)? uomini$/.test(C.quantiDetto(y, 'predoni')) && C.quantiDetto(y, 'predoni').startsWith(String(C.quantiBanda(y, 'predoni', 0))), 'offerte: quanti uomini, in parole'); }
+    // un evento lungo la strada non fa perdere la meta: finito, "Passa il turno" riprende il cammino
+    { const y = C.nuova('normale', 'lapo', 76); y.gruppi = []; C.esci(y); const meta = M.regione().dove.orvieto, id = Object.keys(DATI.eventi).find((x) => !DATI.eventi[x].vicino && x !== 'guerra');
+      C.muovi(y, meta); y.seguiti = [{ id, giorno: 0 }]; let n = 0; while (!y.evento && !y.citta && n++ < 12) { y.gruppi = []; C.passaTurno(y); y.inBattaglia = null; y.incontro = null; }
+      const c = y.cella; ok(y.evento && y.via === meta, 'evento per strada: la meta resta'); y.evento = null; y.gruppi = []; C.passaTurno(y); ok(y.cella !== c && (y.via === meta || y.citta === 'orvieto'), 'finito l’evento, si riprende il cammino'); }
+    // alla locanda la minestra e' compresa: i viveri restano nei carri e nessuno patisce la fame
+    { const y = C.nuova('normale', 'lapo', 77); y.gruppi = []; y.viveri = 0; y.fame = 2; y.fiorini = 500; const f0 = y.fiorini, g0 = y.giorno; C.giornata(y, 'locanda');
+      ok(y.giorno === g0 + 1 && y.viveri === 0 && y.fame === 0 && y.fiorini <= f0 - DATI.mondo.locanda * y.uomini.length && C.azioni(y).find((a) => a.id === 'locanda').conferma, 'locanda: si mangia senza viveri, e si chiede conferma');
+      y.evento = null; y.inBattaglia = null; y.incontro = null; y.viveri = 0; y.fame = 0; C.giornata(y, 'riposa'); ok(y.fame === 1, 'senza locanda e senza viveri si patisce la fame'); }
     // i lavori della citta': una giornata, si e' pagati, non si combatte e non occupano il posto del contratto
     { const y = C.nuova('normale', 'lapo', 74); y.offerte = { citta: y.citta, giorno: y.giorno, lista: [{ tipo: 'lavori', da: y.citta, meta: y.citta, premio: 50, scadenza: y.giorno, lavoro: 0 }] };
       y.contratto = { tipo: 'messaggio', da: y.citta, meta: 'perugia', banda: 'predoni', forza: 1, premio: 60, scadenza: y.giorno + 9 }; const k = y.contratto, f0 = y.fiorini, g0 = y.giorno, t = C.testoContratto(y.offerte.lista[0]);
@@ -856,7 +864,7 @@ console.log(`${n} controlli, ${no} falliti`);
 }
 console.log(`${n} controlli, ${no} falliti`);
 { // campagne simulate: quaranta giorni giocati dal computer. In citta' compra viveri e prende il primo contratto; poi va dove dice il contratto.
-  // Riposa (o va alla locanda) se meno di quattro sono in piedi; caccia se mancano i viveri; agli eventi sceglie la prima risposta possibile.
+  // Riposa (o va alla locanda) se meno di quattro sono in piedi; caccia se mancano i viveri; agli eventi sceglie la prima risposta possibile, poi decide di nuovo dove andare.
   // Ogni difficolta' si gioca tre volte con gli stessi semi: senza reclute ne' inventario; con il computer che ingaggia (in citta', finche' non
   // riempie i posti in battaglia, il migliore che si puo' permettere tenendo da parte 60 fiorini) e compra lo stendardo quando avanzano 150 fiorini; e in piu' con l'inventario: da' agli uomini le corazze migliori
   // dei bagagli, in citta' con piu' di 250 fiorini compra alla bottega quel che serve e vende il resto.
@@ -871,7 +879,7 @@ console.log(`${n} controlli, ${no} falliti`);
       const combatti = () => { const p = s.inBattaglia, b = gioca(new R.Battaglia(p.mappa, p.seme, df, C.schieramento(s, p.mappa), C.nemici(s))); if (b.vincitore < 0) { ferme++; b.vincitore = 1; } bat++; vin += b.vincitore === 0; const r = C.dopoBattaglia(s, b); C.prendiTutto(s); C.lascia(s); if (r.premio && p.motivo?.tipo === 'contratto') fatti++; };
       while (s.giorno <= GG && !s.finita) {
         for (const u of s.uomini) while (u.scelte.length) { if (u.scelte[0].tipo === 'livello') liv++; else tal++; C.scegliProposta(s, u.id, 0); }
-        if (s.evento) { C.scegliEvento(s, C.eventoOra(s).scelte.findIndex((c) => !c.no)); continue; }
+        if (s.evento) { C.scegliEvento(s, C.eventoOra(s).scelte.findIndex((c) => !c.no)); s.via = null; s.bersaglio = null; continue; } // dopo un evento il computer sceglie di nuovo dove andare (la meta, nel gioco, resta)
         if (s.inBattaglia) { combatti(); continue; }
         const k = s.contratto, prima = s.fiorini;
         if (s.citta && !s.incontro) { if (s.viveri < 20) C.compra(s, Math.min(30, Math.floor(s.fiorini / 2 / DATI.mondo.prezzo_viveri))); if (!k && C.offerte(s).length) C.accetta(s, 0); }
