@@ -94,7 +94,8 @@ button:disabled { opacity: .45; cursor: default }
 /* telefono in verticale: pannelli uno sopra l'altro */
 @media (orientation: portrait) {
   #alto { grid-template-columns: 1fr 46px }
-  #ordine { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; gap: 3px }
+  /* con tanti uomini in campo, chi non sta nella riga va a capo e resta nascosto: si vedono interi i prossimi turni. Il margine dentro tiene l'area di tocco */
+  #ordine { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; align-items: center; gap: 24px 3px; flex-wrap: wrap; height: 40px; padding: 8px 0; margin: -8px 0; box-sizing: content-box; overflow: hidden }
   #ordine button { width: 32px; height: 32px } #ordine button.ora { width: 40px; height: 40px }
   #basso { flex-direction: column; align-items: stretch }
   #scheda { width: 100% }

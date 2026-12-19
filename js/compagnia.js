@@ -122,8 +122,8 @@ export const pronti = (s) => s.uomini.filter((u) => !u.letto);
 export const eroe = (s) => s.uomini.find((u) => u.id === s.eroe) || null;
 /** Chi scende in campo, nei posti della mappa: l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
 export function schieramento(s, mappa) {
-  const p = pronti(s), primi = schierati(s, postiIn(mappa));
-  const sb = dono(s, 'stendardo'); return p.filter((u) => primi.has(u.id)).map((u) => { const d = perBattaglia(u); d.coraggio += sb; return d; });
+  const p = pronti(s), primi = schierati(s, postiIn(s, mappa));
+  const sb = dono(s, 'stendardo', 2); return p.filter((u) => primi.has(u.id)).map((u) => { const d = perBattaglia(u); d.coraggio += sb; return d; });
 }
 /** Chi scenderebbe in campo con n posti (gli id): l'eroe se e' in piedi, poi gli altri in ordine, chi e' in riserva per ultimo. */
 export function schierati(s, n) { const p = pronti(s); return new Set([...new Set([...p.filter((u) => u.id === s.eroe), ...p.filter((u) => !u.riserva), ...p])].slice(0, n).map((u) => u.id)); }
@@ -192,11 +192,19 @@ export function forzaNemici(s, banda) { const F = DATI.compagnia.fama; return DA
 export function fama(s) { const t = DATI.compagnia.fama.titoli.filter(([da]) => s.fama >= da).at(-1); return { punti: s.fama, titolo: t ? t[1] : '' }; }
 /** Fama che si guadagna o si perde per k (vittoria, sconfitta, contratto, fallito). Non scende sotto zero. Restituisce di quanto e' cambiata. */
 function rinomanza(s, k) { const prima = s.fama; s.fama = Math.max(0, prima + DATI.compagnia.fama[k]); return s.fama - prima; }
+/** Quanti uomini ha una banda: i suoi, piu' i rinforzi che la fama attira (uno ogni tanti punti) e, appena ci si e' fatti un nome, a volte uno in piu' (dado pari o dispari). */
+export function quantiBanda(s, banda, dado = 0) { const b = DATI.bande[banda], f = Math.floor((s.fama || 0) / DATI.compagnia.fama.rinforzi_ogni); return b.uomini.length + Math.min((b.rinforzi || []).length, f + (f ? dado & 1 : 0)); }
+/** Gli uomini di una banda, rinforzi compresi: i primi n. */
+export const uominiBanda = (banda, n) => [...DATI.bande[banda].uomini, ...(DATI.bande[banda].rinforzi || [])].slice(0, n ?? DATI.bande[banda].uomini.length);
+/** Quanti rinforzi aveva la banda della battaglia p, oltre ai suoi uomini. */
+const rinforzi = (p) => Math.max(0, (p.quanti ?? 0) - (DATI.bande[p.banda]?.uomini.length ?? 0));
+/** Quanti uomini ha un gruppo sulla mappa (deciso quando nasce; i gruppi dei salvataggi di prima lo prendono dal numero del gruppo). */
+export const quantiGruppo = (s, g) => g.quanti ?? quantiBanda(s, g.banda || DATI.mondo.gruppi[g.tipo].banda, g.id);
 /** Le schede dei nemici della battaglia preparata. */
 export function nemici(s) {
   const p = s.inBattaglia; if (!p) return null;
   const G = EQ().gradi_nemici, f = Math.max(0, p.forza || 0), p3 = Math.min(G.massimo[1], f * G.per_forza[1]), p2 = Math.min(G.massimo[0], f * G.per_forza[0]);
-  return DATI.bande[p.banda].uomini.map((id, i) => {
+  return uominiBanda(p.banda, p.quanti).map((id, i) => {
     const d = { ...DATI.unita[id], id: `${id}_${i}`, ...(i === 0 && p.motivo?.capo ? { nome: p.motivo.capo } : {}) }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] = Math.max(1, d[k] + p.forza * DATI.mondo.punti_forza);
     // i pezzi: un dado tutto loro, dal seme della battaglia, cosi' le schede dei nemici sono sempre le stesse
     ['arma', 'corpo', 'elmo', 'scudo'].forEach((t, k) => { if (!d[t]) return; const r = { dado: (p.seme ^ Math.imul(i * 4 + k + 1, 0x9e3779b1)) | 0 }, x = caso(r, 1, 100); if (x <= p3 + p2) d[t] = superiore(t, d[t], x <= p3 ? 3 : 2); });
@@ -419,7 +427,7 @@ export const nomeGruppo = (g) => (g.capo ? `${g.capo} e i suoi` : ostile(g) ? DA
 export const vista = (s) => DATI.mondo.vista + dono(s, 'esploratori');
 export function visibili(s) { const m = M.regione(), t = adesso(s); return s.gruppi.filter((g) => g.contratto || (g.svelato || 0) > t || M.distanza(m, g.cella, s.cella) <= vista(s)); }
 
-function nuovoGruppo(s, tipo, cella, extra = {}) { const g = { id: s.prossimo++, tipo, cella, calma: 0, svelato: 0, strada: [], ...extra }; s.gruppi.push(g); return g; }
+function nuovoGruppo(s, tipo, cella, extra = {}) { const g = { id: s.prossimo++, tipo, cella, calma: 0, svelato: 0, strada: [], ...extra }; g.quanti = quantiBanda(s, g.banda || DATI.mondo.gruppi[tipo].banda, g.id); s.gruppi.push(g); return g; }
 /** Dove va un viaggiatore arrivato in citta': i mercanti ovunque, i villici in una citta' vicina, lungo una strada. */
 function nuovaMeta(s, g) {
   const v = g.tipo === 'villici' ? DATI.regione.strade.filter((x) => x.includes(g.da)).map((x) => (x[0] === g.da ? x[1] : x[0])) : Object.keys(DATI.mondo.citta).filter((x) => x !== g.da);
@@ -612,8 +620,8 @@ export function campoPer(s) {
 }
 /** Il campo esiste: un tipo di campo procedurale (o un campo fisso, che nel gioco non ci sono piu' ma i controlli usano). */
 export const campoValido = (k) => typeof k === 'string' && k !== 'leggenda' && !!(DATI.mappe[k] || DATI.campi.tipi[k]);
-/** Quanti posti ha lo schieramento della compagnia in quel campo. */
-export const postiIn = (k) => DATI.mappe[k]?.noi?.length ?? DATI.campi.schieramento.posti;
+/** Quanti posti ha lo schieramento della compagnia in quel campo: nei campi generati, i posti di base piu' quelli dello stendardo. */
+export const postiIn = (s, k) => DATI.mappe[k]?.noi?.length ?? DATI.campi.schieramento.posti + dono(s, 'stendardo');
 
 // ---------------------------------------------------------------- incontri
 /** Quante probabilita' ci sono di sganciarsi: si scappa meglio se si e' piu' veloci, peggio con dei feriti da portare. */
@@ -626,7 +634,7 @@ export const pedaggio = (g, s) => Math.max(10, Math.round((DATI.mondo.pedaggio.b
 /** L'incontro in sospeso, pronto da mostrare: chi e', cosa si puo' fare. */
 export function incontroOra(s) {
   const i = s.incontro, g = i && gruppo(s, i.gruppo); if (!g) return null;
-  const W = DATI.mondo, G = W.gruppi[g.tipo], bd = DATI.bande[g.banda || G.banda], n = bd.uomini.length, nessuno = pronti(s).length ? '' : 'Nessuno è in grado di combattere', v = [];
+  const W = DATI.mondo, G = W.gruppi[g.tipo], bd = DATI.bande[g.banda || G.banda], n = quantiGruppo(s, g), nessuno = pronti(s).length ? '' : 'Nessuno è in grado di combattere', v = [];
   let testo;
   if (G.ostile) {
     testo = `${bd.pericolo}, ${n} uomini. ${i.loro ? 'Vi sbarrano la strada.' : 'Sono a un tiro di balestra, e non vi hanno ancora visti.'}${g.capo ? ` Li guida ${g.capo}: è lui quello della taglia.` : g.contratto ? ' È la banda del contratto.' : ''}`;
@@ -664,7 +672,7 @@ export function rispondi(s, id) {
   const W = DATI.mondo, g = o.gruppo, G = W.gruppi[g.tipo], t = adesso(s), r = { ...nuovoEsito(), testo: '' };
   const battaglia = (tipo) => {
     s.incontro = null; s.pm = 0;
-    if (preparaBattaglia(s, campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda))) { r.battaglia = true; return; }
+    if (preparaBattaglia(s, campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda), quantiGruppo(s, g))) { r.battaglia = true; return; }
     s.viveri = Math.floor(s.viveri / 2); g.calma = t + W.calma.pagati; r.testo += ' Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro metà dei viveri.';
   };
   const tipo = g.contratto ? 'contratto' : 'gruppo';
@@ -795,15 +803,16 @@ export function giornata(s, azione) {
   return r;
 }
 /** Fissa la prossima battaglia (campo, seme, banda nemica e perche' si combatte), cosi' ricaricando la pagina si ritrova la stessa. Null se non c'e' chi combatta. */
-export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null) {
+export function preparaBattaglia(s, mappa = null, banda = 'briganti', motivo = null, forza = null, quanti = null) {
   if (s.finita || !pronti(s).length || (mappa && !campoValido(mappa)) || !DATI.bande[banda]) return null;
   // come ci si schiera: nell'agguato (al carro, o quando ci assalgono loro) i nemici arrivano anche dal fianco; assaltando dei viaggiatori, li si sorprende in colonna
   const campo = mappa || scegli(s, Object.keys(DATI.campi.tipi));
   const come = motivo?.tipo === 'scorta' || motivo?.sorpresi ? 'agguato' : motivo?.tipo === 'assalto' ? 'marcia' : '';
-  s.inBattaglia = { mappa: campo, seme: caso(s, 0, 2 ** 31 - 1), banda, forza: forza ?? forzaNemici(s, banda), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
+  const seme = caso(s, 0, 2 ** 31 - 1);
+  s.inBattaglia = { mappa: campo, seme, banda, forza: forza ?? forzaNemici(s, banda), quanti: quanti ?? quantiBanda(s, banda, seme >>> 4), motivo, ...(come ? { come } : {}) }; return s.inBattaglia;
 }
-/** Il campo della battaglia preparata p: un campo generato (col suo schieramento), o il nome di un campo fisso. */
-export function campoDi(p) { return DATI.campi.tipi[p.mappa] && p.come ? generaCampo(semeCampo(p.seme), p.mappa, p.come) : p.mappa;
+/** Il campo della battaglia preparata p: un campo generato (col suo schieramento e i posti per noi e loro), o il nome di un campo fisso. */
+export function campoDi(p, noi = null, loro = null) { return DATI.campi.tipi[p.mappa] && (p.come || noi) ? generaCampo(semeCampo(p.seme), p.mappa, p.come || 'fronte', noi && loro ? [noi, loro] : null) : p.mappa;
 }
 /** Dopo la battaglia b: ferite, caduti, bottino, contratti, fine della compagnia. Il giorno e' gia' passato. Restituisce il resoconto. */
 export function dopoBattaglia(s, b) {
@@ -830,7 +839,7 @@ export function dopoBattaglia(s, b) {
   if (!(vinta && motivo.tipo === 'assalto')) r.fama += rinomanza(s, vinta ? 'vittoria' : 'sconfitta'); // assaltare dei viaggiatori non fa onore
   const furbi = 1 + dono(s, 'astuzia', 2) / 100;
   if (vinta) { const x = raccogli(s, b, morti); r.bottino = x.pezzi; r.viveri = x.viveri; s.viveri += x.viveri; }
-  if (vinta) { s.vinte++; r.fiorini = Math.round(Math.max(10, caso(s, ...C.bottino) + (p.forza || 0) * C.bottino_per_forza) * furbi); } else r.fiorini = -Math.round(s.fiorini * C.sconfitta_perdita);
+  if (vinta) { s.vinte++; r.fiorini = Math.round(Math.max(10, caso(s, ...C.bottino) + (p.forza || 0) * C.bottino_per_forza + rinforzi(p) * C.bottino_per_rinforzo) * furbi); } else r.fiorini = -Math.round(s.fiorini * C.sconfitta_perdita);
   s.fiorini += r.fiorini; s.bottino = vinta && r.bottino.length ? { pezzi: r.bottino, fiorini: r.fiorini, viveri: r.viveri } : null;
   const g = motivo.gruppo != null ? gruppo(s, motivo.gruppo) : null;
   if (g && vinta) {
@@ -909,7 +918,9 @@ export function carica(testo) {
   if (s.evento && !DATI.eventi[s.evento.id]) s.evento = null;
   // i gruppi in giro: chi non torna con i dati si lascia cadere; la banda del contratto, se manca, si riaccampa
   s.gruppi = (Array.isArray(s.gruppi) ? s.gruppi : []).filter((g) => g && Number.isInteger(g.id) && W.gruppi[g.tipo] && cella(g.cella) && (W.gruppi[g.tipo].ostile ? DATI.bande[g.banda] && cella(g.tana) && Number.isFinite(g.forza) : W.citta[g.da] && W.citta[g.a]));
-  for (const g of s.gruppi) { if (!Array.isArray(g.strada) || !g.strada.every(cella)) g.strada = []; if (g.meta != null && !cella(g.meta)) g.meta = null; }
+  // quanti uomini: fra i suoi e tutti i rinforzi; se no (salvataggi di prima, dati cambiati) si rifa' dal numero del gruppo
+  const giusti = (n, banda) => Number.isInteger(n) && n >= 1 && n <= uominiBanda(banda, 99).length;
+  for (const g of s.gruppi) { if (!Array.isArray(g.strada) || !g.strada.every(cella)) g.strada = []; if (g.meta != null && !cella(g.meta)) g.meta = null; if ('quanti' in g && !giusti(g.quanti, g.banda || W.gruppi[g.tipo].banda)) delete g.quanti; }
   if (!Number.isInteger(s.prossimo) || s.gruppi.some((g) => g.id >= s.prossimo)) s.prossimo = Math.max(0, ...s.gruppi.map((g) => g.id)) + 1;
   if (s.incontro && !gruppo(s, s.incontro.gruppo)) s.incontro = null;
   if (s.bersaglio != null && !gruppo(s, s.bersaglio)) s.bersaglio = null;
@@ -939,6 +950,7 @@ export function carica(testo) {
   if (s.inBattaglia?.mappa === 'villaggio') s.inBattaglia.mappa = 'aperto'; // il borgo con case e muretti c'e' stato per poco: la battaglia si combatte in campo aperto
   if (s.inBattaglia && (!campoValido(s.inBattaglia.mappa) || !DATI.bande[s.inBattaglia.banda])) s.inBattaglia = null;
   if (s.inBattaglia && 'come' in s.inBattaglia && !DATI.campi.schieramenti[s.inBattaglia.come]) delete s.inBattaglia.come;
+  if (s.inBattaglia && 'quanti' in s.inBattaglia && !giusti(s.inBattaglia.quanti, s.inBattaglia.banda)) delete s.inBattaglia.quanti;
   aggiornaOfferte(s); aggiornaReclute(s); aggiornaBottega(s);
   return s;
 }
