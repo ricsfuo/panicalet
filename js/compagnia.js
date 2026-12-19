@@ -200,6 +200,10 @@ export const uominiBanda = (banda, n) => [...DATI.bande[banda].uomini, ...(DATI.
 const rinforzi = (p) => Math.max(0, (p.quanti ?? 0) - (DATI.bande[p.banda]?.uomini.length ?? 0));
 /** Quanti uomini ha un gruppo sulla mappa (deciso quando nasce; i gruppi dei salvataggi di prima lo prendono dal numero del gruppo). */
 export const quantiGruppo = (s, g) => g.quanti ?? quantiBanda(s, g.banda || DATI.mondo.gruppi[g.tipo].banda, g.id);
+/** La tabarda dei soldati di una parte, se c'e'. */
+export const tabardaDi = (fazione) => (fazione && DATI.protezioni.corpi[`tabarda_${fazione}`]?.riservata ? `tabarda_${fazione}` : '');
+/** Un pezzo che il giocatore non puo' avere: le tabarde dei soldati. Non si compra, non si raccoglie, non esce fra i leggendari. */
+export const riservato = (tipo, id) => !!pezzo(tipo, id)?.riservata;
 /** Le schede dei nemici della battaglia preparata. */
 export function nemici(s) {
   const p = s.inBattaglia; if (!p) return null;
@@ -208,6 +212,7 @@ export function nemici(s) {
     const d = { ...DATI.unita[id], id: `${id}_${i}`, ...(i === 0 && p.motivo?.capo ? { nome: p.motivo.capo } : {}) }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] = Math.max(1, d[k] + p.forza * DATI.mondo.punti_forza);
     // i pezzi: un dado tutto loro, dal seme della battaglia, cosi' le schede dei nemici sono sempre le stesse
     ['arma', 'corpo', 'elmo', 'scudo'].forEach((t, k) => { if (!d[t]) return; const r = { dado: (p.seme ^ Math.imul(i * 4 + k + 1, 0x9e3779b1)) | 0 }, x = caso(r, 1, 100); if (x <= p3 + p2) d[t] = superiore(t, d[t], x <= p3 ? 3 : 2); });
+    if (tabardaDi(p.motivo?.fazione)) d.corpo = tabardaDi(p.motivo.fazione); // i soldati di una parte: la tabarda col suo stemma
     return d;
   });
 }
@@ -376,7 +381,7 @@ function raccogli(s, b, morti) {
   const E = EQ(), r = dadoAParte(s, `bottino${s.battaglie}`), w = dono(s, 'astuzia', 2), presi = [], max = E.bottino_max + Math.floor(w / 25), prob = E.bottino * (1 + w / 100);
   for (const u of b.uomini.filter((x) => x.squadra && !x.vivo)) {
     if (presi.length >= max) break; if (caso(r, 1, 100) > prob) continue;
-    const v = TIPI.filter((t) => u.d[t] && pezzo(t, u.d[t])); if (v.length) { const t = scegli(r, v); presi.push({ tipo: t, id: u.d[t] }); }
+    const v = TIPI.filter((t) => u.d[t] && pezzo(t, u.d[t]) && !riservato(t, u.d[t])); if (v.length) { const t = scegli(r, v); presi.push({ tipo: t, id: u.d[t] }); }
   }
   if (caso(r, 1, 10000) <= probLeggendario(s) * 100) presi.push(scegli(r, leggendari()));
   for (const sc of morti) for (const t of TIPI) if (sc[t]) presi.push({ tipo: t, id: sc[t] });
@@ -391,11 +396,11 @@ export const gradoPezzo = (tipo, id) => pezzo(tipo, id)?.grado || 1;
 export const RARITA = ['', 'Comune', 'Non comune', 'Raro', 'Leggendario'];
 export const rarita = (tipo, id) => (tipo === 'pozione' ? '' : RARITA[gradoPezzo(tipo, id)]);
 /** Tutti i pezzi leggendari. */
-const leggendari = () => [...Object.keys(DATI.armi).map((id) => ({ tipo: 'arma', id })), ...['corpo', 'elmo', 'scudo'].flatMap((t) => Object.keys(DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).map((id) => ({ tipo: t, id })))].filter((p) => gradoPezzo(p.tipo, p.id) >= 4);
+const leggendari = () => [...Object.keys(DATI.armi).map((id) => ({ tipo: 'arma', id })), ...['corpo', 'elmo', 'scudo'].flatMap((t) => Object.keys(DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]).map((id) => ({ tipo: t, id })))].filter((p) => gradoPezzo(p.tipo, p.id) >= 4 && !riservato(p.tipo, p.id));
 /** Lo stesso pezzo, di grado g: della stessa famiglia d'armi o della stessa classe di protezione. Se non c'e', il pezzo com'era. */
 export function superiore(tipo, id, g) {
   const x = pezzo(tipo, id); if (!x || tipo === 'pozione') return id; const v = tipo === 'arma' ? DATI.armi : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[tipo]];
-  const stessa = (k) => (tipo === 'arma' ? (v[k].base || k) === (x.base || id) : v[k].classe === x.classe) && (v[k].grado || 1) === g;
+  const stessa = (k) => (tipo === 'arma' ? (v[k].base || k) === (x.base || id) : v[k].classe === x.classe) && (v[k].grado || 1) === g && !v[k].riservata;
   return Object.keys(v).find((k) => stessa(k) && figura(tipo, k) === figura(tipo, id)) || Object.keys(v).find(stessa) || id;
 }
 /** Il bottino in attesa dopo una vittoria: i pezzi da scegliere, i fiorini e le razioni gia' presi, il posto nei bagagli. */
@@ -831,14 +836,14 @@ export function rispondi(s, id) {
   const o = incontroOra(s), c = o?.scelte.find((x) => x.id === id); if (!c || c.no) return null;
   if (o.assedio) {
     const G = DATI.mondo.guerra, r = { ...nuovoEsito(), testo: '' }; s.incontro = null;
-    if (id === 'combatti') { s.pm = 0; if (preparaBattaglia(s, G.campo, G.guarnigione, { tipo: 'assedio', citta: o.assedio }, forzaNemici(s, G.guarnigione), difensori(s))) { r.battaglia = true; r.testo = 'All’assalto delle mura!'; } }
+    if (id === 'combatti') { s.pm = 0; if (preparaBattaglia(s, G.campo, G.guarnigione, { tipo: 'assedio', citta: o.assedio, fazione: s.guerra.nemico }, forzaNemici(s, G.guarnigione), difensori(s))) { r.battaglia = true; r.testo = 'All’assalto delle mura!'; } }
     else r.testo = 'Vi ritirate fuori dal tiro delle balestre.';
     return r;
   }
   const W = DATI.mondo, g = o.gruppo, G = W.gruppi[g.tipo], t = adesso(s), r = { ...nuovoEsito(), testo: '' };
   const battaglia = (tipo) => {
     s.incontro = null; s.pm = 0;
-    if (preparaBattaglia(s, G.fermo ? 'selva' : campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}) }, g.forza ?? forzaNemici(s, G.banda), quantiGruppo(s, g))) { r.battaglia = true; return; }
+    if (preparaBattaglia(s, G.fermo ? 'selva' : campoPer(s), g.banda || G.banda, { tipo, gruppo: g.id, ...(g.capo ? { capo: g.capo } : {}), ...(o.loro ? { sorpresi: true } : {}), ...(g.fazione ? { fazione: g.fazione } : {}) }, g.forza ?? forzaNemici(s, G.banda), quantiGruppo(s, g))) { r.battaglia = true; return; }
     s.viveri = Math.floor(s.viveri / 2); g.calma = t + W.calma.pagati; r.testo += ' Nessuno è in grado di combattere: ve la date a gambe, lasciando indietro metà dei viveri.';
   };
   const tipo = g.contratto ? 'contratto' : 'gruppo';
@@ -1113,15 +1118,16 @@ export function carica(testo) {
   if (!Number.isFinite(s.reclutati)) s.reclutati = 0;
   if (!Number.isFinite(s.fama) || s.fama < 0) s.fama = 0;
   // bagagli e bottega: i pezzi spariti dai dati si lasciano cadere
-  s.bagagli = Array.isArray(s.bagagli) ? s.bagagli.filter((x) => x && TIPI.includes(x.tipo) && pezzo(x.tipo, x.id)).map((x) => ({ tipo: x.tipo, id: x.id })) : [];
+  for (const u of s.uomini) for (const t of TIPI) if (u[t] && riservato(t, u[t])) u[t] = ''; // le tabarde dei soldati non sono della compagnia
+  s.bagagli = Array.isArray(s.bagagli) ? s.bagagli.filter((x) => x && TIPI.includes(x.tipo) && pezzo(x.tipo, x.id) && !riservato(x.tipo, x.id)).map((x) => ({ tipo: x.tipo, id: x.id })) : [];
   // le migliorie: un grado intero per ognuna di quelle che ci sono nei dati; le altre si lasciano cadere
   const mg = s.migliorie && typeof s.migliorie === 'object' ? { ...s.migliorie } : {}; s.migliorie = {};
   if (mg.sentinelle && !mg.astuzia) mg.astuzia = mg.sentinelle; // le sentinelle sono diventate l'astuzia
   for (const [id, x] of Object.entries(DATI.migliorie.elenco)) if (Number.isInteger(mg[id]) && mg[id] > 0) s.migliorie[id] = Math.min(mg[id], x.valori.length);
   // il bottino in attesa: solo pezzi che ci sono nei dati
-  const bt = s.bottino; s.bottino = bt && typeof bt === 'object' && Array.isArray(bt.pezzi) ? { pezzi: bt.pezzi.filter((p) => p && TIPI.includes(p.tipo) && pezzo(p.tipo, p.id)), fiorini: Number.isFinite(bt.fiorini) ? bt.fiorini : 0, viveri: Number.isFinite(bt.viveri) ? bt.viveri : 0 } : null;
+  const bt = s.bottino; s.bottino = bt && typeof bt === 'object' && Array.isArray(bt.pezzi) ? { pezzi: bt.pezzi.filter((p) => p && TIPI.includes(p.tipo) && pezzo(p.tipo, p.id) && !riservato(p.tipo, p.id)), fiorini: Number.isFinite(bt.fiorini) ? bt.fiorini : 0, viveri: Number.isFinite(bt.viveri) ? bt.viveri : 0 } : null;
   if (s.bottino && !s.bottino.pezzi.length) s.bottino = null;
-  if (s.bottega && !(W.citta[s.bottega.citta] && Number.isFinite(s.bottega.giorno) && Array.isArray(s.bottega.lista) && s.bottega.lista.every((x) => x && pezzo(x.tipo, x.id) && Number.isFinite(x.prezzo)))) s.bottega = null;
+  if (s.bottega && !(W.citta[s.bottega.citta] && Number.isFinite(s.bottega.giorno) && Array.isArray(s.bottega.lista) && s.bottega.lista.every((x) => x && pezzo(x.tipo, x.id) && !riservato(x.tipo, x.id) && Number.isFinite(x.prezzo)))) s.bottega = null;
   for (const u of s.uomini) if ('riserva' in u && (typeof u.riserva !== 'boolean' || u.id === s.eroe)) u.riserva = false;
   for (const u of s.uomini) if (typeof u.pozione !== 'string' || (u.pozione && !DATI.pozioni[u.pozione])) u.pozione = '';
   const tr = Object.keys(TRUCCHI).filter((k) => s.trucchi?.[k] === true); delete s.trucchi; if (tr.length) { s.trucchi = Object.fromEntries(tr.map((k) => [k, true])); trucca(s); }

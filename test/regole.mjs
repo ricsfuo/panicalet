@@ -723,6 +723,22 @@ console.log(`${n} controlli, ${no} falliti`);
     { const y = C.nuova('normale', 'lapo', 53); y.giorno = Gg.giorno; y.evento = { id: 'guerra' }; C.scegliEvento(y, 1); y.citta = 'assisi'; y.cella = m.dove.assisi; y.giorno = C.fineGuerra(y); passa(y, 1);
       ok(y.guerra.parte === 'assisi' && y.finita && !y.trionfo && y.finita.includes('pace'), 'guerra: passato il tempo, la pace si fa senza di voi e la partita finisce');
       const j = JSON.parse(C.salva(y)); j.guerra.nemico = 'siena'; ok(C.carica(JSON.stringify(j)).guerra === null, 'salvataggio: una guerra con una parte che non c’è, via'); }
+    // le tabarde: i soldati di ogni parte portano il loro stemma; il giocatore non le ha mai
+    const PC = DATI.protezioni.corpi, TB = Object.keys(PC).filter((k) => PC[k].riservata), FIG = ['grifo', 'leone', 'croce'];
+    ok(Object.keys(F).every((f) => TB.includes(C.tabardaDi(f))) && TB.every((k) => { const st = PC[k].stemma; return st && st.campo.length >= 1 && st.campo.length <= 2 && st.figure.length && st.figure.every((x) => FIG.includes(x.tipo) && /^#[0-9a-f]{6}$/i.test(x.colore) && (x.lato === undefined || x.lato === 0 || x.lato === 1)); }), 'tabarde: una per parte, con uno stemma ben fatto');
+    ok(TB.every((k) => !JSON.stringify([DATI.compagnia, DATI.reclute, DATI.eventi, DATI.unita, DATI.migliorie]).includes(`"${k}"`)), 'tabarde: non si comprano, non vengono con le reclute, non escono dagli eventi');
+    ok(Object.keys(PC).every((k) => [1, 2, 3, 4].every((gr) => !C.riservato('corpo', C.superiore('corpo', k, gr)))), 'tabarde: mai fra i pezzi migliori dei nemici');
+    { const y = C.nuova('normale', 'lapo', 54); C.esci(y); const so = y.gruppi.find((g) => g.tipo === 'soldati'); y.gruppi = [so]; y.cella = M.vicini(m, so.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); so.sosta = C.adesso(y) + 9;
+      C.muovi(y, so.cella); C.rispondi(y, 'attacca'); ok(C.nemici(y).every((d) => d.corpo === C.tabardaDi(so.fazione)), 'tabarde: i soldati assaltati portano quella della loro parte');
+      const E = DATI.compagnia.equipaggiamento, b0 = E.bottino; E.bottino = 100; const bt = new R.Battaglia(y.inBattaglia.mappa, 1, 'normale', C.schieramento(y, y.inBattaglia.mappa), C.nemici(y));
+      for (const u of bt.uomini.filter((x) => x.squadra)) u.vita = 0; bt.vincitore = 0; const rb = C.dopoBattaglia(y, bt); E.bottino = b0; ok(rb.bottino.length && !rb.bottino.some((p) => C.riservato(p.tipo, p.id)), 'tabarde: dal bottino dei soldati restano fuori'); }
+    { const y = C.nuova('normale', 'lapo', 55); C.esci(y); const mc = y.gruppi.find((g) => g.tipo === 'mercanti'); y.gruppi = [mc]; y.cella = M.vicini(m, mc.cella).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); mc.sosta = C.adesso(y) + 9;
+      C.muovi(y, mc.cella); C.rispondi(y, 'attacca'); ok(C.nemici(y).every((d) => !C.riservato('corpo', d.corpo)), 'tabarde: le guardie delle carovane non le portano'); }
+    { const y = C.nuova('normale', 'lapo', 56); y.giorno = Gg.giorno; y.evento = { id: 'guerra' }; C.scegliEvento(y, 1); C.esci(y); y.gruppi = []; y.visti = Object.keys(DATI.eventi);
+      y.cella = M.vicini(m, m.dove.perugia).find((q) => m.passo[q] < Infinity && !m.citta.has(q)); C.muovi(y, m.dove.perugia); C.rispondi(y, 'combatti');
+      ok(C.nemici(y).every((d) => d.corpo === 'tabarda_perugia'), 'tabarde: anche la guarnigione sulle mura'); }
+    { const y = C.nuova('normale', 'lapo', 57), j = JSON.parse(C.salva(y)); j.uomini[0].corpo = TB[0]; j.bagagli.push({ tipo: 'corpo', id: TB[1] }); const l = C.carica(JSON.stringify(j));
+      ok(l && !l.uomini.some((u) => C.riservato('corpo', u.corpo)) && !l.bagagli.some((p) => C.riservato(p.tipo, p.id)), 'salvataggio: le tabarde dei soldati non restano alla compagnia'); }
   }
   // salvataggi
   const v7 = JSON.parse(C.salva(C.nuova('normale', 'lapo', 33))); v7.versione = 7; for (const k of ['cella', 'turno', 'pm', 'via', 'bersaglio', 'mosso', 'gruppi', 'prossimo', 'incontro', 'malvisti']) delete v7[k];
