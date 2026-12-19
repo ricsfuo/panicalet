@@ -17,6 +17,8 @@ function caso(s, a, b) {
 const scegli = (s, v) => v[caso(s, 0, v.length - 1)];
 export const giorni = (n) => `${n} ${n === 1 ? 'giorno' : 'giorni'}`;
 function scrivi(s, t) { s.registro.unshift(t); s.registro.length = Math.min(s.registro.length, DATI.compagnia.registro_max); }
+/** La prima lettera minuscola, per mettere un titolo dentro una frase: i nomi delle citta' restano maiuscoli. */
+const minuscola = (t) => t.replace(/^./, (c) => c.toLowerCase());
 
 /** Il nome della compagnia: spazi in ordine, non vuoto, non troppo lungo. */
 export const NOME_MAX = 30;
@@ -164,6 +166,8 @@ export function migliora(s, id) {
 /** Le razioni che si mangiano in un giorno: una a testa, meno con le salmerie. */
 export const consumo = (s) => Math.max(1, Math.round(s.uomini.length * (1 - dono(s, 'salmerie') / 100)));
 /** Mette in riserva un uomo, o lo rimette tra chi combatte. In riserva scende in campo solo se mancano gli altri. */
+/** Fa scendere in campo chi resta fuori perche' i posti sono pochi: passa davanti agli altri, e resta fuori l'ultimo. */
+export function davanti(s, id) { const i = s.uomini.findIndex((x) => x.id === id); if (i < 0 || s.uomini[i].id === s.eroe) return false; const [u] = s.uomini.splice(i, 1); u.riserva = false; s.uomini.unshift(u); return true; }
 export function riserva(s, id) { const u = s.uomini.find((x) => x.id === id); if (!u || u.id === s.eroe) return false; u.riserva = !u.riserva; return true; }
 /** Come sta, in poche parole. */
 export function salute(sc) { const m = vitaMax(sc); return sc.letto ? `A letto, ${giorni(sc.letto)}` : sc.ferita ? `Vita ${m - sc.ferita}/${m}` : 'In forze'; }
@@ -195,6 +199,8 @@ function rinomanza(s, k) { const prima = s.fama; s.fama = Math.max(0, prima + DA
 /** Quanti uomini ha una banda: i suoi, piu' i rinforzi che la fama attira (uno ogni tanti punti) e, appena ci si e' fatti un nome, a volte uno in piu' (dado pari o dispari). */
 export function quantiBanda(s, banda, dado = 0) { const b = DATI.bande[banda], f = Math.floor((s.fama || 0) / DATI.compagnia.fama.rinforzi_ogni); return b.uomini.length + Math.min((b.rinforzi || []).length, f + (f ? dado & 1 : 0)); }
 /** Gli uomini di una banda, rinforzi compresi: i primi n. */
+/** Quanti uomini si possono trovare contro una banda, in parole: «5 uomini», o «5 o 6 uomini» quando la fama ne puo' aggiungere uno. */
+export function quantiDetto(s, banda) { const a = quantiBanda(s, banda, 0), b = quantiBanda(s, banda, 1); return a === b ? `${a} uomini` : `${a} o ${b} uomini`; }
 export const uominiBanda = (banda, n) => [...DATI.bande[banda].uomini, ...(DATI.bande[banda].rinforzi || [])].slice(0, n ?? DATI.bande[banda].uomini.length);
 /** Quanti rinforzi aveva la banda della battaglia p, oltre ai suoi uomini. */
 const rinforzi = (p) => Math.max(0, (p.quanti ?? 0) - (DATI.bande[p.banda]?.uomini.length ?? 0));
@@ -218,7 +224,7 @@ export function nemici(s) {
 }
 /** Un contratto in parole: titolo e descrizione. */
 export function testoContratto(k) {
-  const t = DATI.mondo.contratti[k.tipo], m = (x) => x.replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome).replace(/\{capo\}/g, k.capo || 'il bandito').replace(/\{merce\}/g, DATI.mondo.merci[k.merce]?.detto || 'il carico').replace(/\{carico\}/g, t.carico || 0);
+  const t = DATI.mondo.contratti[k.tipo], L = t.lavori?.[k.lavoro], m = (x) => x.replace(/\{lavoro\}/g, L?.nome || '').replace(/\{lavoro_descr\}/g, L?.descr || '').replace(/\{meta\}/g, citta(k.meta).nome).replace(/\{da\}/g, citta(k.da).nome).replace(/\{capo\}/g, k.capo || 'il bandito').replace(/\{merce\}/g, DATI.mondo.merci[k.merce]?.detto || 'il carico').replace(/\{carico\}/g, t.carico || 0);
   return { titolo: m(k.reliquia && t.titolo_dopo ? t.titolo_dopo : t.titolo), descr: m(t.descr), banda: DATI.bande[k.banda] };
 }
 /** Dove porta il contratto, come cella: la banda da cercare, la citta' dove arrivare (o dove riportare la reliquia). Null senza contratto. */
@@ -232,7 +238,8 @@ export function metaContratto(s) {
 function dadoAParte(s, chiave = '') { let h = 0; for (const c of s.citta + chiave) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); return { dado: s.dado ^ h ^ Math.imul(s.giorno, 0x9e3779b1) }; }
 function nuoveOfferte(s) {
   // ogni offerta di un tipo diverso, e nessuna verso la meta del contratto che si ha gia'
-  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && !chiusa(s, k) && k !== s.contratto?.meta && giorniPer(s, k, qui) <= 3), tipi = Object.keys(C), lista = [], r = dadoAParte(s, 'lavoro');
+  const prezzo = (t, forza, gg) => Math.round(Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg) * (1 + dono(s, 'trattativa', 2) / 100));
+  const C = DATI.mondo.contratti, qui = s.citta, vicine = Object.keys(DATI.mondo.citta).filter((k) => k !== qui && !chiusa(s, k) && k !== s.contratto?.meta && giorniPer(s, k, qui) <= 3), tipi = Object.keys(C).filter((x) => !C[x].in_citta), lista = [], r = dadoAParte(s, 'lavoro');
   for (let i = caso(r, 2, 3); i > 0 && vicine.length && tipi.length; i--) {
     const tipo = tipi.splice(caso(r, 0, tipi.length - 1), 1)[0], t = C[tipo];
     // l'accampamento: quello libero piu' vicino a questa citta', e la meta e' la citta' aperta piu' vicina a lui
@@ -240,8 +247,15 @@ function nuoveOfferte(s) {
     if (t.sul_posto === 'campo' && !campo) { i++; continue; }
     const meta = campo ? Object.keys(DATI.mondo.citta).filter((c) => !chiusa(s, c)).sort((a, b) => M.distanza(Mr, Mr.dove[a], campo.cella) - M.distanza(Mr, Mr.dove[b], campo.cella))[0] : vicine.splice(caso(r, 0, vicine.length - 1), 1)[0], banda = scegli(r, t.bande), forza = forzaNemici(s, banda) + (t.forza_extra || 0), gg = giorniPer(s, meta, qui);
     if (campo && gg > 3) { i++; continue; } // un accampamento troppo lontano: non e' affare di questa citta'
-    const premio = Math.round(Math.max(40, caso(r, ...t.premio) + forza * t.per_forza + (t.per_giorno || 0) * gg) * (1 + dono(s, 'trattativa', 2) / 100));
+    const premio = prezzo(t, forza, gg);
     lista.push({ tipo, da: qui, meta, banda, forza, premio, scadenza: s.giorno + gg * (tipo === 'reliquia' ? 2 : 1) + t.giorni_extra, ...(t.capi ? { capo: scegli(r, t.capi) } : {}), ...(campo ? { campo: campo.id } : {}), ...(t.carico ? { merce: scegli(r, DATI.mondo.citta[meta].chiede || Object.keys(DATI.mondo.merci)) } : {}) });
+  }
+  // sempre un lavoro alla portata: se nessuna offerta e' contro la banda piu' debole, la piu' adatta la diventa (chi e' in rovina deve potersi rialzare)
+  const debole = (t) => [...t.bande].sort((a, b) => DATI.bande[a].forza - DATI.bande[b].forza)[0], min = Math.min(...Object.values(C).filter((t) => !t.in_citta).map((t) => DATI.bande[debole(t)].forza));
+  if (lista.length && !lista.some((o) => DATI.bande[o.banda].forza <= min)) {
+    const o = lista.find((x) => !x.campo && DATI.bande[debole(C[x.tipo])].forza <= min);
+    if (o) { const t = C[o.tipo]; o.banda = debole(t); o.forza = forzaNemici(s, o.banda) + (t.forza_extra || 0); o.premio = prezzo(t, o.forza, giorniPer(s, o.meta, qui)); }
+    else if (C.lavori) { const t = C.lavori; lista.push({ tipo: 'lavori', da: qui, meta: qui, premio: caso(r, ...t.premio) + t.per_uomo * s.uomini.length, scadenza: s.giorno, lavoro: caso(r, 0, t.lavori.length - 1) }); } // nessuna si presta (difese, taglie, accampamenti): una giornata di lavoro in citta'
   }
   s.offerte = { citta: qui, giorno: s.giorno, lista };
 }
@@ -253,15 +267,30 @@ export const offerte = (s) => (s.citta && !malvisti(s) && s.offerte?.citta === s
 /** Perche' un'offerta non si puo' firmare: un contratto gia' in corso, o un carico che non entra nei carri. */
 export function noAccetta(s, i) {
   const k = offerte(s)[i], T = k && DATI.mondo.contratti[k.tipo]; if (!k) return 'Non c’è più';
+  if (T.in_citta) return fermo(s) ? 'Non adesso' : '';
   if (s.contratto) return 'Avete già un contratto';
   if (T.sul_posto === 'campo' && !gruppo(s, k.campo)) return 'L’accampamento non c’è più';
   return T.carico && carico(s) + T.carico > caricoMax(s) ? `Il carico vuole ${T.carico} posti sui carri, ne avete ${caricoMax(s) - carico(s)} liberi` : '';
 }
+/** Una giornata di lavoro per il consiglio della citta': non si combatte, e si e' pagati. Null se non si puo'. */
+export function lavora(s, i) {
+  const k = offerte(s)[i], T = k && DATI.mondo.contratti[k.tipo]; if (!T?.in_citta || !s.citta || noAccetta(s, i)) return null;
+  s.offerte.lista.splice(i, 1); s.fiorini += k.premio; const L = T.lavori[k.lavoro], r = nuovoEsito(), g0 = s.giorno; s.via = null; s.bersaglio = null;
+  r.righe.push(`Una giornata di lavoro: ${minuscola(L.nome)}. Il consiglio di ${citta(k.da).nome} paga ${k.premio} fiorini.`); scrivi(s, `Giorno ${g0}: ${minuscola(L.nome)} a ${citta(k.da).nome}, per ${k.premio} fiorini.`);
+  while (s.giorno === g0 && !s.finita) { turno(s, r, 1); if (s.giorno === g0 && fermo(s)) break; }
+  return r;
+}
+/** Si lascia il contratto che si ha: niente paga, la voce gira come per uno scaduto. Null se non si puo'. */
+export function lasciaContratto(s) {
+  const k = s.contratto; if (!k || s.inBattaglia || s.finita) return null;
+  const r = { righe: [] }; libera(s); perdi(s, r, false); const fama = rinomanza(s, 'fallito');
+  const t = `Lasciate il contratto: ${minuscola(testoContratto(k).titolo)}. Niente paga, e la voce gira.`; scrivi(s, `Giorno ${s.giorno}: ${t}`); return { testo: t, fama };
+}
 export function accetta(s, i) {
-  const k = offerte(s)[i]; if (!k || noAccetta(s, i)) return false;
+  const k = offerte(s)[i]; if (!k || noAccetta(s, i) || DATI.mondo.contratti[k.tipo].in_citta) return false;
   s.offerte.lista.splice(i, 1); s.contratto = k; const sp = DATI.mondo.contratti[k.tipo].sul_posto;
   if (sp === 'campo') { const g = gruppo(s, k.campo); g.contratto = true; g.visto = true; k.gruppo = g.id; } // il consiglio vi dice dov'e': si segna sulla mappa
-  else if (sp) k.gruppo = covo(s, k).id; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${testoContratto(k).titolo.toLowerCase()} (${k.premio} fiorini).`); return true;
+  else if (sp) k.gruppo = covo(s, k).id; scrivi(s, `Giorno ${s.giorno}: contratto preso, ${minuscola(testoContratto(k).titolo)} (${k.premio} fiorini).`); return true;
 }
 // ---------------------------------------------------------------- commercio
 /** Quanto si carica sui carri: qualcosa di base e qualcosa per ogni uomo. */
@@ -504,7 +533,7 @@ function iniziaGuerra(s, parte, righe) {
   const W = DATI.mondo, F = W.fazioni, nemico = Object.keys(F).find((f) => f !== parte); if (!F[parte] || !nemico || s.guerra) return;
   s.guerra = { parte, nemico, giorno: s.giorno, riserve: W.guerra.riserve };
   if (s.citta && chiusa(s, s.citta)) { righe.push(`Le guardie di ${citta(s.citta).nome} vi accompagnano fuori dalle porte.`); s.citta = ''; }
-  const k = s.contratto; if (k && (chiusa(s, k.da) || chiusa(s, k.meta))) { libera(s); s.contratto = null; righe.push(`Il contratto non vale più: ${testoContratto(k).titolo.toLowerCase()}.`); }
+  const k = s.contratto; if (k && (chiusa(s, k.da) || chiusa(s, k.meta))) { libera(s); s.contratto = null; righe.push(`Il contratto non vale più: ${minuscola(testoContratto(k).titolo)}.`); }
   for (const c of F[parte].citta) delete s.malvisti[c];
   s.offerte = null;
   for (const f of Object.keys(F)) for (let k2 = 0; k2 < W.guerra.pattuglie && mancanti(s, 'soldati').includes(f) && !piena(s); k2++) nasce(s, 'soldati', true, f);
@@ -705,6 +734,7 @@ function turno(s, r, riposo = 1) {
   s.turno++;
   if (s.turno >= DATI.mondo.turni_al_giorno) { s.turno = 0; fineGiorno(s, r, riposo); }
   s.pm = movimento(s);
+  if (s.finita) { s.incontro = null; s.evento = null; } // la compagnia si e' sciolta: nessuno sbarra piu' la strada
 }
 function fineGiorno(s, r, riposo) {
   const W = DATI.mondo, P = W.probabilita, k = s.contratto, g = passaGiorno(s, riposo); r.righe.push(...g.righe); r.giorno = true;
@@ -716,7 +746,7 @@ function fineGiorno(s, r, riposo) {
   }
   s.mosso = false;
   if (s.contratto && s.giorno > s.contratto.scadenza && !(s.inBattaglia && s.inBattaglia.motivo?.tipo !== 'evento')) {
-    const t = `Il contratto è scaduto: ${testoContratto(s.contratto).titolo.toLowerCase()}. Niente paga, e la voce gira.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); libera(s); perdi(s, r, false); rinomanza(s, 'fallito');
+    const t = `Il contratto è scaduto: ${minuscola(testoContratto(s.contratto).titolo)}. Niente paga, e la voce gira.`; r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`); libera(s); perdi(s, r, false); rinomanza(s, 'fallito');
   }
   guerraDelGiorno(s, r); if (s.finita) return;
   if (!fermo(s)) seguito(s, r);
@@ -1076,11 +1106,14 @@ export function dopoBattaglia(s, b) {
     if (motivo.tipo === 'assalto') { const f = caso(s, ...G.bottino), v = caso(s, ...G.viveri); s.fiorini += f; s.viveri += v; r.fiorini += f; r.righe.push(`${G.per_fazione ? 'Addosso a loro' : 'Nei carri'}: ${f} fiorini e ${v} razioni.`); }
   } else if (g) g.calma = adesso(s) + DATI.mondo.calma.vinti; // vi hanno battuti: si prendono quel che vogliono e vi lasciano stare
   const k = s.contratto;
+  // il capo caduto resta caduto anche se la battaglia e' persa: la taglia e' di chi lo butta giu', e i suoi vanno avanti senza di lui
+  const capoGiu = !!motivo.capo && b.uomini.some((u) => u.squadra && u.nome === motivo.capo && !u.vivo);
+  if (capoGiu && !vinta && g) { delete g.capo; r.righe.push(`${motivo.capo} resta sul campo: i suoi se ne vanno senza di lui.`); }
   if (vinta && motivo.tipo === 'contratto' && k?.tipo === 'reliquia' && !k.reliquia && k.gruppo === motivo.gruppo) { k.reliquia = true; k.gruppo = null; r.righe.push(`Il reliquiario è vostro: ora va riportato a ${citta(k.da).nome}, entro il giorno ${k.scadenza}.`); scrivi(s, `Giorno ${s.giorno}: ripreso il reliquiario di ${citta(k.da).nome}.`); }
-  else if (vinta && motivo.tipo === 'contratto' && k && (k.gruppo == null || k.gruppo === motivo.gruppo)) {
-    const T = DATI.mondo.contratti[k.tipo];
+  else if ((vinta || (capoGiu && k?.capo === motivo.capo)) && motivo.tipo === 'contratto' && k && (k.gruppo == null || k.gruppo === motivo.gruppo)) {
+    const T = DATI.mondo.contratti[k.tipo]; if (!vinta) libera(s);
     if (T.pezzo_raro && caso(s, 1, 100) <= T.pezzo_raro) { const id = superiore('arma', DATI.unita.capobanda.arma, 3); r.bottino.unshift({ tipo: 'arma', id }); s.bottino = { pezzi: r.bottino, fiorini: r.fiorini, viveri: r.viveri }; r.righe.push(`Addosso a ${k.capo} c'è ${pezzo('arma', id).nome.toLowerCase()}.`); }
-    r.premio = k.premio; s.fiorini += k.premio; s.contratto = null; r.fama += rinomanza(s, 'contratto'); r.righe.push(`Contratto compiuto: ${k.premio} fiorini dal consiglio di ${citta(k.da).nome}.`); scrivi(s, `Giorno ${s.giorno}: contratto compiuto, ${testoContratto(k).titolo.toLowerCase()}.`); }
+    r.premio = k.premio; s.fiorini += k.premio; s.contratto = null; r.fama += rinomanza(s, 'contratto'); r.righe.push(`Contratto compiuto: ${k.premio} fiorini dal consiglio di ${citta(k.da).nome}.`); scrivi(s, `Giorno ${s.giorno}: contratto compiuto, ${minuscola(testoContratto(k).titolo)}.`); }
   if (!vinta && k && (motivo.tipo === 'scorta' || (motivo.tipo === 'contratto' && k.tipo === 'difesa') || DATI.mondo.contratti[k.tipo].carico)) { libera(s); perdi(s, r); r.fama += rinomanza(s, 'fallito'); }
   // battuti: nella rotta si lascia indietro una parte delle merci
   if (!vinta && Object.keys(s.merci).length) {
@@ -1132,6 +1165,7 @@ export function carica(testo) {
   if (!s || typeof s !== 'object' || !Number.isInteger(s.versione) || !Array.isArray(s.uomini)) throw new Error('Questo non è un salvataggio della compagnia.');
   if (s.versione > VERSIONE) throw new Error('Il salvataggio viene da una versione più nuova del gioco: aggiorna la pagina.');
   while (s.versione < VERSIONE) { if (!AGGIORNA[s.versione]) throw new Error(`Non so leggere i salvataggi della versione ${s.versione}.`); AGGIORNA[s.versione](s); }
+  for (const u of s.uomini) if (u && u.nome === 'Berta') u.nome = 'Berto'; // per ora nella compagnia non ci sono donne
   const volti = new Set(Object.values(DATI.unita).map((d) => d.volto)), P = DATI.protezioni;
   const buono = (u) => u && typeof u.id === 'string' && typeof u.nome === 'string' && volti.has(u.volto) && DATI.armi[u.arma] && (!u.corpo || P.corpi[u.corpo]) && (!u.elmo || P.elmi[u.elmo]) && (!u.scudo || P.scudi[u.scudo])
     && STATS.every((k) => Number.isFinite(u[k])) && Number.isFinite(u.ferita) && Number.isFinite(u.letto) && Array.isArray(u.ferite) && u.ferite.every((f) => DATI.compagnia.ferite_permanenti[f])
@@ -1158,7 +1192,7 @@ export function carica(testo) {
   const intero = (v) => Number.isInteger(v) && v > 0, mappa = (o, ok) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(ok));
   s.merci = mappa(s.merci, ([m, n]) => W.merci[m] && intero(n)); s.pagato = mappa(s.pagato, ([m, n]) => s.merci[m] && Number.isFinite(n) && n >= 0);
   s.spaccio = mappa(s.spaccio, ([c, v]) => W.citta[c] && v && typeof v === 'object'); for (const c in s.spaccio) s.spaccio[c] = mappa(s.spaccio[c], ([m, n]) => W.merci[m] && Number.isInteger(n) && n !== 0);
-  if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && DATI.bande[o.banda]))) s.offerte = null;
+  if (s.offerte && !(Array.isArray(s.offerte.lista) && s.offerte.lista.every((o) => W.contratti[o.tipo] && W.citta[o.meta] && W.citta[o.da] && (W.contratti[o.tipo].in_citta ? W.contratti[o.tipo].lavori[o.lavoro] : DATI.bande[o.banda])))) s.offerte = null;
   if (s.evento && !DATI.eventi[s.evento.id]) s.evento = null;
   // i gruppi in giro: chi non torna con i dati si lascia cadere; la banda del contratto, se manca, si riaccampa
   s.gruppi = (Array.isArray(s.gruppi) ? s.gruppi : []).filter((g) => g && Number.isInteger(g.id) && W.gruppi[g.tipo] && cella(g.cella) && (W.gruppi[g.tipo].ostile ? DATI.bande[g.banda] && cella(g.tana) && Number.isFinite(g.forza) : W.citta[g.da] && W.citta[g.a]) && (!W.gruppi[g.tipo].per_fazione || (W.fazioni?.[g.fazione] && W.fazioni[g.fazione].citta.includes(g.a))));

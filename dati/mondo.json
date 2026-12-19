@@ -93,6 +93,13 @@
       "premio": [130, 180], "per_forza": 12, "per_giorno": 12, "giorni_extra": 5, "bande": ["predoni", "briganti", "disertori"], "sul_posto": "covo"
     },
     "carico": {"titolo": "Portare {merce} a {meta}", "descr": "Il consiglio di {da} manda {merce} a {meta}, e il carico viaggia con voi: occupa {carico} posti sui vostri carri. Se perdete una battaglia per strada, perdete il carico e il contratto.", "premio": [55, 85], "per_forza": 6, "per_giorno": 14, "giorni_extra": 2, "bande": ["predoni", "briganti", "disertori"], "consegna": true, "carico": 6, "agguato": 18, "agguato_testo": "Un agguato: vogliono il vostro carico!", "perso": "Vi hanno portato via il carico: il contratto è perduto."},
-    "accampamento": {"titolo": "Bruciare l’accampamento presso {meta}", "descr": "Nei boschi dalle parti di {meta} c’è un accampamento di briganti, e da lì escono le bande che razziano i casali. Il consiglio di {da} sa dov’è e paga chi lo dà alle fiamme. Quello che c’è nelle capanne resta a voi.", "premio": [90, 130], "per_forza": 10, "per_giorno": 10, "giorni_extra": 5, "bande": ["accampamento"], "sul_posto": "campo"}
+    "accampamento": {"titolo": "Bruciare l’accampamento presso {meta}", "descr": "Nei boschi dalle parti di {meta} c’è un accampamento di briganti, e da lì escono le bande che razziano i casali. Il consiglio di {da} sa dov’è e paga chi lo dà alle fiamme. Quello che c’è nelle capanne resta a voi.", "premio": [90, 130], "per_forza": 10, "per_giorno": 10, "giorni_extra": 5, "bande": ["accampamento"], "sul_posto": "campo"},
+    "lavori": {"titolo": "{lavoro} a {da}", "descr": "Il consiglio di {da} cerca braccia per una giornata: {lavoro_descr} Paga la sera, e non si combatte.", "premio": [20, 35], "per_uomo": 4, "in_citta": true, "bande": [], "lavori": [
+      {"nome": "Rifare un tratto di mura", "descr": "un pezzo di mura è venuto giù con le piogge, e va rimesso in piedi prima che se ne accorga qualcuno."},
+      {"nome": "Ripulire il fossato", "descr": "il fossato sotto le mura è pieno di fango e di rovi, e così non ferma nemmeno le capre."},
+      {"nome": "Fare la guardia al mercato", "descr": "è giorno di mercato, e il consiglio vuole uomini armati tra i banchi per tenere lontani i borsaioli."},
+      {"nome": "Portare le pietre alla torre", "descr": "si alza una torre nuova, e servono spalle forti per portare le pietre su per la salita."},
+      {"nome": "Addestrare la milizia", "descr": "gli uomini del comune sanno a malapena da che parte si tiene la picca: qualcuno deve insegnarglielo."}
+    ]}
   }
 }

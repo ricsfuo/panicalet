@@ -1,5 +1,5 @@
 {
-  "fondatori": ["lapo", "duccio", "berta", "eroe", "vanni"],
+  "fondatori": ["lapo", "duccio", "berto", "eroe", "vanni"],
   "eroe": {
     "_nota": "L'eroe che si crea fondando la compagnia: prende il posto di \"eroe\" tra i fondatori. Volto, mestiere e nome li sceglie il giocatore.",
     "livello": 3,
