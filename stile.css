@@ -148,6 +148,7 @@ button:disabled { opacity: .45; cursor: default }
 /* la compagnia: accampamento, resoconto, scheda dell'uomo */
 .foglio .male { color: #ff9c7c }
 .testata > div > p { font-size: 14px; margin-top: 3px }
+.parte { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1.5px solid #17130f; border-radius: 2px; vertical-align: -1px }
 .testata > button { min-width: 88px }
 .gente { margin-top: 0 }
 .foglio .gente button { align-content: start }

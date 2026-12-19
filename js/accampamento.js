@@ -222,7 +222,7 @@ export function bivacco(avviso = '') {
 function testataCompagnia(scheda) {
   const basta = Math.floor(camp.viveri / C.consumo(camp));
   const fm = C.fama(camp), conto = `${segno('giorno')}${camp.giorno} · ${segno('fiorini')}${camp.fiorini} · ${segno('viveri')}${camp.viveri} <small class="${basta < 3 ? 'male' : ''}">(${basta === 1 ? '1 giorno' : basta + ' giorni'})</small> · ${segno('paga')}${C.pagaTotale(camp)} · ${segno('fama')}${fm.punti} <small>(${html(fm.titolo.toLowerCase())})</small>`;
-  return `<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Compagnia')}</h2><p class="spento">${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa data-indietro>Mappa</button>'}<button data-menu>Menu</button></div></div>
+  return `<div class="testata"><div><p class="insegna">${html(camp.nome)}</p><h2>${html(camp.citta ? C.dove(camp) : 'Compagnia')}</h2><p class="spento">${camp.citta && C.fazioneDi(camp.citta) ? `<i class="parte" style="background:${RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].colore}"></i>Parte di ${html(RG.DATI.mondo.fazioni[C.fazioneDi(camp.citta)].nome)}<br>` : ''}${camp.citta ? '' : `${html(C.dove(camp))} · ${html(C.momento(camp).toLowerCase())}<br>`}${conto}</p></div><div class="tasti-testata">${camp.citta ? '' : '<button data-mappa data-indietro>Mappa</button>'}<button data-menu>Menu</button></div></div>
     <div class="schede" role="tablist">${[['oggi', 'Oggi'], ['migliorie', 'Migliorie']].map(([k, t]) => `<button role="tab" data-scheda="${k}" aria-selected="${k === scheda}">${t}</button>`).join('')}</div>`;
 }
 function legaTestata(f) {
@@ -260,13 +260,13 @@ function esci() { const r = C.esci(camp); if (!r) return; salvaCamp(); carta(r.r
 /** Qualcuno sulla mappa: chi e', e cosa si fa. Assaltare dei viaggiatori chiede un secondo tocco. */
 function incontro(righe = [], esito = '') {
   const o = C.incontroOra(camp); if (!o) { accampamento(); return; } cartaDietro(); daCapo();
-  const titolo = o.ostile ? (o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : 'Gente in cammino';
+  const titolo = o.ostile ? (o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
   const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
     ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
   const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const id = x.dataset.s;
-    if (id === 'attacca' && !x.classList.contains('scelta')) { x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', `<small>Tocca ancora. Meno fama, e a ${html(C.citta(o.gruppo.da).nome)} e ${html(C.citta(o.gruppo.a).nome)} non vi vorranno vedere per un po’</small>`); return; }
+    if (id === 'attacca' && !x.classList.contains('scelta')) { x.classList.add('scelta'); x.insertAdjacentHTML('beforeend', `<small>Tocca ancora. Meno fama, e ${html(C.voceOffese(o.gruppo))} non vi vorranno vedere per un po’</small>`); return; }
     const r = C.rispondi(camp, id); if (!r) return; salvaCamp();
     if (camp.inBattaglia) allarme([r.testo.trim()]); else if (camp.incontro) incontro([], r.testo); else accampamento(r.testo.trim());
   }; });

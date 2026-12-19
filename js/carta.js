@@ -100,13 +100,19 @@ function carro(g, x, y, s) {
   g.fillStyle = '#e8dcc0'; g.beginPath(); g.moveTo(x - 7 * s, y - 5 * s); g.quadraticCurveTo(x - 1 * s, y - 13 * s, x + 5 * s, y - 5 * s); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#5a4128'; for (const dx of [-5, 3]) { g.beginPath(); g.arc(x + dx * s, y + 3 * s, 2.6 * s, 0, 7); g.fill(); g.stroke(); }
 }
-function cittaDisegnata(g, x, y, s, nome, qui) {
+/** Una bandierina col colore della fazione, sull'asta che parte da (x, y). */
+function bandierina(g, x, y, s, colore) {
+  g.strokeStyle = D.INCH; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9 * s); g.stroke();
+  g.fillStyle = colore; g.beginPath(); g.moveTo(x, y - 9 * s); g.lineTo(x + 8 * s, y - 7.2 * s); g.lineTo(x, y - 5 * s); g.closePath(); g.fill(); g.lineWidth = 1; g.stroke();
+}
+function cittaDisegnata(g, x, y, s, nome, qui, colore = '') {
   g.fillStyle = 'rgba(20,15,5,.3)'; g.beginPath(); g.ellipse(x + 2, y + 9 * s, 13 * s, 4 * s, 0, 0, 7); g.fill();
   g.lineJoin = 'round'; g.strokeStyle = D.INCH; g.lineWidth = 1.5;
   g.fillStyle = '#ddd1b3'; g.beginPath(); g.ellipse(x, y + 3 * s, 12 * s, 7 * s, 0, 0, 7); g.fill(); g.stroke();
   const case_ = [[-6, 1, 6, 5], [2, 0, 6, 6], [-2, -3, 5, 7]];
   for (const [dx, dy, w, h] of case_) { g.fillStyle = '#efe6cf'; g.beginPath(); g.rect(x + dx * s, y + dy * s, w * s, h * s); g.fill(); g.stroke(); g.fillStyle = '#a5503a'; g.beginPath(); g.moveTo(x + (dx - 1) * s, y + dy * s); g.lineTo(x + (dx + w / 2) * s, y + (dy - 4) * s); g.lineTo(x + (dx + w + 1) * s, y + dy * s); g.closePath(); g.fill(); g.stroke(); }
   g.fillStyle = '#e7dcc1'; g.beginPath(); g.rect(x + 5 * s, y - 9 * s, 4 * s, 11 * s); g.fill(); g.stroke(); g.fillStyle = '#a5503a'; g.beginPath(); g.moveTo(x + 4.4 * s, y - 9 * s); g.lineTo(x + 7 * s, y - 13 * s); g.lineTo(x + 9.6 * s, y - 9 * s); g.closePath(); g.fill(); g.stroke();
+  if (colore) bandierina(g, x + 7 * s, y - 13 * s, s * 1.7, colore);
   g.font = `600 ${Math.round(13 + 3 * s)}px Titoli, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,236,212,.92)'; g.strokeText(nome, x, y + 11 * s); g.fillStyle = qui ? '#7a1f12' : D.INCH; g.fillText(nome, x, y + 11 * s);
 }
 /** Oltre la vista della compagnia la mappa resta disegnata, ma velata: un esagono chiaro attorno alla compagnia dice fin dove vede.
@@ -144,13 +150,15 @@ function disegnaCarta() {
   const metaK = camp.contratto && camp.contratto.gruppo == null ? C.metaContratto(camp) : null; // la citta' dove porta il contratto: un cerchio d'oro, come la banda
   for (const [id, c] of Object.entries(RG.DATI.mondo.citta)) { const [x, y] = alloSchermo(...pxCella(m, m.dove[id])); if (x > -80 && y > -60 && x < W + 80 && y < H + 60) {
     if (m.dove[id] === metaK) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2.5; g.setLineDash([5, 4]); g.beginPath(); g.ellipse(x, y + 1 * s, 22 * s, 16 * s, 0, 0, 7); g.stroke(); g.setLineDash([]); }
-    cittaDisegnata(g, x, y, s, c.nome, camp.citta === id); } }
+    cittaDisegnata(g, x, y, s, c.nome, camp.citta === id, RG.DATI.mondo.fazioni?.[C.fazioneDi(id)]?.colore); } }
   const vis = new Set(C.visibili(camp).map((x) => x.id));
   for (const gr of camp.gruppi) {
     const p = ct.pos.get(gr.id); if (!p || (!vis.has(gr.id) && !ct.moti.some((x) => x.k === gr.id))) continue;
     const [x, y] = alloSchermo(p.x, p.y), r = 12 * s, nemico = C.ostile(gr); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
     if (gr.contratto) { g.strokeStyle = '#f4c64a'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.stroke(); g.setLineDash([]); }
-    medaglione(g, x, y, r, voltoGruppo(gr), nemico ? '#b8352a' : gr.tipo === 'mercanti' ? '#d9c38a' : '#8fae6a');
+    const fz = gr.fazione && RG.DATI.mondo.fazioni[gr.fazione]?.colore; // i soldati: col colore della fazione, e la sua bandierina
+    medaglione(g, x, y, r, voltoGruppo(gr), nemico ? '#b8352a' : fz || (gr.tipo === 'mercanti' ? '#d9c38a' : '#8fae6a'), fz ? 3.2 : 2.5);
+    if (fz) bandierina(g, x + r * 0.7, y - r * 0.55, s * 1.1, fz);
     if (gr.tipo === 'mercanti') carro(g, x + r * 1.05, y + r * 0.55, 0.6 * s);
   }
   const pc = ct.pos.get('c'); if (pc) {
