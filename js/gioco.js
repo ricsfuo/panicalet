@@ -229,7 +229,7 @@ function bersaglio(u, n) {
   else {
     const m = scelta && b.avvicina(u, scelta, n);
     if (m) { const r = b.colpiSubiti(u, m.passi); ante = { tipo: 'avvicina', b: n, passi: m.passi, pa: m.pa + a.pa }; nota(testoColpo(u, n, m.c) + (r ? `<p class="male">Rischi ${r === 1 ? 'un colpo libero' : r + ' colpi liberi'}</p>` : '') + `<p class="poi">Tocca ancora: ${m.passi.length === 1 ? 'un passo' : m.passi.length + ' passi'} e colpisci</p>`, n.cella, true); }
-    else { togli(); const d = RG.distanza(u.cella, n.cella), vicino = scelta && a.portata && d < a.portata[0]; nota(`<div>${html(n.nome)}</div>${html(diretto && no ? no : a?.tipo === 'spezza' && n.scudo <= 0 ? 'Non ha uno scudo' : vicino ? 'Troppo vicino per tirare' : 'Non puoi colpirlo in questo turno')}`, n.cella, true); }
+    else { togli(); const d = RG.distanza(u.cella, n.cella), vicino = scelta && a.portata && d < a.portata[0]; nota(`<div>${html(n.nome)}</div>${html(diretto && no ? no : a?.tipo === 'spezza' && n.scudo <= 0 ? 'Non ha uno scudo' : vicino ? 'Troppo vicino per tirare' : d > (a?.portata?.[1] || 1) ? 'Troppo lontano per arrivarci in questo turno: avvicinati' : 'Non puoi colpirlo in questo turno')}`, n.cella, true); }
   }
   pannelli(); sporco = true;
 }

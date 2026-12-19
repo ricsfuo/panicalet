@@ -810,7 +810,7 @@ function entra(s, r) {
     const t = { carico: `Scaricate ${dm} nei magazzini del comune di ${c.nome}: ${k.premio} fiorini.`, scorta: `Il mercante arriva sano e salvo a ${c.nome} e paga ${k.premio} fiorini.`, messaggio: `La lettera arriva al consiglio di ${c.nome}, con il sigillo intatto: ${k.premio} fiorini.`, reliquia: `Il reliquiario torna nel duomo di ${c.nome}, tra le campane a festa: ${k.premio} fiorini.` }[k.tipo];
     r.righe.push(t); scrivi(s, `Giorno ${s.giorno}: ${t}`);
   } else if (k && T.arrivo === 'battaglia' && k.meta === s.citta) {
-    if (preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'contratto' }, k.forza)) { r.righe.push(`Arrivate appena in tempo: la banda è già sotto le mura di ${c.nome}.`); r.battaglia = true; }
+    if (preparaBattaglia(s, campoPer(s), k.banda, { tipo: 'contratto' }, k.forza)) { r.righe.push(`Arrivate appena in tempo: la banda è già sui casali attorno a ${c.nome}.`); r.battaglia = true; }
     else { r.righe.push(`Nessuno è in grado di combattere: ${c.nome} resta senza difesa.`); perdi(s, r); }
   }
   else if (s.registro[0] !== `Giorno ${s.giorno}: arrivo a ${c.nome}.`) scrivi(s, `Giorno ${s.giorno}: arrivo a ${c.nome}.`);
