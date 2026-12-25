@@ -461,3 +461,12 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .selettore .valore b { align-self: end; font-size: 15px; line-height: 17px } .selettore .valore small { align-self: start; color: var(--spento); font-size: 12px; line-height: 14px }
 @media (orientation: portrait) { .selettore { grid-template-columns: 82px 44px minmax(0, 1fr) 44px } .selettore > span { font-size: 16px } }
 @media (orientation: landscape) and (max-height: 460px) { .aspetto .fregio { display: none } .aspetto .intesta p { font-size: 13px; line-height: 16px } .aspetto { gap: 5px } }
+
+/* ---------------------------------------------------------------- le testate con la scena: dove si e', disegnato dietro il titolo */
+.testata.con-scena { position: relative; min-height: 104px; padding: 14px 20px 12px; align-items: end; border: 2px solid #0f100b; border-radius: 4px; box-shadow: 0 0 0 1px #5a5236;
+  background: linear-gradient(90deg, rgba(22, 26, 21, .92) 0%, rgba(22, 26, 21, .78) 34%, rgba(22, 26, 21, .15) 62%, rgba(22, 26, 21, 0) 80%), var(--scena) right bottom / cover no-repeat, #1a1f19 }
+.foglio > .testata.con-scena:first-child { margin: -18px -20px 0; border-width: 0 0 2px; border-radius: 4px 4px 0 0 }
+.testata.con-scena h2, .testata.con-scena p { text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .6) }
+.testata.con-scena .spento { color: #c9c3ad }
+@media (orientation: portrait) { .testata.con-scena { min-height: 0; padding: 78px 16px 10px; background: linear-gradient(rgba(22, 26, 21, 0) 0, rgba(22, 26, 21, 0) 56px, rgba(22, 26, 21, .88) 96px, rgba(22, 26, 21, .96) 100%), var(--scena) right top / auto 104px no-repeat, #1a1f19 } }
+@media (max-height: 460px) { .testata.con-scena { min-height: 76px; padding: 10px 16px 8px; background-size: auto, auto 150%, auto } .foglio > .testata.con-scena:first-child { margin: -12px -16px 0 } }
