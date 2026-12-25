@@ -75,4 +75,4 @@ Settings > Pages > Deploy from a branch > `main`, cartella `/ (root)`. Da quell'
 
 ## Caratteri
 
-Grenze Gotisch e Alegreya Sans, con licenza SIL Open Font License (testi in `caratteri/`).
+Grenze Gotisch (titoli) e Grenze (testo), con licenza SIL Open Font License (testi in `caratteri/`).

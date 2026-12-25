@@ -16,6 +16,7 @@ export const icona = (n) => dove(`grafica/icone/${n}${n.includes('.') ? '' : '.w
 export async function carica(avanti) {
   const n = new Set(['sangue', 'danni', 'base_0', 'base_1', 'mano_0', 'mano_1', 'mano_2', 'mano_3', 'mani_balestra_0', 'mani_balestra_1', 'mani_balestra_2', 'mani_balestra_3'].map((x) => 'pedine/' + x));
   for (const d of Object.values(DATI.unita)) { n.add(`pedine/testa_${d.volto}`); n.add(`pedine/capelli_${capelli(d.volto)}`); }
+  for (const c of DATI.compagnia?.eroe?.capelli || []) if (c !== 'rasato') n.add(`pedine/capelli_${c}`);
   for (const k of Object.keys(DATI.armi)) n.add(`pedine/arma_${figura('arma', k)}`);
   for (const [g, f] of [['corpi', 'corpo'], ['elmi', 'elmo'], ['scudi', 'scudo']]) for (const k of Object.keys(DATI.protezioni[g])) n.add(`pedine/${f}_${figura(f, k)}`);
   for (let i = 0; i < 5; i++) n.add(`campo/albero_${i}`); n.add('campo/masso_0'); n.add('campo/masso_1'); n.add('icone/muro'); n.add('icone/muro_lance'); n.add('icone/stordisci'); n.add('pedine/cappuccio_losco');
@@ -87,15 +88,32 @@ function strato(tipo, id, specchio = false) {
 }
 
 // ---------------------------------------------------------------- pedine a strati
-const memoria = new Map();
+const memoria = new Map(), tinte = new Map();
+/** Il colore della pelle di un disegno: il piu' frequente tra i punti pieni, non d'inchiostro e caldi (rosso > verde > blu). */
+function tono(i) {
+  const c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const p = g.getImageData(0, 0, c.width, c.height).data, conta = new Map();
+  for (let j = 0; j < p.length; j += 8) { const [r, v, b, a] = [p[j], p[j + 1], p[j + 2], p[j + 3]]; if (a < 250 || r + v + b < 150 || !(r > v && v > b) || r - b < 30) continue; const q = (r >> 4) << 8 | (v >> 4) << 4 | b >> 4, x = conta.get(q) || [0, 0, 0, 0]; x[0]++; x[1] += r; x[2] += v; x[3] += b; conta.set(q, x); }
+  const m = [...conta.values()].sort((a, b) => b[0] - a[0])[0] || [1, 200, 150, 120]; return [m[1] / m[0], m[2] / m[0], m[3] / m[0]];
+}
+/** La testa con un'altra carnagione: i punti del colore della pelle (e le loro ombre e luci) prendono il tono della mano scelta. Inchiostro, occhi, barba e capelli restano. */
+function tinta(volto, k) {
+  const key = volto + '/' + k; if (tinte.has(key)) return tinte.get(key);
+  const i = IMG['pedine/testa_' + volto], da = tono(i), a = tono(IMG['pedine/mano_' + k]), c = tela(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), p = im.data, s0 = da[0] + da[1] + da[2], n0 = da.map((x) => x / s0), f = a.map((x, j) => x / da[j]);
+  for (let j = 0; j < p.length; j += 4) { if (!p[j + 3]) continue; const s = p[j] + p[j + 1] + p[j + 2]; if (s < s0 * 0.45 || s > s0 * 1.6) continue;
+    if (Math.abs(p[j] / s - n0[0]) + Math.abs(p[j + 1] / s - n0[1]) + Math.abs(p[j + 2] / s - n0[2]) > 0.09) continue;
+    for (let q = 0; q < 3; q++) p[j + q] = Math.min(255, p[j + q] * f[q]); }
+  g.putImageData(im, 0, 0); tinte.set(key, c); return c;
+}
 /** Compone la pedina dai pezzi, secondo lo stato mostrato v {vita, corpo, testa, scudo}. */
 export function pedina(u, v, armi = true) {
   const d = u.d, elmo = d.elmo && v.testa > 0, sc = d.scudo && v.scudo > 0, ferito = v.vita < u.vitaMax * 0.5, rotta = v.corpo < u.corpoMax * 0.35;
-  const k = [u.id, d.volto, d.pelle, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi, !!u.squadra].join(); if (memoria.has(k)) return memoria.get(k);
+  const k = [u.id, d.volto, d.pelle, d.capelli, d.carnagione, d.corpo, d.elmo, d.scudo, d.arma, elmo, sc, ferito, rotta, armi, !!u.squadra].join(); if (memoria.has(k)) return memoria.get(k);
   const c = tela(UW * SP, UH * SP), g = c.getContext('2d'), m = (n) => g.drawImage(IMG['pedine/' + n], 0, 0), f = (t) => figura(t, d[t]);
   g.drawImage(strato('corpo', d.corpo, !!u.squadra), 0, 0); if (rotta) m('danni');
-  if (!(elmo && f('elmo') === 'elmo')) m('testa_' + d.volto);
-  m(elmo ? 'elmo_' + f('elmo') : 'capelli_' + capelli(d.volto)); if (ferito) m('sangue');
+  if (!(elmo && f('elmo') === 'elmo')) g.drawImage(d.carnagione != null ? tinta(d.volto, d.carnagione) : IMG['pedine/testa_' + d.volto], 0, 0);
+  const ch = IMG['pedine/capelli_' + d.capelli] || d.capelli === 'rasato' ? d.capelli : capelli(d.volto);
+  if (elmo) m('elmo_' + f('elmo')); else if (ch !== 'rasato') m('capelli_' + ch); if (ferito) m('sangue');
   // i pugni ferrati: il guanto di ferro va sopra la mano
   if (armi) { const pugni = f('arma') === 'pugni'; if (!pugni) m('arma_' + f('arma')); m((f('arma') === 'balestra' ? 'mani_balestra_' : 'mano_') + d.pelle); if (pugni) m('arma_pugni'); if (sc) m('scudo_' + f('scudo')); }
   memoria.set(k, c); return c;

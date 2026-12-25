@@ -4,6 +4,8 @@
     "_nota": "L'eroe che si crea fondando la compagnia: prende il posto di \"eroe\" tra i fondatori. Volto, mestiere e nome li sceglie il giocatore.",
     "livello": 3,
     "volti": ["ubaldo", "orso", "picca", "arco", "capo", "mazza"],
+    "capelli": ["ubaldo", "orso", "picca", "arco", "capo", "mazza", "lapo", "duccio", "vanni", "rasato"],
+    "carnagioni": [2, 0, 1, 3],
     "nomi": ["Guidarello", "Bartolo", "Ercole", "Tiberio", "Corrado", "Gentile", "Nanni", "Cecco"],
     "tipi": {
       "soldato":     {"nome": "Soldato",     "descr": "Spada e scudo: regge la prima fila.",                         "vita": 66, "fatica": 110, "iniziativa": 96,  "mischia": 64, "tiro": 30, "difesa": 16, "coraggio": 58, "arma": "spada",    "scudo": "scudo_torre",   "corpo": "maglia",          "elmo": "cappello"},

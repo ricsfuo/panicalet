@@ -30,11 +30,13 @@ export function rinomina(s, n) { const x = pulisciNome(n); if (!x) return false;
 /** Una compagnia appena fondata. L'eroe e' l'uomo che guidi nel modo "solo il mio eroe" e, a Dura, quello senza cui si scioglie. */
 /** Una scheda nuova in compagnia: i dati dell'uomo, senza esperienza ne' ferite. */
 const nuovoUomo = (d, id) => ({ ...d, id, ferita: 0, letto: 0, ferite: [], battaglie: 0, esperienza: 0, arti: {}, talenti: [], scelte: [], pozione: '' });
-/** L'eroe creato fondando la compagnia: scelta = { tipo, volto, nome }; quello che manca o non va si prende dai dati. */
+/** L'eroe creato fondando la compagnia: scelta = { tipo, volto, nome, capelli, carnagione }; quello che manca o non va si prende dai dati.
+ *  Capelli e carnagione ci sono solo se scelti: senza, la testa porta i suoi. */
 export function nuovoEroe(scelta = {}) {
   const E = DATI.compagnia.eroe, x = scelta && typeof scelta === 'object' ? scelta : {}, tipo = E.tipi[x.tipo] ? x.tipo : Object.keys(E.tipi)[0], volto = E.volti.includes(x.volto) ? x.volto : E.volti[0];
   const { nome: _n, descr: _d, ...d } = E.tipi[tipo];
-  return { nome: pulisciNome(x.nome).slice(0, NOME_EROE).trim() || E.nomi[0], livello: E.livello, volto, pelle: Object.values(DATI.unita).find((u) => u.volto === volto)?.pelle || 0, eroe_tipo: tipo, ...d };
+  const capelli = E.capelli?.includes(x.capelli) ? { capelli: x.capelli } : {}, carnagione = E.carnagioni?.includes(x.carnagione) ? { carnagione: x.carnagione } : {};
+  return { nome: pulisciNome(x.nome).slice(0, NOME_EROE).trim() || E.nomi[0], livello: E.livello, volto, pelle: carnagione.carnagione ?? (Object.values(DATI.unita).find((u) => u.volto === volto)?.pelle || 0), ...capelli, ...carnagione, eroe_tipo: tipo, ...d };
 }
 export const NOME_EROE = 20;
 /** Il mestiere in parole: quello della recluta, o il tipo d'eroe scelto. */

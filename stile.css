@@ -1,6 +1,5 @@
 @font-face { font-family: Titoli; src: url(caratteri/titoli.woff2) format('woff2'); font-weight: 600; font-display: swap }
-@font-face { font-family: Testo; src: url(caratteri/testo_500.woff2) format('woff2'); font-weight: 400 600; font-display: swap }
-@font-face { font-family: Testo; src: url(caratteri/testo_800.woff2) format('woff2'); font-weight: 700 900; font-display: swap }
+@font-face { font-family: Testo; src: url(caratteri/testo_grenze.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
 :root {
   --ferro: #1d2327; --bordo: #0d1012; --filo: #465057; --tasto: #2c353a; --filo2: #5a666c;
   --testo: #ece7da; --spento: #b3bab6; --oro: #e6ae3f; --scelto: #4a3a17; --rosso: #d9482f; --azzurro: #5fa3c4; --acciaio: #c5cfd0;
@@ -440,8 +439,6 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .fonda .vetrina b { position: relative; margin-top: -16px; padding: 4px 26px 3px; color: #3a2414; font-size: 22px; background: linear-gradient(#f1e3bb, #d6c08a); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); filter: drop-shadow(0 2px 0 #0f100b) }
 .fonda .vetrina small { margin-top: 2px }
 .fonda .vetrina.sola i { width: 170px }
-p.miniato { margin: 0 }
-p.miniato .capolettera { float: left; font-size: 2.6em; line-height: 1; margin: .06em .16em 0 0; padding: .12em .17em .04em }
 .fregio { height: 16px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20240%2016%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M8%208%20H98%20M142%208%20H232%27%20stroke-width%3D%271.1%27%20opacity%3D%27.75%27%2F%3E%3Cpath%20d%3D%27M110%208%20q-6%20-7%20-13%20-3%20q-3%202%200%204%20M130%208%20q6%20-7%2013%20-3%20q3%202%200%204%20M110%208%20q-6%207%20-13%203%20M130%208%20q6%207%2013%203%27%20stroke-width%3D%271.2%27%2F%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%278%27%20r%3D%275.2%27%20stroke-width%3D%271.3%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%278%27%20r%3D%272%27%20fill%3D%27%23d9a441%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%271.6%27%20fill%3D%27%23d9a441%27%2F%3E%3Ccircle%20cx%3D%27232%27%20cy%3D%278%27%20r%3D%271.6%27%20fill%3D%27%23d9a441%27%2F%3E%3C%2Fsvg%3E") center / auto 100% no-repeat; margin: 2px 0 }
 .medaglie { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px }
 .foglio .medaglie button { width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid var(--bordo); background: radial-gradient(#9a7a55, #2f4656) }
@@ -464,3 +461,17 @@ p.miniato .capolettera { float: left; font-size: 2.6em; line-height: 1; margin: 
 .foglio .medaglie.mestieri button i { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 1px solid var(--filo2); background: radial-gradient(#9a7a55, #2f4656) }
 .foglio .medaglie.mestieri button.scelta i { border-color: #f0c25a }
 @media (orientation: landscape) { .medaglie.mestieri { grid-template-columns: repeat(6, minmax(0, 1fr)) } .roba { grid-template-columns: repeat(4, minmax(0, 1fr)) } .roba small { font-size: 12px } }
+/* l'aspetto dell'eroe: tre file di medaglioni */
+.aspetto { display: grid; gap: 5px; align-content: start }
+.aspetto h3 { font-size: 17px; margin-top: 2px }
+.aspetto .medaglie { justify-content: flex-start; gap: 6px; margin: 0 }
+.aspetto .intesta { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center } .aspetto .intesta p { margin: 0 }
+.foglio .aspetto .medaglie button { width: 46px; height: 46px }
+@media (max-height: 460px) { .aspetto h3 { font-size: 15px } .foglio .aspetto .medaglie button { width: 44px; height: 44px } .aspetto { gap: 3px } }
+@media (orientation: landscape) and (max-height: 460px) {
+  .aspetto { grid-template-columns: 84px minmax(0, 1fr); column-gap: 8px; row-gap: 4px; align-items: center }
+  .aspetto .intesta, .aspetto .fregio { grid-column: 1 / -1 } .aspetto .fregio { display: none }
+  .aspetto .intesta p { font-size: 13px; line-height: 16px }
+  .aspetto .medaglie { flex-wrap: nowrap; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; padding: 2px }
+}
+.foglio .aspetto .medaglie button { flex-shrink: 0 }

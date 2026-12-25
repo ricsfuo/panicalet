@@ -2,7 +2,7 @@
 import * as RG from './regole.js';
 import * as D from './disegno.js';
 import * as C from './compagnia.js';
-import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita, corteo, capilettera } from './schermi.js';
+import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita, corteo } from './schermi.js';
 /** Il segno di un valore della scheda, dal suo nome (Vita, Mischia...), col nome accanto. */
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
@@ -65,7 +65,7 @@ const esempio = () => { if (!esempioFatto) { const s = C.nuova('normale', { volt
 function fondazione() {
   const E = RG.DATI.compagnia.eroe, tipi = Object.keys(E.tipi), TAPPE = ['Volto', 'Mestiere', 'Nome', 'Compagnia'];
   const aCaso = (v, ora) => { let n; do n = v[Math.floor(Math.random() * v.length)]; while (n === ora && v.length > 1); return n; };
-  const s = { passo: 0, volto: E.volti[0], tipo: tipi[0], nome: aCaso(E.nomi), comp: C.nomeACaso(), df: 'normale' };
+  const s = { passo: 0, volto: E.volti[0], capelli: null, carnagione: null, tipo: tipi[0], nome: aCaso(E.nomi), comp: C.nomeACaso(), df: 'normale' };
   const SEGNI_NOMI = { vita: 'Vita', mischia: 'Mischia', tiro: 'Tiro', difesa: 'Difesa', iniziativa: 'Iniziativa', coraggio: 'Coraggio', fatica: 'Fatica' };
   const f = foglio(`<h2>Fonda la compagnia</h2><div class="tappe">${TAPPE.map((t, i) => `<button data-tappa="${i}">${t}</button>`).join('')}</div><div class="fondazione"></div>`);
   f.classList.add('titolo', 'fonda');
@@ -78,9 +78,9 @@ function fondazione() {
   const STAT = ['vita', 'mischia', 'tiro', 'difesa', 'iniziativa', 'coraggio', 'fatica'];
   const scala = Object.fromEntries(STAT.map((k) => { const v = tipi.map((t) => E.tipi[t][k]); return [k, [Math.min(...v), Math.max(...v)]]; }));
   const barra = (k, v) => { const [a, z] = scala[k]; return `<div class="riga">${segno(k)}<span>${html(SEGNI_NOMI[k] || k)}</span><i style="--v:${z > a ? 22 + (78 * (v - a)) / (z - a) : 60}%;--c:var(--oro)"></i><b>${v}</b></div>`; };
-  const fregio = '<div class="fregio" aria-hidden="true"></div>', miniato = () => capilettera(corpo, 'p.miniato');
-  const ritrDi = (el, volto, tipo, nudo, lato) => { const d = C.nuovoEroe({ ...s, volto, tipo }); if (nudo) Object.assign(d, { corpo: 'tunica_bruna', elmo: '', scudo: '' }); const u = new RG.Uomo('eroe', 0, [0, 0], d); el.replaceChildren(D.ritratto(u, u, lato)); };
-  const segnaMedaglie = (ora) => corpo.querySelectorAll('[data-med]').forEach((b) => { const si = b.dataset.med === ora; b.classList.toggle('scelta', si); b.setAttribute('aria-pressed', si); });
+  const fregio = '<div class="fregio" aria-hidden="true"></div>';
+  const ritrDi = (el, volto, tipo, nudo, lato, altro = {}) => { const d = C.nuovoEroe({ ...s, volto, tipo, ...altro }); if (nudo) Object.assign(d, { corpo: 'tunica_bruna', elmo: '', scudo: '' }); const u = new RG.Uomo('eroe', 0, [0, 0], d); el.replaceChildren(D.ritratto(u, u, lato)); };
+  const segnaMedaglie = (ora, dove = corpo) => dove.querySelectorAll('[data-med]').forEach((b) => { const si = b.dataset.med === ora; b.classList.toggle('scelta', si); b.setAttribute('aria-pressed', si); });
   const giostra = (testo) => `<div class="giostra"><button data-prima aria-label="Precedente">‹</button><div class="vetrina"><i></i>${testo}</div><button data-dopo aria-label="Seguente">›</button></div>`;
   // lo scorrimento: verso +1 entra da destra, -1 da sinistra
   const scorri = (el, verso) => { el.classList.remove('da-destra', 'da-sinistra'); void el.offsetWidth; if (verso) el.classList.add(verso > 0 ? 'da-destra' : 'da-sinistra'); };
@@ -93,22 +93,30 @@ function fondazione() {
   };
   const passi = [
     () => { // il volto
-      corpo.innerHTML = `<div class="passo"><div><p class="miniato">Cinque uomini, poche monete e la strada davanti. Tra una battaglia e l’altra si gira per le città e le strade della regione, e quello che succede resta.</p>${fregio}
-        <p class="spento">L’eroe lo guidi tu, e la compagnia lo segue. Prima di tutto, che faccia ha?</p>
-        <div class="medaglie">${E.volti.map((v, i) => `<button data-med="${v}" aria-label="Volto ${i + 1}"><i></i></button>`).join('')}</div></div>${giostra('<b>Il tuo eroe</b><small data-conto></small>')}</div>`;
-      miniato(); corpo.querySelectorAll('[data-med]').forEach((b) => ritrDi(b.querySelector('i'), b.dataset.med, s.tipo, true, 96));
-      const mostra = (verso = 0) => { const v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), true); v.querySelector('[data-conto]').textContent = `Volto ${E.volti.indexOf(s.volto) + 1} di ${E.volti.length}`; segnaMedaglie(s.volto); scorri(v, verso); };
-      corpo.querySelectorAll('[data-med]').forEach((b) => { b.onclick = () => { const k = Math.sign(E.volti.indexOf(b.dataset.med) - E.volti.indexOf(s.volto)); s.volto = b.dataset.med; mostra(k); }; });
+      // tre file di medaglioni: ognuno mostra l'eroe com'e' ora, cambiato solo in quella cosa
+      const PELLI = E.carnagioni, NOMI_CAP = { rasato: 'Rasato' };
+      const fila = (k, titolo, voci, nome) => `<h3>${titolo}</h3><div class="medaglie" data-fila="${k}">${voci.map((v, i) => `<button data-med="${v}" aria-label="${html(nome(v, i))}" title="${html(nome(v, i))}"><i></i></button>`).join('')}</div>`;
+      corpo.innerHTML = `<div class="passo"><div class="aspetto"><div class="intesta"><p class="spento">L’eroe lo guidi tu, e la compagnia lo segue. Come si presenta?</p><button data-caso>A caso</button></div>${fregio}
+        ${fila('volto', 'Volto', E.volti, (v, i) => 'Volto ' + (i + 1))}${fila('capelli', 'Capelli', E.capelli, (v, i) => NOMI_CAP[v] || 'Capelli ' + (i + 1))}${fila('carnagione', 'Carnagione', PELLI, (v, i) => 'Carnagione ' + (i + 1))}</div>
+        ${giostra('<b>Il tuo eroe</b><small data-conto></small>')}</div>`;
+      const ora = { volto: () => s.volto, capelli: () => s.capelli ?? s.volto, carnagione: () => String(s.carnagione ?? C.nuovoEroe(s).pelle) };
+      const disegna = () => { for (const r of corpo.querySelectorAll('[data-fila]')) { const k = r.dataset.fila;
+        r.querySelectorAll('[data-med]').forEach((b) => { const v = k === 'carnagione' ? +b.dataset.med : b.dataset.med; ritrDi(b.querySelector('i'), k === 'volto' ? v : s.volto, s.tipo, true, 96, k === 'volto' ? {} : { [k]: v }); });
+        segnaMedaglie(ora[k](), r); } };
+      const mostra = (verso = 0) => { const v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), true); v.querySelector('[data-conto]').textContent = `Volto ${E.volti.indexOf(s.volto) + 1} di ${E.volti.length}`; disegna(); scorri(v, verso); };
+      corpo.querySelectorAll('[data-fila]').forEach((r) => r.querySelectorAll('[data-med]').forEach((b) => { b.onclick = () => { const k = r.dataset.fila, v = b.dataset.med;
+        if (k === 'volto') { const d = Math.sign(E.volti.indexOf(v) - E.volti.indexOf(s.volto)); s.volto = v; mostra(d); } else { s[k] = k === 'carnagione' ? +v : v; mostra(); } }; }));
+      corpo.querySelector('[data-caso]').onclick = () => { s.volto = aCaso(E.volti, s.volto); s.capelli = aCaso(E.capelli); s.carnagione = aCaso(PELLI); mostra(1); };
       sfoglia(corpo, (k) => { s.volto = E.volti[(E.volti.indexOf(s.volto) + k + E.volti.length) % E.volti.length]; mostra(k); }); mostra();
     },
     () => { // il mestiere
       corpo.innerHTML = `<div class="passo">${giostra('<b data-tnome></b><small data-conto></small>')}<div><div class="medaglie mestieri">${tipi.map((t) => `<button data-med="${t}"><i></i><small>${html(E.tipi[t].nome)}</small></button>`).join('')}</div>
-        <p class="miniato" data-tdescr></p>${fregio}<div class="barre" data-barre></div><div class="roba" data-roba></div></div></div>`;
+        <p data-tdescr></p>${fregio}<div class="barre" data-barre></div><div class="roba" data-roba></div></div></div>`;
       corpo.querySelectorAll('[data-med]').forEach((b) => { ritrDi(b.querySelector('i'), s.volto, b.dataset.med, false, 72); b.onclick = () => { const k = Math.sign(tipi.indexOf(b.dataset.med) - tipi.indexOf(s.tipo)); s.tipo = b.dataset.med; mostra(k); }; });
       const mostra = (verso = 0) => {
         const t = E.tipi[s.tipo], v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), false); segnaMedaglie(s.tipo);
         v.querySelector('[data-tnome]').textContent = t.nome; v.querySelector('[data-conto]').textContent = `${tipi.indexOf(s.tipo) + 1} di ${tipi.length}`;
-        corpo.querySelector('[data-tdescr]').textContent = t.descr; miniato(); corpo.querySelector('[data-barre]').innerHTML = STAT.map((k) => barra(k, t[k])).join('');
+        corpo.querySelector('[data-tdescr]').textContent = t.descr; corpo.querySelector('[data-barre]').innerHTML = STAT.map((k) => barra(k, t[k])).join('');
         const roba = [['arma', t.arma], ['scudo', t.scudo], ['corpo', t.corpo], ['elmo', t.elmo]].filter(([k, id]) => id && C.pezzo(k, id)), r = corpo.querySelector('[data-roba]');
         r.innerHTML = roba.map(([k, id]) => `<span><i></i><small>${html(C.pezzo(k, id).nome)}</small></span>`).join(''); roba.forEach(([k, id], i) => r.children[i].querySelector('i').append(D.pezzo(k, id, 72)));
         scorri(v, verso); scorri(corpo.querySelector('.passo > div:last-child'), verso);
@@ -127,7 +135,7 @@ function fondazione() {
       corpo.innerHTML = `<div class="passo pari"><div><h3>Il nome della compagnia</h3>${campoNome(s.comp, 'Un altro')}</div>
         <div><h3>Difficoltà</h3><div class="scelte difficolta">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}"><b>${html(d.nome)}</b><small>${html(d.descr)}</small></button>`).join('')}</div></div></div>
         <div class="schierata"></div>`;
-      { const x = C.nuova(s.df, { volto: s.volto, tipo: s.tipo, nome: s.nome || 'Eroe' }, 7, s.comp || 'Compagnia'), e = C.eroe(x); corpo.querySelector('.schierata').append(corteo([e, ...x.uomini.filter((u) => u !== e)])); }
+      { const x = C.nuova(s.df, { volto: s.volto, capelli: s.capelli, carnagione: s.carnagione, tipo: s.tipo, nome: s.nome || 'Eroe' }, 7, s.comp || 'Compagnia'), e = C.eroe(x); corpo.querySelector('.schierata').append(corteo([e, ...x.uomini.filter((u) => u !== e)])); }
       const n = corpo.querySelector('[data-nome]'); n.oninput = () => { s.comp = n.value; };
       corpo.querySelector('[data-nome-va]').onclick = () => { n.value = s.comp = aCaso(RG.DATI.compagnia.nomi, n.value); };
       const segna = () => { corpo.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === s.df ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === s.df); }); };
@@ -137,7 +145,7 @@ function fondazione() {
   const fonda = () => {
     if (!C.pulisciNome(s.nome)) { vai(2); corpo.querySelector('[data-eroe-nome]').focus(); return; }
     if (!C.pulisciNome(s.comp)) { corpo.querySelector('[data-nome]').focus(); return; }
-    camp = C.nuova(s.df, { volto: s.volto, tipo: s.tipo, nome: s.nome }, undefined, s.comp); salvaCamp(); accampamento();
+    camp = C.nuova(s.df, { volto: s.volto, capelli: s.capelli, carnagione: s.carnagione, tipo: s.tipo, nome: s.nome }, undefined, s.comp); salvaCamp(); accampamento();
   };
   function vai(p) {
     const verso = Math.sign(p - s.passo); s.passo = p; passi[p]();
