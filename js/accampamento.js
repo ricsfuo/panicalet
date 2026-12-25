@@ -2,7 +2,7 @@
 import * as RG from './regole.js';
 import * as D from './disegno.js';
 import * as C from './compagnia.js';
-import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita, corteo } from './schermi.js';
+import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita, corteo, intesta } from './schermi.js';
 /** Il segno di un valore della scheda, dal suo nome (Vita, Mischia...), col nome accanto. */
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
@@ -57,6 +57,8 @@ export function compagnia(avviso = '') {
   const sc = f.querySelector('[data-sciogli]');
   if (sc) sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
 }
+/** Dove si e', per la scena delle testate: la citta' (con il colore della sua parte e se e' una capitale) e il momento della giornata. */
+const luogo = () => { const fz = camp.citta && RG.DATI.mondo.fazioni?.[C.fazioneDi(camp.citta)]; return { nome: camp.citta || '', colore: fz?.colore, capitale: !!fz && fz.capitale === camp.citta, ora: camp.turno }; };
 /** Una compagnia d'esempio per il titolo, quando non ce n'e' una: si disegna e basta, non si salva. */
 let esempioFatto = null;
 const esempio = () => { if (!esempioFatto) { const s = C.nuova('normale', { volto: RG.DATI.compagnia.eroe.volti[0], tipo: Object.keys(RG.DATI.compagnia.eroe.tipi)[0], nome: 'Gentile' }, 7, 'Compagnia'), e = C.eroe(s); esempioFatto = [e, ...s.uomini.filter((u) => u !== e)]; } return esempioFatto; };
@@ -194,11 +196,13 @@ export function resoconto(r) {
     ${r.uomini.some((v) => v.livelli || v.talenti) ? '<p class="spento">Le scelte di livelli e talenti si fanno dal foglio della compagnia, toccando l’uomo.</p>' : ''}
     ${r.fine ? `<p class="${camp.trionfo ? 'bene' : 'male'}">${html(r.fine)}</p>` : ''}
     <button class="oro grande" data-ok>${r.fine ? (camp.trionfo ? 'La vittoria' : 'Fine della compagnia') : C.bottinoOra(camp) ? 'Al bottino' : 'Avanti'}</button>`, true);
+  intesta(f, r.vinta ? 'vittoria' : 'sconfitta', luogo());
   f.querySelector('[data-ok]').onclick = () => (r.fine ? sciolta() : accampamento());
 }
 function sciolta() {
   daCapo();
   const f = foglio(`<h2>${html(camp.nome)} ${camp.trionfo ? 'vince la guerra' : 'si scioglie'}</h2><p>${html(camp.finita)}</p><div class="bollettino"><div><span>Giorni</span><b>${camp.giorno}</b></div><div><span>Battaglie</span><b>${camp.battaglie}, vinte ${camp.vinte}</b></div><div><span>Fama</span><b>${camp.fama}, ${html(C.fama(camp).titolo.toLowerCase())}</b></div><div><span>Fiorini</span><b>${camp.fiorini}</b></div></div>${camp.caduti.length ? `<p class="spento">Caduti: ${html(camp.caduti.map((c) => `${primo(c.nome)} (giorno ${c.giorno})`).join(', '))}.</p>` : ''}<button class="oro grande" data-ok>Torna all’inizio</button>`, true);
+  intesta(f, camp.trionfo ? 'vittoria' : 'sconfitta');
   f.querySelector('[data-ok]').onclick = () => compagnia();
 }
 /** Il bottino dopo una vittoria: fiorini e razioni sono gia' presi; i pezzi si prendono uno alla volta (due tocchi) o tutti insieme,
@@ -212,6 +216,7 @@ function bottino(avviso = '') {
   const f = foglio(`<h2>Bottino</h2>${preso.length ? `<p class="conti"><span class="spento">Guadagnato:</span>${preso.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}<p class="spento">Ci sono anche questi pezzi. ${segno('bagagli')}${camp.bagagli.length}/${EQ.bagagli_max} nei bagagli</p>
     ${avviso ? `<p>${html(avviso)}</p>` : ''}<div class="scelte pezzi">${b.pezzi.map(voce).join('')}</div>
     <div class="scelte due"><button class="oro" data-tutto ${b.posto ? '' : 'disabled'}>${b.posto >= b.pezzi.length ? 'Prendi tutto' : `Prendi i primi ${b.posto}`}</button><button data-via>Lascia il resto</button></div>`, true);
+  intesta(f, 'bottino');
   disegniIn(f);
   f.querySelectorAll('[data-k]').forEach((x) => { const i = +x.dataset.k, p = b.pezzi[i]; x.onclick = () => {
     if (x.classList.contains('scelta')) { if (b.posto && C.prendi(camp, i)) { salvaCamp(); bottino(`Preso: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}.`); } return; }
@@ -246,6 +251,7 @@ export function bivacco(avviso = '') {
     <p class="spento leggenda"><span><i class="in-campo"></i>in campo</span><span><i class="riserva"></i>in riserva</span>${camp.uomini.some((u) => u.letto) ? '<span><i class="a-letto"></i>a letto</span>' : ''}</p>`}
     ${[['In città', citta], ['Il resto della giornata', az.filter((a) => a.id !== 'esci')]].filter(([, v]) => v.length).map(([t, v]) => `<h3>${t}</h3>
     <div class="scelte oggi">${v.map((a) => `<button data-a="${a.id}" ${a.no ? 'disabled' : ''}><b>${html(a.nome)}</b><span class="spento">${html(a.no && a.no !== 'x' ? a.no : a.descr)}</span></button>`).join('')}</div>`).join('')}`);
+  intesta(f, camp.citta ? 'citta' : 'campo', luogo());
   if (!camp.citta) camp.uomini.forEach((sc) => { const x = f.querySelector(`[data-u="${sc.id}"]`); x.firstChild.append(ritrattoDi(sc, 120)); x.onclick = () => avanti(() => uomo(sc)); });
   // le azioni che prendono la giornata chiedono un secondo tocco, come tutto il resto
   f.querySelectorAll('[data-a]').forEach((x) => { const a = x.dataset.a, va = { lavoro: lavori, mercato, fabbro, reclute, inventario: () => inventario(), migliorie: () => migliorie() }[a]; x.onclick = () => {
@@ -281,6 +287,7 @@ function migliorie(avviso = '') {
     <div class="migliorie">${v.map((x) => `<div class="miglioria"><div><b>${html(x.nome)}</b> <span class="gradi" aria-label="Grado ${x.grado} di ${x.max}">${'<i class="preso"></i>'.repeat(x.grado)}${'<i></i>'.repeat(x.max - x.grado)}</span><p class="spento">${html(x.ora ? `${x.romano}: ${x.ora}` : x.descr)}</p></div>${x.prossimo
       ? `<button data-m="${x.id}" class="${x.no ? 'no' : ''}"><b>${x.prossimo.romano} · ${segno('fiorini')}${x.prossimo.prezzo}</b><small>${html(x.prossimo.effetto)}</small></button>`
       : '<span class="spento al-massimo">Al massimo</span>'}</div>`).join('')}</div>`);
+  intesta(f, 'campo', luogo());
   legaTestata(f);
   f.querySelectorAll('[data-m]').forEach((b) => { const x = v.find((y) => y.id === b.dataset.m); b.onclick = () => {
     if (b.classList.contains('scelta')) { if (!x.no && C.migliora(camp, x.id)) { salvaCamp(); migliorie(`${x.nome} ${x.prossimo.romano}: ${x.prossimo.effetto}.`); } return; }
@@ -307,6 +314,7 @@ function incontro(righe = [], esito = '') {
   const titolo = o.assedio ? 'Sotto le mura' : o.ostile ? (RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati nemici' : C.fisso(o.gruppo) ? 'Un accampamento' : o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
   const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
     ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
+  intesta(f, 'strada', luogo());
   const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const id = x.dataset.s;
@@ -319,6 +327,7 @@ function incontro(righe = [], esito = '') {
 function allarme(righe = []) {
   daCapo(); const p = camp.inBattaglia, bd = RG.DATI.bande[p.banda], pronti = C.pronti(camp).length;
   const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${C.nemici(camp).length} uomini${p.forza > bd.forza ? ', più temprati del solito: la vostra fama attira gente dura' : ''}. Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, C.postiIn(camp, p.mappa))} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
+  intesta(f, 'strada', luogo());
   f.querySelector('[data-ok]').onclick = () => { allaBattaglia(); };
 }
 /** L'evento in sospeso, se c'e': si sceglie una risposta, poi si vede com'e' andata. */
@@ -327,6 +336,7 @@ function figuraEvento(f, nome) { const i = f.querySelector('.figura-evento'); if
 function evento(righe = [], prima = '') {
   if (!camp.citta) cartaDietro(); daCapo(); const e = C.eventoOra(camp); if (!e) { if (camp.inBattaglia) allarme(righe); return; }
   const f = foglio(`<h2>${html(e.titolo)}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}${e.figura ? '<div class="incontro"><i class="figura-evento"></i><div>' : ''}${prima ? `<p>${html(prima)}</p>` : ''}<p>${html(e.testo)}</p>${e.figura ? '</div></div>' : ''}<div class="risposte">${e.scelte.map((c, i) => `<button data-s="${i}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>(${html(c.no.toLowerCase())})</small>` : ''}</button>`).join('')}</div>`, true);
+  intesta(f, camp.citta ? 'citta' : 'strada', luogo());
   figuraEvento(f, e.figura);
   f.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => {
     const r = C.scegliEvento(camp, +x.dataset.s); if (!r) return; salvaCamp();
@@ -334,6 +344,7 @@ function evento(righe = [], prima = '') {
     // l'evento continua: il seguito subito, con quello che e' appena successo in testa
     if (r.evento) { evento(r.righe, r.testo); return; }
     const g = foglio(`<h2>${html(e.titolo)}</h2><p>${html(r.testo)}</p>${r.conti?.length ? `<p class="conti">${r.conti.map((c) => `<span class="${c[0] === '+' ? 'buono' : 'male'}">${html(c)}</span>`).join('')}</p>` : ''}${r.righe.length ? `<p class="spento">${html(r.righe.join(' '))}</p>` : ''}<button class="oro grande" data-ok>Avanti</button>`, true);
+    intesta(g, camp.citta ? 'citta' : 'strada', luogo());
     g.querySelector('[data-ok]').onclick = () => accampamento();
   }; });
 }
@@ -360,6 +371,7 @@ function mercato(avviso = '') {
         <button data-cm="${m}" ${C.noMerce(camp, m) ? 'disabled' : ''}>Compra<span class="spento">${segno('fiorini')}${C.prezzoMerce(camp, camp.citta, m)}</span></button><button data-vm="${m}" ${C.noMerce(camp, m, true) ? 'disabled' : ''}>Vendi<span class="${n && C.prezzoVendo(camp, camp.citta, m) > camp.pagato[m] / n ? 'buono' : 'spento'}">${segno('fiorini')}${C.prezzoVendo(camp, camp.citta, m)}</span></button></div>`; }).join('')}</div>
     <h3>Pozioni</h3><div class="scelte pezzi">${pz.map((p) => voceBottega(p, 'p', p.id)).join('')}</div>
     <p class="spento">Le pozioni vanno nei bagagli: dall’Inventario le si dà a chi le deve portare. Armi e protezioni le vende il fabbro.</p>`);
+  intesta(f, 'mercato', luogo());
   legaIndietro(f); disegniIn(f);
   f.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { if (C.compra(camp, +x.dataset.q)) { salvaCamp(); mercato(`Comprate ${x.dataset.q} razioni.`); } }; });
   // le merci come i viveri: un tocco, un carico (e la pagina resta dov'era)
@@ -377,6 +389,7 @@ function fabbro(avviso = '') {
     ${avviso ? `<p>${html(avviso)}</p>` : ''}
     ${bt.length ? tipi.map((t) => `<h3>${TITOLI[t]}</h3><div class="scelte pezzi">${bt.map((p, i) => p.tipo === t ? voceBottega(p, 'v', i) : '').join('')}</div>`).join('') : '<p class="spento">Venduto tutto. Ripassate tra qualche giorno.</p>'}
     <p class="spento">Quello che si compra va nei bagagli: dall’Inventario lo si dà a chi lo deve portare, e lì si vende quello che non serve.</p>`);
+  intesta(f, 'fabbro', luogo());
   legaIndietro(f); disegniIn(f);
   f.querySelectorAll('[data-v]').forEach((x) => { const i = +x.dataset.v, p = bt[i]; x.onclick = () => dueTocchi(f, x, C.noCompra(camp, i), () => { if (C.compraPezzo(camp, i)) { salvaCamp(); fabbro(`Comprato: ${C.pezzo(p.tipo, p.id).nome.toLowerCase()}, nei bagagli.`); } }); });
 }
@@ -386,6 +399,7 @@ function lavori() {
   const of = C.offerte(camp);
   const f = foglio(`<div class="testata"><div><h2>Lavoro a ${html(C.citta(camp.citta).nome)}</h2><p class="spento">Si firma un contratto alla volta. Le offerte cambiano ogni pochi giorni.</p></div>${indietroHtml}</div>
     ${of.length ? `<div class="scelte offerte">${of.map((o, i) => { const t = C.testoContratto(o); return `<button data-o="${i}"><b>${html(t.titolo)}</b><small>${html(t.descr)}</small><span class="spento">${segno('fiorini')}${o.premio} · ${t.banda ? `entro ${o.scadenza - camp.giorno} giorni · ${html(t.banda.pericolo.toLowerCase())}, ${C.quantiDetto(camp, o.banda)}` : 'oggi, in città · non si combatte'}</span></button>`; }).join('')}</div>` : '<p>Nessuno, oggi, cerca soldati.</p>'}`);
+  intesta(f, 'lavoro', luogo());
   legaIndietro(f);
   f.querySelectorAll('[data-o]').forEach((x) => { x.onclick = () => {
     const no = C.noAccetta(camp, +x.dataset.o);
@@ -441,6 +455,7 @@ function inventario(chi = camp.eroe, avviso = '') {
       <div><h3>Bagagli</h3>${bg.length ? `<div class="scelte pezzi">${bg.map((p, i) => `<button data-b="${i}">${pz(p, camp.citta ? `si vende a ${C.prezzoVendita(p)}` : '')}</button>`).join('')}</div>` : '<p class="spento">Vuoti. Ci finiscono quello che si toglie, il bottino delle vittorie e quello che si compra.</p>'}</div>
     </div>
     <div data-anteprima></div>`);
+  intesta(f, 'carro', luogo());
   legaTestata(f);
   camp.uomini.forEach((u) => { const x = f.querySelector(`[data-u="${u.id}"]`); x.firstChild.append(ritrattoDi(u, 120)); x.onclick = () => inventario(u.id); });
   disegniIn(f, sc);
@@ -486,6 +501,7 @@ function reclute(avviso = '') {
     ${avviso ? `<p>${html(avviso)}</p>` : ''}
     ${v.length ? `<div class="scelte reclute">${v.map((d, i) => `<button data-r="${i}"><i></i><span><b>${html(d.nome)}</b><small>${html(M[d.mestiere]?.nome || '')}, livello ${d.livello}</small><span class="spento">${segno('fiorini')}${d.costo} · ${segno('paga')}${C.paga(d)}</span></span></button>`).join('')}</div><div data-scheda></div>` : '<p>Nessuno, oggi, cerca ingaggio. Gli uomini cambiano ogni pochi giorni.</p>'}
     ${n >= C.massimo() ? `<p class="spento">In campo scendono ${C.postiIn(camp)} uomini; più di ${C.massimo()} non si riesce a sfamarli e a tenerli in riga.</p>` : ''}`);
+  intesta(f, 'locanda', luogo());
   legaIndietro(f);
   const scheda = (i) => {
     const d = v[i], no = C.noIngaggio(camp, i), x = f.querySelector(`[data-r="${i}"]`), u = new RG.Uomo(`offerta_${i}`, 0, [0, 0], d);
