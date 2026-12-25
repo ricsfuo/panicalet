@@ -19,8 +19,8 @@ export function foglio(t, stretto = false) {
 }
 /** Il capolettera: la prima lettera di ogni titolo del foglio in un riquadro miniato. E' un elemento vero, non ::first-letter,
  *  cosi' la riga gli fa posto e il riquadro non copre i testi sopra e sotto. */
-function capilettera(f) {
-  for (const h of f.querySelectorAll('h2')) {
+export function capilettera(f, quali = 'h2') {
+  for (const h of f.querySelectorAll(quali)) { if (h.querySelector('.capolettera')) continue;
     const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.data.trim());
     const i = n ? n.data.search(/\S/) : -1; if (i < 0 || !/[\p{L}\p{N}]/u.test(n.data[i])) continue;
     const l = n.splitText(i); l.splitText(1); const s = document.createElement('span'); s.className = 'capolettera'; l.replaceWith(s); s.append(l);
