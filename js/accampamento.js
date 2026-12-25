@@ -80,7 +80,6 @@ function fondazione() {
   const barra = (k, v) => { const [a, z] = scala[k]; return `<div class="riga">${segno(k)}<span>${html(SEGNI_NOMI[k] || k)}</span><i style="--v:${z > a ? 22 + (78 * (v - a)) / (z - a) : 60}%;--c:var(--oro)"></i><b>${v}</b></div>`; };
   const fregio = '<div class="fregio" aria-hidden="true"></div>';
   const ritrDi = (el, volto, tipo, nudo, lato, altro = {}) => { const d = C.nuovoEroe({ ...s, volto, tipo, ...altro }); if (nudo) Object.assign(d, { corpo: 'tunica_bruna', elmo: '', scudo: '' }); const u = new RG.Uomo('eroe', 0, [0, 0], d); el.replaceChildren(D.ritratto(u, u, lato)); };
-  const segnaMedaglie = (ora, dove = corpo) => dove.querySelectorAll('[data-med]').forEach((b) => { const si = b.dataset.med === ora; b.classList.toggle('scelta', si); b.setAttribute('aria-pressed', si); });
   const giostra = (testo) => `<div class="giostra"><button data-prima aria-label="Precedente">‹</button><div class="vetrina"><i></i>${testo}</div><button data-dopo aria-label="Seguente">›</button></div>`;
   // lo scorrimento: verso +1 entra da destra, -1 da sinistra
   const scorri = (el, verso) => { el.classList.remove('da-destra', 'da-sinistra'); void el.offsetWidth; if (verso) el.classList.add(verso > 0 ? 'da-destra' : 'da-sinistra'); };
@@ -93,28 +92,33 @@ function fondazione() {
   };
   const passi = [
     () => { // il volto
-      // tre file di medaglioni: ognuno mostra l'eroe com'e' ora, cambiato solo in quella cosa
-      const PELLI = E.carnagioni, NOMI_CAP = { rasato: 'Rasato' };
-      const fila = (k, titolo, voci, nome) => `<h3>${titolo}</h3><div class="medaglie" data-fila="${k}">${voci.map((v, i) => `<button data-med="${v}" aria-label="${html(nome(v, i))}" title="${html(nome(v, i))}"><i></i></button>`).join('')}</div>`;
+      // un selettore a rotazione per ogni cosa: ‹ e › passano alla voce prima o dopo, e in mezzo si vede quella scelta
+      const PELLI = E.carnagioni, NOMI_PELLE = ['Chiara', 'Dorata', 'Olivastra', 'Bruna'];
+      const SEL = {
+        volto: { titolo: 'Volto', voci: E.volti, ora: () => s.volto, metti: (v) => { s.volto = v; }, nome: (v, i) => `Volto ${i + 1}` },
+        capelli: { titolo: 'Capelli', voci: E.capelli, ora: () => s.capelli ?? s.volto, metti: (v) => { s.capelli = v; }, nome: (v, i) => (v === 'rasato' ? 'Rasato' : `Capelli ${i + 1}`) },
+        carnagione: { titolo: 'Carnagione', voci: PELLI, ora: () => s.carnagione ?? (PELLI.includes(C.nuovoEroe(s).pelle) ? C.nuovoEroe(s).pelle : PELLI[0]), metti: (v) => { s.carnagione = v; }, nome: (v, i) => NOMI_PELLE[i] || `Carnagione ${i + 1}` },
+      };
       corpo.innerHTML = `<div class="passo"><div class="aspetto"><div class="intesta"><p class="spento">L’eroe lo guidi tu, e la compagnia lo segue. Come si presenta?</p><button data-caso>A caso</button></div>${fregio}
-        ${fila('volto', 'Volto', E.volti, (v, i) => 'Volto ' + (i + 1))}${fila('capelli', 'Capelli', E.capelli, (v, i) => NOMI_CAP[v] || 'Capelli ' + (i + 1))}${fila('carnagione', 'Carnagione', PELLI, (v, i) => 'Carnagione ' + (i + 1))}</div>
-        ${giostra('<b>Il tuo eroe</b><small data-conto></small>')}</div>`;
-      const ora = { volto: () => s.volto, capelli: () => s.capelli ?? s.volto, carnagione: () => String(s.carnagione ?? C.nuovoEroe(s).pelle) };
-      const disegna = () => { for (const r of corpo.querySelectorAll('[data-fila]')) { const k = r.dataset.fila;
-        r.querySelectorAll('[data-med]').forEach((b) => { const v = k === 'carnagione' ? +b.dataset.med : b.dataset.med; ritrDi(b.querySelector('i'), k === 'volto' ? v : s.volto, s.tipo, true, 96, k === 'volto' ? {} : { [k]: v }); });
-        segnaMedaglie(ora[k](), r); } };
-      const mostra = (verso = 0) => { const v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), true); v.querySelector('[data-conto]').textContent = `Volto ${E.volti.indexOf(s.volto) + 1} di ${E.volti.length}`; disegna(); scorri(v, verso); };
-      corpo.querySelectorAll('[data-fila]').forEach((r) => r.querySelectorAll('[data-med]').forEach((b) => { b.onclick = () => { const k = r.dataset.fila, v = b.dataset.med;
-        if (k === 'volto') { const d = Math.sign(E.volti.indexOf(v) - E.volti.indexOf(s.volto)); s.volto = v; mostra(d); } else { s[k] = k === 'carnagione' ? +v : v; mostra(); } }; }));
+        ${Object.entries(SEL).map(([k, x]) => `<div class="selettore" data-sel="${k}"><span>${x.titolo}</span><button data-giu aria-label="${x.titolo}: precedente">‹</button><div class="valore"><i></i><b></b><small></small></div><button data-su aria-label="${x.titolo}: seguente">›</button></div>`).join('')}</div>
+        <div class="vetrina"><i></i><b>Il tuo eroe</b></div></div>`;
+      const mostra = (verso = 0) => { const v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), true);
+        for (const r of corpo.querySelectorAll('[data-sel]')) { const k = r.dataset.sel, x = SEL[k], i = Math.max(0, x.voci.indexOf(x.ora())), val = r.querySelector('.valore');
+          ritrDi(val.querySelector('i'), k === 'volto' ? x.voci[i] : s.volto, s.tipo, true, 96, k === 'volto' ? {} : { [k]: x.voci[i] });
+          val.querySelector('b').textContent = x.nome(x.voci[i], i); val.querySelector('small').textContent = `${i + 1} di ${x.voci.length}`; }
+        scorri(v, verso); };
+      const gira = (k, d) => { const x = SEL[k], i = Math.max(0, x.voci.indexOf(x.ora())); x.metti(x.voci[(i + d + x.voci.length) % x.voci.length]); mostra(d); };
+      corpo.querySelectorAll('[data-sel]').forEach((r) => { r.querySelector('[data-giu]').onclick = () => gira(r.dataset.sel, -1); r.querySelector('[data-su]').onclick = () => gira(r.dataset.sel, 1); });
       corpo.querySelector('[data-caso]').onclick = () => { s.volto = aCaso(E.volti, s.volto); s.capelli = aCaso(E.capelli); s.carnagione = aCaso(PELLI); mostra(1); };
-      sfoglia(corpo, (k) => { s.volto = E.volti[(E.volti.indexOf(s.volto) + k + E.volti.length) % E.volti.length]; mostra(k); }); mostra();
+      // col dito sul ritratto si cambia volto, come prima
+      { const v = corpo.querySelector('.vetrina'); let x0 = null, y0 = 0; v.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; };
+        v.onpointerup = (e) => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) gira('volto', dx < 0 ? 1 : -1); }; v.onpointercancel = () => { x0 = null; }; }
+      mostra();
     },
     () => { // il mestiere
-      corpo.innerHTML = `<div class="passo">${giostra('<b data-tnome></b><small data-conto></small>')}<div><div class="medaglie mestieri">${tipi.map((t) => `<button data-med="${t}"><i></i><small>${html(E.tipi[t].nome)}</small></button>`).join('')}</div>
-        <p data-tdescr></p>${fregio}<div class="barre" data-barre></div><div class="roba" data-roba></div></div></div>`;
-      corpo.querySelectorAll('[data-med]').forEach((b) => { ritrDi(b.querySelector('i'), s.volto, b.dataset.med, false, 72); b.onclick = () => { const k = Math.sign(tipi.indexOf(b.dataset.med) - tipi.indexOf(s.tipo)); s.tipo = b.dataset.med; mostra(k); }; });
+      corpo.innerHTML = `<div class="passo">${giostra('<b data-tnome></b><small data-conto></small>')}<div><p data-tdescr></p>${fregio}<div class="barre" data-barre></div><div class="roba" data-roba></div></div></div>`;
       const mostra = (verso = 0) => {
-        const t = E.tipi[s.tipo], v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), false); segnaMedaglie(s.tipo);
+        const t = E.tipi[s.tipo], v = corpo.querySelector('.vetrina'); busto(v.querySelector('i'), false);
         v.querySelector('[data-tnome]').textContent = t.nome; v.querySelector('[data-conto]').textContent = `${tipi.indexOf(s.tipo) + 1} di ${tipi.length}`;
         corpo.querySelector('[data-tdescr]').textContent = t.descr; corpo.querySelector('[data-barre]').innerHTML = STAT.map((k) => barra(k, t[k])).join('');
         const roba = [['arma', t.arma], ['scudo', t.scudo], ['corpo', t.corpo], ['elmo', t.elmo]].filter(([k, id]) => id && C.pezzo(k, id)), r = corpo.querySelector('[data-roba]');
