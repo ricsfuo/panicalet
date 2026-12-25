@@ -409,3 +409,27 @@ span.segno.s-vita { color: var(--rosso) } span.segno.s-corpo, span.segno.s-testa
 .foglio .cartellino { height: 52px; min-height: 0 }
 .cartellino b, .oggi button .spento { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .cartellino small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
+/* ---------------------------------------------------------------- il titolo e la fondazione: la compagnia in marcia */
+#velo:has(> .titolo) { background: radial-gradient(ellipse at 50% 30%, #3a4a3c 0%, #1c241d 55%, #0e120f 100%) }
+.foglio.titolo { width: min(760px, 100%); background: linear-gradient(#2a312a, #1f251f); border-color: #5a5236; box-shadow: inset 0 0 0 1px var(--filo), 0 12px 40px rgba(0, 0, 0, .55) }
+.frontespizio canvas, .schierata canvas { display: block; width: 100%; height: auto; margin-top: 10px; border: 2px solid #0f100b; border-radius: 5px; box-shadow: 0 0 0 1px #5a5236 }
+.schierata canvas { margin-top: 0 }
+.foglio .voci { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.foglio .voci button { min-height: 64px }
+.foglio .voci button b { font-size: 17px }
+.foglio .voci button span { font-size: 12.5px; line-height: 15px }
+.foglio .difficolta { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.foglio .difficolta button { display: grid; align-content: start; gap: 4px; padding: 9px 8px; text-align: left; font-weight: 400 }
+.foglio .difficolta button b { font: 600 18px Titoli, Georgia, serif }
+.foglio .difficolta button small { font-size: 12px; line-height: 15px; color: var(--spento) }
+.foglio .difficolta button.scelta small { color: var(--testo) }
+.fonda .vetrina i { width: 210px }
+.fonda .vetrina.sola i { width: 160px }
+.barre .riga { grid-template-columns: 15px 74px 1fr 34px }
+.barre .riga span:not(.segno) { color: var(--spento) }
+@media (orientation: portrait) { .foglio .difficolta { grid-template-columns: 1fr } .foglio .difficolta button { grid-template-columns: 80px 1fr; align-items: center } }
+@media (max-height: 460px) { .fonda .vetrina i { width: 130px } .fonda .vetrina.sola i { width: 110px } .frontespizio canvas { max-height: 120px; object-fit: cover } .foglio .voci button { min-height: 52px } }
+.foglio .voci button:last-child:nth-child(odd) { grid-column: 1 / -1 }
+@media (max-height: 460px) { .foglio .voci { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) } .foglio .voci button:last-child:nth-child(odd) { grid-column: auto } .frontespizio canvas { max-height: 92px } .frontespizio { padding: 0 } }
+@media (max-height: 460px) { .titolo:has(.stemma) .frontespizio canvas { max-height: 64px } .titolo .stemma { padding: 6px 10px } }

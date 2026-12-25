@@ -2,7 +2,7 @@
 import * as RG from './regole.js';
 import * as D from './disegno.js';
 import * as C from './compagnia.js';
-import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita } from './schermi.js';
+import { $, html, ricordo, foglio, primo, ritrattoDi, segno, segnaQui, avanti, indietro, daCapo, profondita, corteo } from './schermi.js';
 /** Il segno di un valore della scheda, dal suo nome (Vita, Mischia...), col nome accanto. */
 const DI = { corazza: 'corpo', 'armatura del corpo': 'corpo', 'armatura della testa': 'testa', 'difesa dello scudo': 'difesa', 'tenuta dello scudo': 'difesa' };
 const conSegno = (k) => `${segno(DI[k.toLowerCase()] || k.toLowerCase(), k)} ${k}`;
@@ -39,10 +39,10 @@ export function compagnia(avviso = '') {
     : camp ? `<h3>${html(camp.nome)}</h3><p>${camp.trionfo ? `Ha vinto la guerra al giorno ${camp.giorno}.` : `La compagnia si è sciolta al giorno ${camp.giorno}.`} ${html(camp.finita)}</p>`
     : '<p>Un eroe, quattro uomini e pochi fiorini: fonda la tua compagnia di ventura e fatti un nome tra le città dell’Umbria.</p>'}
     <button class="oro grande" data-via ${viva && !camp.inBattaglia ? 'data-indietro' : ''}>${!camp ? 'Fonda una compagnia' : camp.finita ? 'Fonda una compagnia nuova' : camp.inBattaglia ? 'Torna in battaglia' : 'Continua'}</button>
-    <div class="scelte due"><button data-imp>Impostazioni</button><button data-regole>Come si gioca</button></div>
-    <div class="scelte due">${viva ? '<button data-salva>Salva su file</button>' : ''}<button data-carica>Carica da file</button></div>
+    <div class="scelte oggi voci"><button data-imp><b>Impostazioni</b><span class="spento">Chi comandi, animazioni, trucchi</span></button><button data-regole><b>Come si gioca</b><span class="spento">Battaglie, città e strade in breve</span></button>${viva ? '<button data-salva><b>Salva su file</b><span class="spento">Una copia da tenere al sicuro</span></button>' : ''}<button data-carica><b>Carica da file</b><span class="spento">Riprendi una compagnia salvata</span></button></div>
     ${viva ? '<button class="lieve" data-sciogli>Sciogli la compagnia</button><p class="spento">Il gioco salva da solo nel browser, che però può cancellare i dati: ogni tanto salva su file.</p>' : ''}`);
   const e = viva && C.eroe(camp); if (e) f.querySelector('.stemma i').append(ritrattoDi(e, 120));
+  f.classList.add('titolo'); f.querySelector('.frontespizio').append(corteo(viva ? [e, ...camp.uomini.filter((u) => u !== e && !u.letto)] : esempio()));
   const rn = f.querySelector('[data-rinomina]');
   if (rn) rn.onclick = () => {
     rn.parentNode.outerHTML = campoNome(camp.nome, 'Fatto'); const nome = f.querySelector('[data-nome]'); nome.focus(); nome.select();
@@ -57,20 +57,25 @@ export function compagnia(avviso = '') {
   const sc = f.querySelector('[data-sciogli]');
   if (sc) sc.onclick = () => { if (sc.dataset.ok) { camp = null; ricordo.togli('compagnia'); compagnia(); return; } sc.dataset.ok = 1; sc.className = 'scelta'; sc.textContent = 'Tocca ancora: si perde tutto'; };
 }
+/** Una compagnia d'esempio per il titolo, quando non ce n'e' una: si disegna e basta, non si salva. */
+let esempioFatto = null;
+const esempio = () => { if (!esempioFatto) { const s = C.nuova('normale', { volto: RG.DATI.compagnia.eroe.volti[0], tipo: Object.keys(RG.DATI.compagnia.eroe.tipi)[0], nome: 'Gentile' }, 7, 'Compagnia'), e = C.eroe(s); esempioFatto = [e, ...s.uomini.filter((u) => u !== e)]; } return esempioFatto; };
 /** La fondazione, a passi: il volto (a capo scoperto), il mestiere (con la sua roba), il nome dell'eroe, poi la compagnia.
  *  Volti e mestieri si sfogliano col dito o con le frecce; Indietro (anche il gesto del telefono) torna al passo prima. */
 function fondazione() {
   const E = RG.DATI.compagnia.eroe, tipi = Object.keys(E.tipi), TAPPE = ['Volto', 'Mestiere', 'Nome', 'Compagnia'];
   const aCaso = (v, ora) => { let n; do n = v[Math.floor(Math.random() * v.length)]; while (n === ora && v.length > 1); return n; };
   const s = { passo: 0, volto: E.volti[0], tipo: tipi[0], nome: aCaso(E.nomi), comp: C.nomeACaso(), df: 'normale' };
+  const SEGNI_NOMI = { vita: 'Vita', mischia: 'Mischia', tiro: 'Tiro', difesa: 'Difesa', iniziativa: 'Iniziativa', coraggio: 'Coraggio', fatica: 'Fatica' };
   const f = foglio(`<h2>Fonda la compagnia</h2><div class="tappe">${TAPPE.map((t, i) => `<button data-tappa="${i}">${t}</button>`).join('')}</div><div class="fondazione"></div>`);
+  f.classList.add('titolo', 'fonda');
   const corpo = f.querySelector('.fondazione');
   // a capo scoperto e senza roba per il volto; per il resto con quella del mestiere
   const uomoDi = (nudo) => { const d = C.nuovoEroe(s); if (nudo) Object.assign(d, { corpo: 'tunica_bruna', elmo: '', scudo: '' }); return new RG.Uomo('eroe', 0, [0, 0], d); };
   const ritr = (el, nudo, lato = 200) => { const u = uomoDi(nudo); el.replaceChildren(D.ritratto(u, u, lato)); };
   const STAT = ['vita', 'mischia', 'tiro', 'difesa', 'iniziativa', 'coraggio', 'fatica'];
   const scala = Object.fromEntries(STAT.map((k) => { const v = tipi.map((t) => E.tipi[t][k]); return [k, [Math.min(...v), Math.max(...v)]]; }));
-  const barra = (k, v) => { const [a, z] = scala[k]; return `<div class="riga">${segno(k)}<i style="--v:${z > a ? 22 + (78 * (v - a)) / (z - a) : 60}%;--c:var(--oro)"></i><b>${v}</b></div>`; };
+  const barra = (k, v) => { const [a, z] = scala[k]; return `<div class="riga">${segno(k)}<span>${html(SEGNI_NOMI[k] || k)}</span><i style="--v:${z > a ? 22 + (78 * (v - a)) / (z - a) : 60}%;--c:var(--oro)"></i><b>${v}</b></div>`; };
   const giostra = (testo) => `<div class="giostra"><button data-prima aria-label="Precedente">‹</button><div class="vetrina"><i></i>${testo}</div><button data-dopo aria-label="Seguente">›</button></div>`;
   // lo scorrimento: verso +1 entra da destra, -1 da sinistra
   const scorri = (el, verso) => { el.classList.remove('da-destra', 'da-sinistra'); void el.offsetWidth; if (verso) el.classList.add(verso > 0 ? 'da-destra' : 'da-sinistra'); };
@@ -109,10 +114,12 @@ function fondazione() {
     },
     () => { // la compagnia
       corpo.innerHTML = `<div class="passo pari"><div><h3>Il nome della compagnia</h3>${campoNome(s.comp, 'Un altro')}</div>
-        <div><h3>Difficoltà</h3><div class="scelte">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}">${html(d.nome)}</button>`).join('')}</div><p class="spento" data-dd></p></div></div>`;
+        <div><h3>Difficoltà</h3><div class="scelte difficolta">${Object.entries(RG.DATI.difficolta).map(([k, d]) => `<button data-d="${k}"><b>${html(d.nome)}</b><small>${html(d.descr)}</small></button>`).join('')}</div></div></div>
+        <div class="schierata"></div>`;
+      { const x = C.nuova(s.df, { volto: s.volto, tipo: s.tipo, nome: s.nome || 'Eroe' }, 7, s.comp || 'Compagnia'), e = C.eroe(x); corpo.querySelector('.schierata').append(corteo([e, ...x.uomini.filter((u) => u !== e)])); }
       const n = corpo.querySelector('[data-nome]'); n.oninput = () => { s.comp = n.value; };
       corpo.querySelector('[data-nome-va]').onclick = () => { n.value = s.comp = aCaso(RG.DATI.compagnia.nomi, n.value); };
-      const segna = () => { corpo.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === s.df ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === s.df); }); corpo.querySelector('[data-dd]').textContent = RG.DATI.difficolta[s.df].descr; };
+      const segna = () => { corpo.querySelectorAll('[data-d]').forEach((x) => { x.className = x.dataset.d === s.df ? 'scelta' : ''; x.setAttribute('aria-pressed', x.dataset.d === s.df); }); };
       corpo.querySelectorAll('[data-d]').forEach((x) => { x.onclick = () => { s.df = x.dataset.d; segna(); }; }); segna();
     },
   ];

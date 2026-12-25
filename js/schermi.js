@@ -70,3 +70,26 @@ new MutationObserver((lista) => {
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 /** La tipografia anche dei testi che c'erano gia' prima (quelli della pagina di partenza). */
 export function tipografiaPagina() { testiSotto(document.body).forEach(voltaTesto); conAttr(document.body).forEach(voltaAttr); }
+/** La compagnia in marcia, per il titolo e per la fondazione: cielo della sera, colline a contorno d'inchiostro, una citta' lontana
+ *  e gli uomini in fila, l'eroe in mezzo. uomini: gli uomini della compagnia (come in camp.uomini), il primo e' l'eroe. */
+export function corteo(uomini, w = 720, h = 220) {
+  const k = 2, c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k);
+  const INK = '#0f100b', cielo = g.createLinearGradient(0, 0, 0, h); cielo.addColorStop(0, '#2f4656'); cielo.addColorStop(0.55, '#9a7a55'); cielo.addColorStop(1, '#d9a35f');
+  g.fillStyle = cielo; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = INK;
+  g.fillStyle = '#f3d79a'; g.globalAlpha = 0.85; g.beginPath(); g.arc(w * 0.8, h * 0.38, h * 0.09, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  const colle = (y0, amp, onde, fase, colore, spessore) => { g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, y0 + Math.sin(x / w * Math.PI * onde + fase) * amp + Math.sin(x / w * Math.PI * onde * 2.3 + fase) * amp * 0.35); g.lineTo(w, h); g.closePath(); g.fillStyle = colore; g.fill(); g.lineWidth = spessore; g.stroke(); };
+  colle(h * 0.5, h * 0.05, 3, 0.6, '#6b6f58', 2);
+  // la citta' sul colle lontano: mura, torri e una cupola
+  const cx = w * 0.24, cy = h * 0.47; g.fillStyle = '#4a4c3e'; g.lineWidth = 2;
+  for (const [dx, tw, th] of [[-34, 9, 26], [-20, 26, 14], [-2, 8, 34], [8, 22, 16], [30, 9, 24]]) { g.beginPath(); g.rect(cx + dx, cy - th, tw, th + 6); g.fill(); g.stroke(); }
+  g.beginPath(); g.arc(cx + 19, cy - 16, 8, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+  colle(h * 0.64, h * 0.04, 2, 2.1, '#58693b', 2.5);
+  colle(h * 0.86, h * 0.03, 1.5, 4, '#748746', 3);
+  // gli uomini: l'eroe in mezzo, gli altri ai lati, chi sta piu' indietro un po' piu' in alto
+  const n = Math.min(uomini.length, 7), ordine = [0]; for (let i = 1; i < n; i++) (i % 2 ? ordine.push(i) : ordine.unshift(i));
+  const ph = h * 0.98, pw = (ph * 528) / 544, passo = Math.min(pw * 0.62, (w * 0.86) / Math.max(1, n));
+  ordine.map((j, pos) => [j, pos]).sort((a, b) => Math.abs(b[1] - (n - 1) / 2) - Math.abs(a[1] - (n - 1) / 2)).forEach(([j, pos]) => { const sc = uomini[j]; if (!sc) return; const u = new RG.Uomo(sc.id, 0, [0, 0], C.perBattaglia(sc)), p = D.pedina(u, u), lontano = Math.abs(pos - (n - 1) / 2), x = w / 2 + (pos - (n - 1) / 2) * passo, piedi = h * 0.97 - lontano * h * 0.015;
+    g.fillStyle = 'rgba(15,16,11,.35)'; g.beginPath(); g.ellipse(x, piedi - 2, pw * 0.2, h * 0.025, 0, 0, Math.PI * 2); g.fill();
+    g.drawImage(p, x - pw * 0.485, piedi - ph * 0.83, pw, ph); });
+  return c;
+}
