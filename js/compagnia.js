@@ -218,7 +218,7 @@ export function nemici(s) {
   const p = s.inBattaglia; if (!p) return null;
   const G = EQ().gradi_nemici, f = Math.max(0, p.forza || 0), p3 = Math.min(G.massimo[1], f * G.per_forza[1]), p2 = Math.min(G.massimo[0], f * G.per_forza[0]);
   return uominiBanda(p.banda, p.quanti).map((id, i) => {
-    const d = { ...DATI.unita[id], id: `${id}_${i}`, ...(i === 0 && p.motivo?.capo ? { nome: p.motivo.capo } : {}) }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] = Math.max(1, d[k] + p.forza * DATI.mondo.punti_forza);
+    const d = { ...DATI.unita[id], id: `${id}_${i}`, stile: DATI.bande[p.banda]?.stile || '', ...(i === 0 && p.motivo?.capo ? { nome: p.motivo.capo } : {}) }; for (const k of ['mischia', 'tiro', 'difesa', 'coraggio']) d[k] = Math.max(1, d[k] + p.forza * DATI.mondo.punti_forza);
     // i pezzi: un dado tutto loro, dal seme della battaglia, cosi' le schede dei nemici sono sempre le stesse
     ['arma', 'corpo', 'elmo', 'scudo'].forEach((t, k) => { if (!d[t]) return; const r = { dado: (p.seme ^ Math.imul(i * 4 + k + 1, 0x9e3779b1)) | 0 }, x = caso(r, 1, 100); if (x <= p3 + p2) d[t] = superiore(t, d[t], x <= p3 ? 3 : 2); });
     if (tabardaDi(p.motivo?.fazione)) d.corpo = tabardaDi(p.motivo.fazione); // i soldati di una parte: la tabarda col suo stemma
