@@ -53,11 +53,14 @@ export class Uomo {
   get prontezza() { return this.iniziativa - this.fatica / 2; }
   get difesaTotale() { return this.difesaOra + (this.scudo > 0 ? this.difesaScudo * (this.scudoAlto ? 2 : 1) : 0) - (this.stordito ? 15 : 0); }
   get colpoBase() { return this.daTiro ? '' : this.arma.abilita[0]; }
+  /** Come combatte la sua banda (bande.json): branco, schiera, difesa, timidi. Vuoto per la compagnia. */
+  get stile() { return this.d.stile || ''; }
   abilita() {
     const a = this.arma.abilita.filter((x) => !((x === 'tiro' && !this.carica) || (x === 'ricarica' && this.carica)));
     if (this.scudo > 0) a.push('spinta', 'scudo_alto');
     if (this.capo) a.push('incita');
     if (this.pozione) a.push('bevi');
+    for (const x of this.d.abilita_proprie || []) if (DATI.abilita[x] && !a.includes(x)) a.push(x); // quelle di certi nemici, che non vengono dall'arma
     return a;
   }
   /** Se la pozione che porta farebbe qualcosa adesso. */
@@ -352,7 +355,7 @@ export class Battaglia {
   // -------------------------------------------------------------- morale
   /** Probabilita' di tenere duro (o di rincuorarsi). Pesano i nemici addosso e i compagni accanto. */
   fermezza(u, aiuto = 0) {
-    const M = DATI.morale; let p = u.coraggio * u.effetto + aiuto;
+    const M = DATI.morale; let p = u.coraggio * u.effetto + aiuto - (u.stile === 'timidi' ? M.timidi || 0 : 0);
     for (const c of vicini(u.cella)) { const x = this.chi(c); if (x && !x.inFuga) p += x.squadra === u.squadra ? M.compagno_accanto : -M.nemico_addosso; }
     return Math.max(5, Math.min(95, Math.round(p)));
   }
@@ -416,9 +419,11 @@ export const IA = {
     const e = b.raggiungibili(u); let nemici = b.vivi(1 - u.squadra), m = { fa: '', v: 0 };
     const puo = (id) => u.abilita().includes(id) && !u.impedimento(id);
     if (puo('bevi')) { const e = DATI.pozioni[u.pozione].effetto; if ((e.vita && u.vita <= u.vitaMax * 0.45) || (e.fatica && u.fatica >= u.faticaMax * 0.7) || (e.morale && u.morale <= 1)) return { fa: 'usa', id: 'bevi' }; }
+    const ST = this.STILI, quieti = u.stile === 'difesa' && b.round < ST.difesa.pazienza && !nemici.some((n) => b.vivi(u.squadra).some((x) => distanza(x.cella, n.cella) <= ST.difesa.allarme));
     if (puo('incita')) { const giu = b.vivi(u.squadra).filter((x) => x !== u && distanza(x.cella, u.cella) <= DATI.abilita.incita.raggio).reduce((s, x) => s + Math.max(0, SALDO - x.morale), 0); if (giu >= 2) m = { fa: 'usa', id: 'incita', v: giu * 9 }; }
     for (const q of e.values()) {
-      const fermo = !q.da, passi = fermo ? [] : b.percorso(e, q.c), base = this.posto(b, u, q.c, nemici) - this.rischio(b, u, passi) - q.pa * 0.6;
+      const fermo = !q.da, passi = fermo ? [] : b.percorso(e, q.c), base = this.posto(b, u, q.c, nemici) - this.rischio(b, u, passi) * (u.stile === 'timidi' ? ST.timidi.rischio : 1) - q.pa * 0.6;
+      if (quieti && !fermo && !u.daTiro) continue; // chi difende non va a cercarli: colpisce chi arriva a tiro
       for (const id of u.abilita()) {
         const a = DATI.abilita[id]; if (!a.portata || a.pa > u.pa - q.pa || u.fatica + q.fatica + a.fatica > u.faticaMax) continue;
         for (const n of nemici) if (b.aPortata(u, id, n, q.c)) { const v = this.voto(b, u, id, n, q.c) + base; if (v > m.v) m = fermo ? { fa: 'usa', id, b: n, v } : { fa: 'muovi', passi, v }; }
@@ -429,10 +434,14 @@ export const IA = {
     if (puo('ricarica')) return { fa: 'usa', id: 'ricarica' };
     if (u.daTiro) return this.arretra(b, u, e, nemici);
     const vic = Math.min(...nemici.map((n) => distanza(u.cella, n.cella)));
+    if (quieti) { for (const id of ['muro_lance', 'scudo_alto']) if (puo(id) && vic <= 4) return { fa: 'usa', id }; return { fa: '' }; }
     if (vic > 1) { const av = this.avanza(b, u, e, nemici); if (av) return av; }
-    for (const id of ['muro_lance', 'scudo_alto']) if (puo(id) && vic <= 3 && u.fatica < u.faticaMax * 0.6) return { fa: 'usa', id };
+    for (const id of ['muro_lance', 'scudo_alto']) if (puo(id) && vic <= (u.stile === 'schiera' ? 4 : 3) && u.fatica < u.faticaMax * 0.6) return { fa: 'usa', id };
     return m;
   },
+  /** I pesi degli stili delle bande. Branco: si gettano su chi e' gia' preso in mezzo o e' rimasto solo. Schiera: stanno spalla a spalla, avanzano in fila
+   *  e non inseguono chi scappa. Difesa: aspettano che il nemico si avvicini (o che passino un po' di round). Timidi: temono i colpi e cedono prima. */
+  STILI: { branco: { accerchiato: 5, solo: 6 }, schiera: { accanto: 5, fronte: 0, inseguire: 0.15 }, difesa: { allarme: 5, pazienza: 5 }, timidi: { rischio: 1.6 } },
   voto(b, u, id, n, da) {
     const a = DATI.abilita[id], p = b.probabilita(u, id, n, da).p / 100, w = u.arma;
     if (a.tipo === 'spezza') return n.difesaScudo * (n.scudoAlto ? 2 : 1) >= 18 && u.mischiaOra - n.difesaTotale < 40 ? 16 : 2;
@@ -442,12 +451,15 @@ export const IA = {
     if ((a.tipo === 'stordisci' || a.stordisce) && !n.stordito) v += p * 16;
     if (a.colpi) v *= 0.85 * a.colpi; // piu' colpi, piu' danno (un po' meno, perche' i pugni si fermano quando il nemico cade)
     if (a.tipo === 'arco' && uguali(da, u.cella)) v *= 0.75 * b.bersagliArco(u, n).length;
-    if (n.inFuga) v *= 0.4;
+    if (u.stile === 'branco') { const S = this.STILI.branco, attorno = vicini(n.cella).map((c) => b.chi(c)).filter((x) => x && x !== u && x.inCampo), presso = attorno.filter((x) => x.squadra === u.squadra).length;
+      v += p * (Math.min(3, presso) * S.accerchiato + (attorno.every((x) => x.squadra === u.squadra) ? S.solo : 0)); }
+    if (n.inFuga) v *= u.stile === 'schiera' ? this.STILI.schiera.inseguire : 0.4;
     return (v * 4) / a.pa + 4;
   },
   posto(b, u, c, nemici) {
     let v = 4 * b.cas(c).alt + (b.cas(c).tipo === 'bosco' && u.daTiro ? 3 : 0);
     for (const n of nemici) if (distanza(c, n.cella) === 1) v -= u.daTiro ? 14 : figura('arma', u.armaId) === 'ronca' ? 5 : 0;
+    if (u.stile === 'schiera' && !u.daTiro) v += Math.min(2, b.vivi(u.squadra).filter((x) => x !== u && distanza(x.cella, c) === 1).length) * this.STILI.schiera.accanto;
     return v;
   },
   rischio(b, u, passi) { let v = 0, p = u.cella; for (const c of passi) { v += b.minacce(p, u).length * 16 + b.minacce(c, u).filter((m) => m.muro).length * 9; p = c; } return v; },
@@ -468,8 +480,8 @@ export const IA = {
     for (const q of e.values()) {
       const dn = d.get(K(q.c)); if (dn == null) continue;
       let v = -dn * 6 + 4 * b.cas(q.c).alt + (b.cas(q.c).tipo === 'bosco' ? 1 : 0) - q.pa * 0.2 - q.fatica * 0.05;
-      if (dn < fronte - 2) v -= (fronte - 2 - dn) * 10;
-      v += Math.min(2, amici.filter((x) => distanza(x.cella, q.c) === 1).length) * 2;
+      const fila = u.stile === 'schiera' ? this.STILI.schiera.fronte : 2; if (dn < fronte - fila) v -= (fronte - fila - dn) * 10;
+      v += Math.min(2, amici.filter((x) => distanza(x.cella, q.c) === 1).length) * (u.stile === 'schiera' ? 4 : 2);
       const presso = nemici.filter((n) => distanza(n.cella, q.c) <= 2).length; if (presso > 1) v -= (presso - 1) * 4;
       if (v <= voto) continue; if (q.da) v -= this.rischio(b, u, b.percorso(e, q.c)); // il rischio si conta solo se serve: toglie e basta
       if (v > voto) { voto = v; fin = q; }

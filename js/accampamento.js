@@ -312,7 +312,7 @@ function esci() { const r = C.esci(camp); if (!r) return; salvaCamp(); carta(r.r
 function incontro(righe = [], esito = '') {
   const o = C.incontroOra(camp); if (!o) { accampamento(); return; } cartaDietro(); daCapo();
   const titolo = o.assedio ? 'Sotto le mura' : o.ostile ? (RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati nemici' : C.fisso(o.gruppo) ? 'Un accampamento' : o.loro ? 'Alt!' : 'Briganti in vista') : o.gruppo.tipo === 'mercanti' ? 'Una carovana' : RG.DATI.mondo.gruppi[o.gruppo.tipo].per_fazione ? 'Soldati' : 'Gente in cammino';
-  const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p></div></div>
+  const f = foglio(`<h2>${titolo}</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<div class="chi-incontro"><i></i><div><b>${html(o.nome)}</b><p>${html(o.testo)}</p>${o.ostile && o.banda?.tattica ? `<p class="spento">${html(o.banda.tattica)}</p>` : ''}</div></div>
     ${esito ? `<p>${html(esito)}</p>` : ''}<div class="risposte">${o.scelte.map((c) => `<button data-s="${c.id}" ${c.no ? 'disabled' : ''}>${html(c.testo)}${c.no ? ` <small>${html(c.no)}</small>` : ''}</button>`).join('')}</div>`, true);
   intesta(f, 'strada', luogo());
   const u = new RG.Uomo(o.banda.uomini[0], 1, [0, 0]); f.querySelector('.chi-incontro i').append(D.ritratto(u, u, 120));
@@ -326,7 +326,7 @@ function incontro(righe = [], esito = '') {
 /** Si combatte: chi sono i nemici, poi in campo. */
 function allarme(righe = []) {
   daCapo(); const p = camp.inBattaglia, bd = RG.DATI.bande[p.banda], pronti = C.pronti(camp).length;
-  const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${C.nemici(camp).length} uomini${p.forza > bd.forza ? ', più temprati del solito: la vostra fama attira gente dura' : ''}. Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, C.postiIn(camp, p.mappa))} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
+  const f = foglio(`<h2>Alle armi!</h2>${righe.length ? `<p class="spento">${html(righe.join(' '))}</p>` : ''}<p><b>${html(bd.nome)}</b>: ${html(bd.pericolo.toLowerCase())}, ${C.nemici(camp).length} uomini${p.forza > bd.forza ? ', più temprati del solito: la vostra fama attira gente dura' : ''}.${bd.tattica ? ` ${html(bd.tattica)}` : ''} Scendono in campo i vostri ${pronti === 1 ? 'unico uomo in piedi' : `${Math.min(pronti, C.postiIn(camp, p.mappa))} uomini in piedi`}.</p><button class="oro grande" data-ok>In campo</button>`, true);
   intesta(f, 'strada', luogo());
   f.querySelector('[data-ok]').onclick = () => { allaBattaglia(); };
 }

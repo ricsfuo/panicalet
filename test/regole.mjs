@@ -160,7 +160,7 @@ console.log(`${n} controlli, ${no} falliti`);
   s.evento = { id: 'pedaggio' }; ok(C.giornata(s, 'riposa') === null, 'con un evento in sospeso non si va avanti');
   s.fiorini = 100; const fv = s.fiorini; ok(C.eventoOra(s).scelte[0].no === '' && C.scegliEvento(s, 0) && s.fiorini === fv - 30 && !s.evento, 'evento: pagare il pedaggio');
   s.fiorini = 0; s.evento = { id: 'pedaggio' }; ok(C.eventoOra(s).scelte[0].no && C.scegliEvento(s, 0) === null && s.evento, 'senza fiorini il pedaggio non si paga');
-  ok(C.scegliEvento(s, 1).battaglia && s.inBattaglia.banda === 'predoni' && C.nemici(s).length === s.inBattaglia.quanti && s.inBattaglia.quanti >= DATI.bande.predoni.uomini.length && C.nemici(s)[0].mischia === DATI.unita.masnadiero.mischia + s.inBattaglia.forza * W.punti_forza, 'evento: si passa con le armi');
+  ok(C.scegliEvento(s, 1).battaglia && s.inBattaglia.banda === 'predoni' && C.nemici(s).length === s.inBattaglia.quanti && s.inBattaglia.quanti >= DATI.bande.predoni.uomini.length && C.nemici(s)[0].mischia === DATI.unita[DATI.bande.predoni.uomini[0]].mischia + s.inBattaglia.forza * W.punti_forza, 'evento: si passa con le armi');
   s.inBattaglia = null; s.evento = { id: 'villaggio' }; C.scegliEvento(s, 0); const fb = s.fiorini, bb = new R.Battaglia(s.inBattaglia.mappa, 1, 'normale', C.schieramento(s, s.inBattaglia.mappa), C.nemici(s)); bb.vincitore = 0; const rb = C.dopoBattaglia(s, bb);
   ok(rb.premio === 70 && s.fiorini === fb + rb.fiorini + 70 && rb.uomini[0].esperienza >= 10, 'evento vinto: premio ed esperienza');
   // contratti
@@ -546,6 +546,35 @@ console.log(`${n} controlli, ${no} falliti`);
 { // descrizioni dei pezzi, per vederli ingranditi
   const T = C.TIPI, tutti = (t) => Object.keys(t === 'arma' ? DATI.armi : t === 'pozione' ? DATI.pozioni : DATI.protezioni[{ corpo: 'corpi', elmo: 'elmi', scudo: 'scudi' }[t]]);
   ok(T.every((t) => tutti(t).every((id) => typeof C.pezzo(t, id).descr === 'string' && C.pezzo(t, id).descr.length > 10)), 'ogni pezzo ha la sua descrizione');
+}
+{ // i nemici con carattere: ogni banda ha il suo stile, e qualche uomo ha un'azione tutta sua
+  for (const [k, bd] of Object.entries(DATI.bande)) ok(R.IA.STILI[bd.stile] && bd.tattica, 'banda ' + k + ': stile e tattica');
+  ok(Object.values(DATI.unita).every((d) => (d.abilita_proprie || []).every((x) => DATI.abilita[x])), 'le azioni proprie degli uomini esistono');
+  const fai = (stile, ...ids) => { const z = new R.Battaglia('aperto' in DATI.mappe ? 'aperto' : 'guado', 3, 'normale', [{ ...DATI.unita.lapo, id: 'lapo' }, { ...DATI.unita.duccio, id: 'duccio' }], ids.map((id, i) => ({ ...DATI.unita[id], id: id + i, stile }))); for (const u of z.uomini) u.cella = [99, 99]; return z; };
+  const libera = (z, c) => z.cas(c) && R.passabile(z.cas(c)) && !z.cas(c).alt;
+  const centro = (z) => { for (let x = 3; x < 11; x++) for (let y = 2; y < 7; y++) if (libera(z, [x, y]) && R.vicini([x, y]).every((v) => libera(z, v))) return [x, y]; return null; };
+  { // branco: chi e' gia' preso in mezzo vale di piu'
+    const z = fai('branco', 'razziatore', 'masnadiero'), [t] = z.vivi(0), [u, a] = z.vivi(1), c = centro(z), v = R.vicini(c); t.cella = c; u.cella = v[0]; a.cella = v[3];
+    const id = u.colpoBase, conAiuto = R.IA.voto(z, u, id, t, u.cella); a.cella = [99, 99]; const solo = R.IA.voto(z, u, id, t, u.cella); u.d.stile = ''; a.cella = v[3]; const senzaStile = R.IA.voto(z, u, id, t, u.cella);
+    ok(c && conAiuto > solo && conAiuto > senzaStile, 'branco: il nemico già preso in mezzo attira di più'); }
+  { // schiera: spalla a spalla, e chi scappa non si insegue
+    const z = fai('schiera', 'guardia', 'guardia'), [t] = z.vivi(0), [u, a] = z.vivi(1), c = centro(z), v = R.vicini(c); a.cella = c; t.cella = [c[0] + 4 > 12 ? c[0] - 4 : c[0] + 4, c[1]];
+    const accanto = R.IA.posto(z, u, v[1], [t]), lontano = R.IA.posto(z, u, [c[0], c[1] + 3 > 7 ? c[1] - 3 : c[1] + 3], [t]);
+    t.cella = v[2]; u.cella = v[1]; t.morale = 0; const scappa = R.IA.voto(z, u, u.colpoBase, t, u.cella); u.d.stile = ''; const altri = R.IA.voto(z, u, u.colpoBase, t, u.cella);
+    ok(c && accanto > lontano && scappa < altri, 'schiera: si sta accanto ai compagni e non si insegue chi scappa'); }
+  { // difesa: con i nemici lontani si aspetta; quando si avvicinano, o passano i round, si va
+    const z = fai('difesa', 'guardia'), [t] = z.vivi(0), [u] = z.vivi(1); z.round = 1; z.attivo = u; u.pa = 9; u.fatica = 0; u.cella = [2, 4]; t.cella = [12, 4];
+    const aspetta = R.IA.scegli(z, u); z.round = R.IA.STILI.difesa.pazienza; const va = R.IA.scegli(z, u);
+    ok(aspetta.fa !== 'muovi' && va.fa === 'muovi', 'difesa: si aspetta che il nemico venga sotto, ma non per sempre'); }
+  { // timidi: il morale tiene meno
+    const z = fai('timidi', 'villano'), [u] = z.vivi(1), prima = z.fermezza(u); u.d.stile = ''; ok(z.fermezza(u) - prima === Math.min(DATI.morale.timidi, 95 - prima), 'timidi: tengono meno duro'); }
+  { // lo scorridore: l'assalto corre dritto e colpisce
+    const z = fai('branco', 'scorridore'), [t] = z.vivi(0), [u] = z.vivi(1); let riga = null;
+    for (let x = 1; x < 13 && !riga; x++) for (let y = 1; y < 8 && !riga; y++) for (let d = 0; d < 6 && !riga; d++) { const v = [[x, y]]; for (let i = 0; i < 3; i++) v.push(R.vicino(v[i], d)); if (v.every((c) => libera(z, c))) riga = v; }
+    z.attivo = u; u.pa = 9; u.fatica = 0; u.cella = riga[0]; t.cella = riga[3]; t.vita = t.vitaMax = 999;
+    ok(u.abilita().includes('assalto') && z.aPortata(u, 'assalto', t) && z.usa(u, 'assalto', t) && R.uguali(u.cella, riga[2]), 'scorridore: l’assalto corre fino al nemico'); }
+  { // i nemici della battaglia preparata portano lo stile della loro banda
+    const s = C.nuova('normale', {}, 3); C.preparaBattaglia(s, 'guado', 'soldati'); ok(C.nemici(s).every((d) => d.stile === 'schiera') && C.nemici(s).some((d) => d.capo), 'i soldati combattono in schiera, col sergente'); }
 }
 { // Phil il Satori: l'aura ad area e niente elmi
   const P = DATI.unita.phil, b = new R.Battaglia('guado', 5, 'normale', null, ['phil', 'razziatore'].map((id) => ({ ...DATI.unita[id], id })));
